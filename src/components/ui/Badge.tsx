@@ -1,0 +1,100 @@
+import React from 'react';
+import { PriorityLevel, TaskStatus, ProjectStatus, WorkspaceRole } from '../../types/index.ts';
+
+interface BadgeProps {
+  children: React.ReactNode;
+  variant?: 'default' | 'outline' | 'blue' | 'emerald' | 'amber' | 'rose' | 'purple' | 'slate';
+  size?: 'sm' | 'md';
+  className?: string;
+}
+
+export const Badge: React.FC<BadgeProps> = ({
+  children,
+  variant = 'default',
+  size = 'sm',
+  className = '',
+}) => {
+  const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs';
+
+  const variantClasses = {
+    default: 'bg-slate-100 text-slate-700',
+    outline: 'border border-slate-200 text-slate-600',
+    blue: 'bg-blue-100 text-blue-700',
+    emerald: 'bg-emerald-100 text-emerald-700',
+    amber: 'bg-orange-100 text-orange-700',
+    rose: 'bg-red-100 text-red-700',
+    purple: 'bg-indigo-100 text-indigo-700',
+    slate: 'bg-slate-100 text-slate-600',
+  }[variant];
+
+  return (
+    <span
+      className={`inline-flex items-center font-black uppercase rounded tracking-wider whitespace-nowrap ${sizeClasses} ${variantClasses} ${className}`}
+    >
+      {children}
+    </span>
+  );
+};
+
+export const PriorityBadge: React.FC<{ priority: PriorityLevel; size?: 'sm' | 'md' }> = ({
+  priority,
+  size = 'sm',
+}) => {
+  const map: Record<PriorityLevel, { variant: 'slate' | 'blue' | 'amber' | 'rose'; label: string }> = {
+    Baixa: { variant: 'slate', label: 'Baixa' },
+    Média: { variant: 'blue', label: 'Média' },
+    Alta: { variant: 'amber', label: 'Alta' },
+    Urgente: { variant: 'rose', label: 'Urgente' },
+  };
+
+  const item = map[priority] || map.Média;
+
+  return (
+    <Badge variant={item.variant} size={size}>
+      {item.label}
+    </Badge>
+  );
+};
+
+export const StatusBadge: React.FC<{ status: TaskStatus; size?: 'sm' | 'md' }> = ({
+  status,
+  size = 'sm',
+}) => {
+  const map: Record<TaskStatus, { variant: 'slate' | 'blue' | 'purple' | 'amber' | 'emerald'; label: string }> = {
+    Backlog: { variant: 'slate', label: 'Backlog' },
+    'A fazer': { variant: 'blue', label: 'A Fazer' },
+    'Em andamento': { variant: 'amber', label: 'Em Andamento' },
+    'Em revisão': { variant: 'purple', label: 'Em Revisão' },
+    Concluído: { variant: 'emerald', label: 'Concluído' },
+  };
+
+  const item = map[status] || map.Backlog;
+  return (
+    <Badge variant={item.variant} size={size}>
+      {item.label}
+    </Badge>
+  );
+};
+
+export const ProjectStatusBadge: React.FC<{ status: ProjectStatus }> = ({ status }) => {
+  const map: Record<ProjectStatus, { variant: 'slate' | 'blue' | 'amber' | 'emerald' | 'rose'; label: string }> = {
+    Planejamento: { variant: 'blue', label: 'Planejamento' },
+    'Em andamento': { variant: 'emerald', label: 'Em Andamento' },
+    'Em pausa': { variant: 'amber', label: 'Em Pausa' },
+    Concluído: { variant: 'slate', label: 'Concluído' },
+    Cancelado: { variant: 'rose', label: 'Cancelado' },
+  };
+
+  const item = map[status] || map.Planejamento;
+  return <Badge variant={item.variant}>{item.label}</Badge>;
+};
+
+export const RoleBadge: React.FC<{ role: WorkspaceRole }> = ({ role }) => {
+  const map: Record<WorkspaceRole, { variant: 'purple' | 'blue' | 'emerald' | 'slate' }> = {
+    Owner: { variant: 'purple' },
+    Admin: { variant: 'blue' },
+    Member: { variant: 'emerald' },
+    Viewer: { variant: 'slate' },
+  };
+  return <Badge variant={map[role]?.variant || 'slate'}>{role}</Badge>;
+};

@@ -1,0 +1,213 @@
+import { auth, isFirebaseConfigured } from '../firebase/config.ts';
+import { WorkspaceInvitation, WorkspaceRole } from '../types/index.ts';
+
+export interface CreateInvitationResponse {
+  success: boolean;
+  message?: string;
+  invitation?: {
+    id: string;
+    workspaceId: string;
+    workspaceName: string;
+    email: string;
+    role: WorkspaceRole;
+    status: string;
+    expiresAt: string;
+    createdAt: string;
+  };
+  inviteUrl?: string;
+  emailSent?: boolean;
+  emailMessageId?: string;
+  error?: string;
+}
+
+export interface ActionInvitationResponse {
+  success: boolean;
+  message?: string;
+  error?: string;
+  inviteUrl?: string;
+  expiresAt?: string;
+  emailSent?: boolean;
+}
+
+export interface ValidateInvitationResponse {
+  valid: boolean;
+  workspaceName?: string;
+  inviterName?: string;
+  email?: string;
+  role?: WorkspaceRole;
+  expiresAt?: string;
+  error?: string;
+}
+
+export interface AcceptInvitationResponse {
+  success: boolean;
+  message?: string;
+  workspaceId?: string;
+  workspaceName?: string;
+  role?: WorkspaceRole;
+  alreadyMember?: boolean;
+  error?: string;
+}
+
+/**
+ * Retrieves the current Firebase Auth ID Token for sending Bearer header.
+ */
+export async function getCurrentAuthToken(): Promise<string | null> {
+  if (isFirebaseConfigured() && auth?.currentUser) {
+    try {
+      return await auth.currentUser.getIdToken();
+    } catch (err) {
+      console.warn('Falha ao obter getIdToken do Firebase Auth:', err);
+    }
+  }
+  return null;
+}
+
+export const invitationApiService = {
+  /**
+   * Calls POST /api/invitations to create a workspace invitation, generate a secure link and optionally send via email
+   */
+  async createInvitation(
+    workspaceId: string,
+    email: string,
+    role: 'Admin' | 'Member' | 'Viewer',
+    sendEmail: boolean = false
+  ): Promise<CreateInvitationResponse> {
+    const token = await getCurrentAuthToken();
+    if (!token) {
+      throw new Error('Sessão expirada ou não autenticada. Faça login novamente.');
+    }
+
+    const response = await fetch('/api/invitations', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        workspaceId,
+        email: email.trim().toLowerCase(),
+        role,
+        sendEmail,
+      }),
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.error || `Erro ao gerar convite (${response.status})`);
+    }
+
+    return data;
+  },
+
+  /**
+   * Calls POST /api/invitations/:id/resend to invalidate previous token and send a new link
+   */
+  async resendInvitation(invitationId: string): Promise<ActionInvitationResponse> {
+    const token = await getCurrentAuthToken();
+    if (!token) {
+      throw new Error('Sessão expirada ou não autenticada. Faça login novamente.');
+    }
+
+    const response = await fetch(`/api/invitations/${invitationId}/resend`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.error || `Erro ao reenviar convite (${response.status})`);
+    }
+
+    return data;
+  },
+
+  /**
+   * Calls POST /api/invitations/:id/cancel to cancel a pending invitation
+   */
+  async cancelInvitation(invitationId: string): Promise<ActionInvitationResponse> {
+    const token = await getCurrentAuthToken();
+    if (!token) {
+      throw new Error('Sessão expirada ou não autenticada. Faça login novamente.');
+    }
+
+    const response = await fetch(`/api/invitations/${invitationId}/cancel`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.error || `Erro ao cancelar convite (${response.status})`);
+    }
+
+    return data;
+  },
+
+  /**
+   * Calls GET /api/invitations/validate?token=... to inspect public invitation metadata
+   */
+  async validateInvitation(token: string): Promise<ValidateInvitationResponse> {
+    if (!token || !token.trim()) {
+      return { valid: false, error: 'Token de convite não fornecido.' };
+    }
+    try {
+      const response = await fetch(`/api/invitations/validate?token=${encodeURIComponent(token.trim())}`);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return {
+          valid: false,
+          error: data.error || `Falha ao validar convite (${response.status})`,
+          workspaceName: data.workspaceName,
+        };
+      }
+      return data;
+    } catch {
+      return {
+        valid: false,
+        error: 'Erro de conexão ao validar o convite. Verifique sua rede.',
+      };
+    }
+  },
+
+  /**
+   * Calls POST /api/invitations/accept with Bearer authorization to accept a workspace invitation
+   */
+  async acceptInvitation(token: string): Promise<AcceptInvitationResponse> {
+    const idToken = await getCurrentAuthToken();
+    if (!idToken) {
+      throw new Error('Sessão não autenticada. Faça login para aceitar o convite.');
+    }
+    if (!token || !token.trim()) {
+      throw new Error('Token de convite inválido.');
+    }
+
+    const response = await fetch('/api/invitations/accept', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({
+        token: token.trim(),
+      }),
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.error || `Erro ao aceitar convite (${response.status})`);
+    }
+
+    return data;
+  },
+};

@@ -1,0 +1,372 @@
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import {
+  Workspace,
+  WorkspaceMember,
+  WorkspaceRole,
+  Project,
+  Task,
+  TagItem,
+  TaskStatus,
+  PriorityLevel,
+} from '../types/index.ts';
+import { dbService } from '../firebase/dbService.ts';
+import { useAuth } from './AuthContext.tsx';
+import { useNotifications } from './NotificationContext.tsx';
+
+function dedupeById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    if (!item?.id || seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+}
+
+interface WorkspaceContextType {
+  workspaces: Workspace[];
+  activeWorkspace: Workspace | null;
+  setActiveWorkspace: (ws: Workspace | null) => void;
+  setActiveWorkspaceId: (id: string) => void;
+  members: WorkspaceMember[];
+  userRole: WorkspaceRole;
+  projects: Project[];
+  activeProject: Project | null;
+  setActiveProject: (proj: Project | null) => void;
+  tasks: Task[];
+  tags: TagItem[];
+  loading: boolean;
+  createWorkspace: (name: string, description: string) => Promise<Workspace>;
+  updateWorkspace: (id: string, data: Partial<Workspace>) => Promise<void>;
+  deleteWorkspace: (id: string) => Promise<void>;
+  createProject: (data: Omit<Project, 'id' | 'createdAt'>) => Promise<Project>;
+  updateProject: (id: string, data: Partial<Project>) => Promise<void>;
+  deleteProject: (id: string) => Promise<void>;
+  createTask: (data: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'>) => Promise<Task>;
+  updateTask: (id: string, data: Partial<Task>) => Promise<void>;
+  updateTaskStatus: (taskId: string, newStatus: TaskStatus) => Promise<void>;
+  updateTaskPriority: (taskId: string, newPriority: PriorityLevel) => Promise<void>;
+  deleteTask: (id: string) => Promise<void>;
+  duplicateTask: (id: string) => Promise<Task | null>;
+  addMember: (email: string, name: string, role: WorkspaceRole) => Promise<WorkspaceMember>;
+  updateMemberRole: (memberId: string, role: WorkspaceRole) => Promise<void>;
+  removeMember: (memberId: string) => Promise<void>;
+  createTag: (name: string, color: string) => Promise<TagItem>;
+  deleteTag: (id: string) => Promise<void>;
+  refreshData: (preferredWorkspaceId?: string) => Promise<void>;
+}
+
+const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefined);
+
+export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+  const { showToast } = useNotifications();
+
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(null);
+  const [members, setMembers] = useState<WorkspaceMember[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [activeProject, setActiveProject] = useState<Project | null>(null);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tags, setTags] = useState<TagItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  // Load workspaces when user changes
+  const loadWorkspaces = useCallback(async (preferredId?: string) => {
+    if (!user) {
+      setWorkspaces([]);
+      setActiveWorkspace(null);
+      setMembers([]);
+      setProjects([]);
+      setTasks([]);
+      setTags([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const wsList = await dbService.getWorkspaces(user.uid);
+      const uniqueWs = dedupeById(wsList);
+      setWorkspaces(uniqueWs);
+      if (uniqueWs.length > 0) {
+        if (preferredId && uniqueWs.some((w) => w.id === preferredId)) {
+          const target = uniqueWs.find((w) => w.id === preferredId);
+          setActiveWorkspace(target || uniqueWs[0]);
+        } else {
+          // Keep currently selected or fallback to first
+          setActiveWorkspace((prev) => {
+            if (prev && uniqueWs.some((w) => w.id === prev.id)) {
+              return prev;
+            }
+            return uniqueWs[0];
+          });
+        }
+      } else {
+        setActiveWorkspace(null);
+      }
+    } catch (e) {
+      console.error('Error loading workspaces', e);
+      setWorkspaces([]);
+      setActiveWorkspace(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  // Load active workspace details
+  const loadWorkspaceDetails = useCallback(async () => {
+    if (!activeWorkspace) {
+      setMembers([]);
+      setProjects([]);
+      setTasks([]);
+      setTags([]);
+      setActiveProject(null);
+      return;
+    }
+    try {
+      const [membersData, projectsData, tasksData, tagsData] = await Promise.all([
+        dbService.getMembers(activeWorkspace.id),
+        dbService.getProjects(activeWorkspace.id),
+        dbService.getTasks(activeWorkspace.id),
+        dbService.getTags(activeWorkspace.id),
+      ]);
+      setMembers(dedupeById(membersData));
+      setProjects(dedupeById(projectsData));
+      setTasks(dedupeById(tasksData));
+      setTags(dedupeById(tagsData));
+
+      // Keep active project updated if it still exists
+      setActiveProject((prev) => {
+        if (!prev) return null;
+        const found = projectsData.find((p) => p.id === prev.id);
+        return found || null;
+      });
+    } catch (e) {
+      console.error('Error loading workspace details', e);
+    }
+  }, [activeWorkspace]);
+
+  useEffect(() => {
+    loadWorkspaces();
+  }, [loadWorkspaces]);
+
+  useEffect(() => {
+    loadWorkspaceDetails();
+  }, [loadWorkspaceDetails]);
+
+ // Reactive DB subscription
+useEffect(() => {
+  if (!activeWorkspace?.id) return;
+
+  const unsub = dbService.subscribe(activeWorkspace.id, () => {
+    loadWorkspaces();
+    loadWorkspaceDetails();
+  });
+
+  return () => unsub();
+}, [activeWorkspace?.id, loadWorkspaces, loadWorkspaceDetails]);
+
+  // Determine user role in current workspace
+  let userRole: WorkspaceRole = 'Viewer';
+  if (user && activeWorkspace) {
+    if (activeWorkspace.ownerId === user.uid) {
+      userRole = 'Owner';
+    } else {
+      const m = members.find((mem) => mem.userId === user.uid || mem.email === user.email);
+      if (m) userRole = m.role;
+    }
+  }
+
+  // Action methods
+  const setActiveWorkspaceId = (wsId: string) => {
+    setWorkspaces((currentList) => {
+      const ws = currentList.find((w) => w.id === wsId);
+      if (ws) {
+        setActiveWorkspace(ws);
+      }
+      return currentList;
+    });
+  };
+
+  const createWorkspace = async (name: string, description: string) => {
+    if (!user) throw new Error('Usuário não autenticado');
+    const ws = await dbService.createWorkspace(name, description, {
+      uid: user.uid,
+      displayName: user.displayName,
+      email: user.email,
+      photoURL: user.photoURL,
+    });
+    setWorkspaces((prev) => dedupeById([ws, ...prev]));
+    setActiveWorkspace(ws);
+    showToast(`Workspace "${name}" criado com sucesso!`, 'success');
+    return ws;
+  };
+
+  const updateWorkspace = async (id: string, data: Partial<Workspace>) => {
+    await dbService.updateWorkspace(id, data);
+    setWorkspaces((prev) => prev.map((w) => (w.id === id ? { ...w, ...data } : w)));
+    if (activeWorkspace?.id === id) {
+      setActiveWorkspace((prev) => (prev ? { ...prev, ...data } : null));
+    }
+    showToast('Workspace atualizado com sucesso!', 'success');
+  };
+
+  const deleteWorkspace = async (id: string) => {
+    await dbService.deleteWorkspace(id);
+    setWorkspaces((prev) => prev.filter((w) => w.id !== id));
+    if (activeWorkspace?.id === id) {
+      const remaining = workspaces.filter((w) => w.id !== id);
+      setActiveWorkspace(remaining.length > 0 ? remaining[0] : null);
+    }
+    showToast('Workspace excluído com sucesso.', 'info');
+  };
+
+  const createProject = async (data: Omit<Project, 'id' | 'createdAt'>) => {
+    const proj = await dbService.createProject(data);
+    setProjects((prev) => dedupeById([proj, ...prev]));
+    showToast(`Projeto "${proj.name}" criado com sucesso!`, 'success');
+    return proj;
+  };
+
+  const updateProject = async (id: string, data: Partial<Project>) => {
+    await dbService.updateProject(id, data);
+    setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...data } : p)));
+    if (activeProject?.id === id) {
+      setActiveProject((prev) => (prev ? { ...prev, ...data } : null));
+    }
+    showToast('Projeto atualizado!', 'success');
+  };
+
+  const deleteProject = async (id: string) => {
+    await dbService.deleteProject(id);
+    setProjects((prev) => prev.filter((p) => p.id !== id));
+    setTasks((prev) => prev.filter((t) => t.projectId !== id));
+    if (activeProject?.id === id) {
+      setActiveProject(null);
+    }
+    showToast('Projeto excluído com sucesso.', 'info');
+  };
+
+  const createTask = async (data: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'>) => {
+    const task = await dbService.createTask(data);
+    setTasks((prev) => dedupeById([task, ...prev]));
+    showToast(`Tarefa "${task.title}" criada com sucesso!`, 'success');
+    return task;
+  };
+
+  const updateTask = async (id: string, data: Partial<Task>) => {
+    await dbService.updateTask(
+      id,
+      data,
+      user ? { uid: user.uid, displayName: user.displayName } : undefined
+    );
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...data } : t)));
+  };
+
+  const updateTaskStatus = async (taskId: string, newStatus: TaskStatus) => {
+    await updateTask(taskId, { status: newStatus });
+  };
+
+  const updateTaskPriority = async (taskId: string, newPriority: PriorityLevel) => {
+    await updateTask(taskId, { priority: newPriority });
+  };
+
+  const deleteTask = async (id: string) => {
+    await dbService.deleteTask(id);
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+    showToast('Tarefa excluída.', 'info');
+  };
+
+  const duplicateTask = async (id: string) => {
+    if (!user) return null;
+    const newTask = await dbService.duplicateTask(id, { uid: user.uid, displayName: user.displayName });
+    if (newTask) {
+      setTasks((prev) => dedupeById([newTask, ...prev]));
+      showToast('Tarefa duplicada com sucesso!', 'success');
+    }
+    return newTask;
+  };
+
+  const addMember = async (email: string, name: string, role: WorkspaceRole) => {
+    if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
+    const member = await dbService.addMember(activeWorkspace.id, email, name, role);
+    setMembers((prev) => dedupeById([...prev, member]));
+    showToast(`Membro ${name || email} adicionado como ${role}!`, 'success');
+    return member;
+  };
+
+  const updateMemberRole = async (memberId: string, role: WorkspaceRole) => {
+    await dbService.updateMemberRole(memberId, role);
+    setMembers((prev) => prev.map((m) => (m.id === memberId ? { ...m, role } : m)));
+    showToast('Papel do membro atualizado.', 'success');
+  };
+
+  const removeMember = async (memberId: string) => {
+    await dbService.removeMember(memberId);
+    setMembers((prev) => prev.filter((m) => m.id !== memberId));
+    showToast('Membro removido do workspace.', 'info');
+  };
+
+  const createTag = async (name: string, color: string) => {
+    if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
+    const tag = await dbService.createTag(activeWorkspace.id, name, color);
+    setTags((prev) => dedupeById([...prev, tag]));
+    showToast(`Tag "${name}" criada!`, 'success');
+    return tag;
+  };
+
+  const deleteTag = async (id: string) => {
+    await dbService.deleteTag(id);
+    setTags((prev) => prev.filter((t) => t.id !== id));
+    showToast('Tag removida.', 'info');
+  };
+
+  const refreshData = async (preferredWorkspaceId?: string) => {
+    await loadWorkspaces(preferredWorkspaceId);
+    await loadWorkspaceDetails();
+  };
+
+  return (
+    <WorkspaceContext.Provider
+      value={{
+        workspaces,
+        activeWorkspace,
+        setActiveWorkspace,
+        setActiveWorkspaceId,
+        members,
+        userRole,
+        projects,
+        activeProject,
+        setActiveProject,
+        tasks,
+        tags,
+        loading,
+        createWorkspace,
+        updateWorkspace,
+        deleteWorkspace,
+        createProject,
+        updateProject,
+        deleteProject,
+        createTask,
+        updateTask,
+        updateTaskStatus,
+        updateTaskPriority,
+        deleteTask,
+        duplicateTask,
+        addMember,
+        updateMemberRole,
+        removeMember,
+        createTag,
+        deleteTag,
+        refreshData,
+      }}
+    >
+      {children}
+    </WorkspaceContext.Provider>
+  );
+};
+
+export const useWorkspace = () => {
+  const ctx = useContext(WorkspaceContext);
+  if (!ctx) throw new Error('useWorkspace must be used within WorkspaceProvider');
+  return ctx;
+};

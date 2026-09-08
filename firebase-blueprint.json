@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with display info and preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "lastLoginAt": { "type": "string" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Organizational container for teams, projects and tasks",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "ownerId"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Association between user and workspace with role definition",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["Owner", "Admin", "Member", "Viewer"] },
+        "photoURL": { "type": "string" },
+        "joinedAt": { "type": "string" }
+      },
+      "required": ["id", "workspaceId", "userId", "role"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Project containing tasks within a workspace",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "color": { "type": "string" },
+        "leadId": { "type": "string" },
+        "memberIds": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "archived", "completed"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "workspaceId", "name"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Actionable task or item in a project",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "review", "done"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "creatorId": { "type": "string" },
+        "assigneeId": { "type": "string" },
+        "collaboratorIds": { "type": "array" },
+        "dueDate": { "type": "string" },
+        "tagIds": { "type": "array" },
+        "subtaskCount": { "type": "number" },
+        "completedSubtasks": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "workspaceId", "projectId", "title", "creatorId"]
+    },
+    "Subtask": {
+      "title": "Subtask",
+      "description": "Checklist sub-item of a parent task",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "title": { "type": "string" },
+        "status": { "type": "string", "enum": ["todo", "done"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "workspaceId", "taskId", "title", "status"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Collaborative discussion comment on a task",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "workspaceId", "taskId", "userId", "text"]
+    },
+    "Tag": {
+      "title": "Tag",
+      "description": "Classification label for workspace tasks",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "name": { "type": "string" },
+        "color": { "type": "string" }
+      },
+      "required": ["id", "workspaceId", "name"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Private in-app notification for a specific user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string" },
+        "read": { "type": "boolean" },
+        "link": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "workspaceId", "userId", "title", "message", "read"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Audit record of actions performed in a workspace",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "taskId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "workspaceId", "userId", "action"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles managed by their respective authenticated users."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": "Workspace",
+      "description": "Workspaces containing organizational data."
+    },
+    "/workspaceMembers/{memberDocId}": {
+      "schema": "WorkspaceMember",
+      "description": "Membership link and role within a workspace."
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Projects belonging to a specific workspace."
+    },
+    "/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Tasks associated with projects and workspaces."
+    },
+    "/subtasks/{subtaskId}": {
+      "schema": "Subtask",
+      "description": "Subtasks belonging to a parent task."
+    },
+    "/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Task discussions and notes."
+    },
+    "/tags/{tagId}": {
+      "schema": "Tag",
+      "description": "Labels and tags for tasks."
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Private notifications for individual users."
+    },
+    "/activityLogs/{logId}": {
+      "schema": "ActivityLog",
+      "description": "Immutable audit trail of actions taken within a workspace."
+    }
+  }
+}

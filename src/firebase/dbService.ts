@@ -1,0 +1,1692 @@
+import {
+  collection,
+  doc,
+  getDocs,
+  getDoc,
+  setDoc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  onSnapshot,
+} from 'firebase/firestore';
+import { auth, db, isFirebaseConfigured } from './config.ts';
+import {
+  Workspace,
+  WorkspaceMember,
+  WorkspaceInvitation,
+  InvitationStatus,
+  Project,
+  Task,
+  Subtask,
+  TaskComment,
+  TagItem,
+  AppNotification,
+  ActivityLog,
+  TaskStatus,
+  PriorityLevel,
+  WorkspaceRole,
+  UserProfile,
+} from '../types/index.ts';
+
+// Local storage persistent keys
+const LOCAL_DB_PREFIX = 'taskflow_data_';
+
+type StoreType = {
+  workspaces: Workspace[];
+  workspaceMembers: WorkspaceMember[];
+  workspaceInvitations: WorkspaceInvitation[];
+  projects: Project[];
+  tasks: Task[];
+  subtasks: Subtask[];
+  comments: TaskComment[];
+  tags: TagItem[];
+  notifications: AppNotification[];
+  activityLogs: ActivityLog[];
+};
+
+function getLocalStore(): StoreType {
+  try {
+    const raw = localStorage.getItem(LOCAL_DB_PREFIX + 'store');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (!parsed.workspaceInvitations) {
+        parsed.workspaceInvitations = [];
+      }
+      return parsed;
+    }
+  } catch (e) {
+    console.error('Failed to parse local store', e);
+  }
+  return initDefaultStore();
+}
+
+function saveLocalStore(store: StoreType) {
+  try {
+    localStorage.setItem(LOCAL_DB_PREFIX + 'store', JSON.stringify(store));
+    notifyLocalListeners();
+  } catch (e) {
+    console.error('Failed to save local store', e);
+  }
+}
+
+// Local snapshot event listeners
+type Listener = () => void;
+const localListeners = new Set<Listener>();
+
+function notifyLocalListeners() {
+  localListeners.forEach((fn) => {
+    try {
+      fn();
+    } catch (err) {
+      console.error(err);
+    }
+  });
+}
+
+export const DEFAULT_WORKSPACE_ID = 'ws_default_1';
+export const DEFAULT_OWNER_UID = 'ThtDGUr3ovXgive7aeY3LeGafYJ2';
+
+function initDefaultStore(): StoreType {
+  const wsId = DEFAULT_WORKSPACE_ID;
+  const userId = DEFAULT_OWNER_UID;
+  const ownerEmail = 'luangaspar2016@gmail.com';
+  const ownerName = 'Luan Gaspar';
+  const proj1Id = 'proj_core_1';
+  const proj2Id = 'proj_marketing_2';
+
+  const defaultWorkspaces: Workspace[] = [
+    {
+      id: wsId,
+      name: 'TaskFlow HQ',
+      description: 'Workspace principal para operações, produto e engenharia',
+      ownerId: userId,
+      createdAt: new Date(Date.now() - 30 * 86400000).toISOString(),
+    },
+  ];
+
+  const defaultMembers: WorkspaceMember[] = [
+    {
+      id: `${wsId}_${userId}`,
+      workspaceId: wsId,
+      userId: userId,
+      email: ownerEmail,
+      displayName: ownerName,
+      role: 'Owner',
+      photoURL: '',
+      joinedAt: new Date(Date.now() - 30 * 86400000).toISOString(),
+    },
+    {
+      id: 'member_2',
+      workspaceId: wsId,
+      userId: 'user_mariana',
+      email: 'mariana.costa@taskflow.io',
+      displayName: 'Mariana Costa',
+      role: 'Admin',
+      photoURL: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
+      joinedAt: new Date(Date.now() - 25 * 86400000).toISOString(),
+    },
+    {
+      id: 'member_3',
+      workspaceId: wsId,
+      userId: 'user_carlos',
+      email: 'carlos.dev@taskflow.io',
+      displayName: 'Carlos Eduardo',
+      role: 'Member',
+      photoURL: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80',
+      joinedAt: new Date(Date.now() - 20 * 86400000).toISOString(),
+    },
+    {
+      id: 'member_4',
+      workspaceId: wsId,
+      userId: 'user_beatriz',
+      email: 'beatriz.design@taskflow.io',
+      displayName: 'Beatriz Lima',
+      role: 'Member',
+      photoURL: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
+      joinedAt: new Date(Date.now() - 15 * 86400000).toISOString(),
+    },
+  ];
+
+  const now = new Date();
+  const plusDays = (days: number) => new Date(now.getTime() + days * 86400000).toISOString().split('T')[0];
+  const minusDays = (days: number) => new Date(now.getTime() - days * 86400000).toISOString().split('T')[0];
+
+  const defaultProjects: Project[] = [
+    {
+      id: proj1Id,
+      workspaceId: wsId,
+      name: 'Lançamento da Plataforma v2.0',
+      description: 'Refatoração da arquitetura, implementação do Kanban e inteligência artificial Gemini.',
+      color: '#3B82F6', // Blue
+      leadId: userId,
+      leadName: 'Alexandre Silva',
+      memberIds: [userId, 'user_mariana', 'user_carlos', 'user_beatriz'],
+      status: 'Em andamento',
+      priority: 'Alta',
+      startDate: minusDays(14),
+      dueDate: plusDays(10),
+      createdAt: minusDays(20),
+    },
+    {
+      id: proj2Id,
+      workspaceId: wsId,
+      name: 'Campanha de Crescimento Q3',
+      description: 'Estratégias de marketing de conteúdo, landing page e parcerias com influenciadores.',
+      color: '#10B981', // Emerald
+      leadId: 'user_mariana',
+      leadName: 'Mariana Costa',
+      memberIds: ['user_mariana', 'user_beatriz', userId],
+      status: 'Planejamento',
+      priority: 'Média',
+      startDate: minusDays(5),
+      dueDate: plusDays(24),
+      createdAt: minusDays(10),
+    },
+  ];
+
+  const defaultTags: TagItem[] = [
+    { id: 'tag_1', workspaceId: wsId, name: 'Desenvolvimento', color: '#2563EB' },
+    { id: 'tag_2', workspaceId: wsId, name: 'Design & UI', color: '#EC4899' },
+    { id: 'tag_3', workspaceId: wsId, name: 'Bug Crítico', color: '#EF4444' },
+    { id: 'tag_4', workspaceId: wsId, name: 'Inteligência Artificial', color: '#8B5CF6' },
+    { id: 'tag_5', workspaceId: wsId, name: 'Marketing', color: '#10B981' },
+    { id: 'tag_6', workspaceId: wsId, name: 'Reunião', color: '#F59E0B' },
+  ];
+
+  const task1Id = 'task_1';
+  const task2Id = 'task_2';
+  const task3Id = 'task_3';
+  const task4Id = 'task_4';
+  const task5Id = 'task_5';
+
+  const defaultTasks: Task[] = [
+    {
+      id: task1Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Integrar endpoint Gemini para quebra automática de subtarefas',
+      description: 'Implementar chamada com @google/genai na rota /api/ai/subtasks garantindo parsing seguro do JSON e feedback em tempo real.',
+      assigneeId: userId,
+      assigneeName: 'Alexandre Silva',
+      assigneePhoto: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+      creatorId: userId,
+      creatorName: 'Alexandre Silva',
+      collaboratorIds: ['user_carlos'],
+      status: 'Em andamento',
+      priority: 'Alta',
+      createdAt: minusDays(3),
+      startDate: minusDays(2),
+      dueDate: plusDays(1),
+      tags: ['Desenvolvimento', 'Inteligência Artificial'],
+      subtasksCount: 3,
+      completedSubtasksCount: 2,
+      progress: 67,
+    },
+    {
+      id: task2Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Finalizar design tokens e acessibilidade do modo claro/escuro',
+      description: 'Garantir contraste de cores WCAG AA, tipografia com proporção harmônica e padding consistente nos cards.',
+      assigneeId: 'user_beatriz',
+      assigneeName: 'Beatriz Lima',
+      assigneePhoto: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
+      creatorId: userId,
+      creatorName: 'Alexandre Silva',
+      collaboratorIds: [],
+      status: 'Em revisão',
+      priority: 'Média',
+      createdAt: minusDays(5),
+      startDate: minusDays(4),
+      dueDate: plusDays(2),
+      tags: ['Design & UI'],
+      subtasksCount: 4,
+      completedSubtasksCount: 3,
+      progress: 75,
+    },
+    {
+      id: task3Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Corrigir latência no cálculo de progresso ao arrastar no Kanban',
+      description: 'Otimizar o state local com updates otimistas enquanto persiste no Firestore em background.',
+      assigneeId: 'user_carlos',
+      assigneeName: 'Carlos Eduardo',
+      assigneePhoto: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80',
+      creatorId: 'user_mariana',
+      creatorName: 'Mariana Costa',
+      collaboratorIds: [userId],
+      status: 'A fazer',
+      priority: 'Urgente',
+      createdAt: minusDays(2),
+      startDate: minusDays(1),
+      dueDate: minusDays(1), // Overdue for testing filters & indicators!
+      tags: ['Bug Crítico', 'Desenvolvimento'],
+      subtasksCount: 2,
+      completedSubtasksCount: 0,
+      progress: 0,
+    },
+    {
+      id: task4Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Definir regras de segurança Firestore para isolamento de Workspaces',
+      description: 'Garantir que usuários só consigam ler/escrever documentos nos quais pertencem como membro verificado.',
+      assigneeId: userId,
+      assigneeName: 'Alexandre Silva',
+      assigneePhoto: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+      creatorId: userId,
+      creatorName: 'Alexandre Silva',
+      collaboratorIds: ['user_mariana'],
+      status: 'Concluído',
+      priority: 'Alta',
+      createdAt: minusDays(8),
+      startDate: minusDays(7),
+      dueDate: minusDays(3),
+      tags: ['Desenvolvimento'],
+      subtasksCount: 3,
+      completedSubtasksCount: 3,
+      progress: 100,
+    },
+    {
+      id: task5Id,
+      workspaceId: wsId,
+      projectId: proj2Id,
+      title: 'Mapear canais de distribuição e cronograma editorial',
+      description: 'Elaborar matriz de postagens no LinkedIn, newsletter para a base e briefing para parceiros.',
+      assigneeId: 'user_mariana',
+      assigneeName: 'Mariana Costa',
+      assigneePhoto: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
+      creatorId: 'user_mariana',
+      creatorName: 'Mariana Costa',
+      collaboratorIds: [],
+      status: 'Backlog',
+      priority: 'Baixa',
+      createdAt: minusDays(4),
+      dueDate: plusDays(15),
+      tags: ['Marketing'],
+      subtasksCount: 2,
+      completedSubtasksCount: 0,
+      progress: 0,
+    },
+  ];
+
+  const defaultSubtasks: Subtask[] = [
+    {
+      id: 'sub_1',
+      taskId: task1Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Criar rota Express /api/ai/subtasks',
+      status: 'Concluído',
+      createdAt: minusDays(3),
+    },
+    {
+      id: 'sub_2',
+      taskId: task1Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Configurar schema de retorno JSON estrito para o Gemini',
+      status: 'Concluído',
+      createdAt: minusDays(2),
+    },
+    {
+      id: 'sub_3',
+      taskId: task1Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Interface do usuário para aceitar/descartar sugestões',
+      status: 'Pendente',
+      createdAt: minusDays(1),
+    },
+    {
+      id: 'sub_4',
+      taskId: task2Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Auditar paleta de cores no Figma',
+      status: 'Concluído',
+      createdAt: minusDays(4),
+    },
+    {
+      id: 'sub_5',
+      taskId: task2Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Ajustar contraste dos chips de prioridade',
+      status: 'Concluído',
+      createdAt: minusDays(3),
+    },
+    {
+      id: 'sub_6',
+      taskId: task2Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Implementar focus-visible em todos os botões',
+      status: 'Concluído',
+      createdAt: minusDays(2),
+    },
+    {
+      id: 'sub_7',
+      taskId: task2Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Validar em leitor de tela (NVDA)',
+      status: 'Pendente',
+      createdAt: minusDays(1),
+    },
+    {
+      id: 'sub_8',
+      taskId: task3Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Identificar renders desnecessários no DnD Context',
+      status: 'Pendente',
+      createdAt: minusDays(1),
+    },
+    {
+      id: 'sub_9',
+      taskId: task3Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Debounce na persistência de reordenação',
+      status: 'Pendente',
+      createdAt: minusDays(1),
+    },
+    {
+      id: 'sub_10',
+      taskId: task4Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Escrever arquivo firestore.rules',
+      status: 'Concluído',
+      createdAt: minusDays(7),
+    },
+    {
+      id: 'sub_11',
+      taskId: task4Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Testar acessos com emulador do Firebase',
+      status: 'Concluído',
+      createdAt: minusDays(6),
+    },
+    {
+      id: 'sub_12',
+      taskId: task4Id,
+      workspaceId: wsId,
+      projectId: proj1Id,
+      title: 'Deploy das regras de segurança',
+      status: 'Concluído',
+      createdAt: minusDays(5),
+    },
+  ];
+
+  const defaultComments: TaskComment[] = [
+    {
+      id: 'comm_1',
+      taskId: task1Id,
+      workspaceId: wsId,
+      userId: 'user_carlos',
+      userName: 'Carlos Eduardo',
+      userPhoto: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80',
+      text: 'Testei com o modelo Gemini 2.5 Flash e as sugestões de subtarefas retornam em menos de 1 segundo! Excelente resposta.',
+      createdAt: new Date(Date.now() - 4 * 3600000).toISOString(),
+    },
+    {
+      id: 'comm_2',
+      taskId: task1Id,
+      workspaceId: wsId,
+      userId: userId,
+      userName: 'Alexandre Silva',
+      userPhoto: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+      text: 'Maravilha! Já vou conectar a opção de adicionar individualmente ou em lote no modal de detalhes.',
+      createdAt: new Date(Date.now() - 1 * 3600000).toISOString(),
+    },
+  ];
+
+  const defaultNotifications: AppNotification[] = [
+    {
+      id: 'notif_1',
+      userId: userId,
+      workspaceId: wsId,
+      title: 'Nova tarefa atribuída',
+      message: 'Você foi atribuído à tarefa "Integrar endpoint Gemini para quebra automática de subtarefas".',
+      type: 'assignment',
+      taskId: task1Id,
+      projectId: proj1Id,
+      read: false,
+      createdAt: new Date(Date.now() - 3 * 3600000).toISOString(),
+    },
+    {
+      id: 'notif_2',
+      userId: userId,
+      workspaceId: wsId,
+      title: 'Novo comentário',
+      message: 'Carlos Eduardo comentou em "Integrar endpoint Gemini": "Testei com o modelo Gemini 2.5 Flash..."',
+      type: 'comment',
+      taskId: task1Id,
+      projectId: proj1Id,
+      read: false,
+      createdAt: new Date(Date.now() - 2 * 3600000).toISOString(),
+    },
+    {
+      id: 'notif_3',
+      userId: userId,
+      workspaceId: wsId,
+      title: 'Atenção ao prazo',
+      message: 'A tarefa "Corrigir latência no cálculo de progresso" está atrasada.',
+      type: 'overdue',
+      taskId: task3Id,
+      projectId: proj1Id,
+      read: true,
+      createdAt: new Date(Date.now() - 24 * 3600000).toISOString(),
+    },
+  ];
+
+  const defaultLogs: ActivityLog[] = [
+    {
+      id: 'log_1',
+      taskId: task1Id,
+      workspaceId: wsId,
+      userId: userId,
+      userName: 'Alexandre Silva',
+      action: 'Criou a tarefa',
+      details: 'Título inicial definido',
+      createdAt: minusDays(3),
+    },
+    {
+      id: 'log_2',
+      taskId: task1Id,
+      workspaceId: wsId,
+      userId: userId,
+      userName: 'Alexandre Silva',
+      action: 'Alterou status',
+      details: 'Movido de "A fazer" para "Em andamento"',
+      createdAt: minusDays(2),
+    },
+  ];
+
+  const initialStore: StoreType = {
+    workspaces: defaultWorkspaces,
+    workspaceMembers: defaultMembers,
+    workspaceInvitations: [],
+    projects: defaultProjects,
+    tasks: defaultTasks,
+    subtasks: defaultSubtasks,
+    comments: defaultComments,
+    tags: defaultTags,
+    notifications: defaultNotifications,
+    activityLogs: defaultLogs,
+  };
+
+  try {
+    localStorage.setItem(LOCAL_DB_PREFIX + 'store', JSON.stringify(initialStore));
+  } catch (err) {
+    console.error(err);
+  }
+  return initialStore;
+}
+
+// Database Service Implementation
+export const dbService = {
+  // WORKSPACES
+  async getWorkspaces(userId: string): Promise<Workspace[]> {
+    // Modo demo local explícito (Alexandre Silva / demo_user_1) sem sessão Firebase Auth
+    if (userId === 'demo_user_1' && (!auth || !auth.currentUser)) {
+      const store = getLocalStore();
+      return store.workspaces.filter(
+        (workspace) =>
+          workspace.ownerId === userId ||
+          store.workspaceMembers.some(
+            (member) =>
+              member.workspaceId === workspace.id &&
+              member.userId === userId
+          )
+      );
+    }
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        // Busca apenas os vínculos do usuário com workspaces no Firestore
+        const membersQuery = query(
+          collection(db, 'workspaceMembers'),
+          where('userId', '==', userId)
+        );
+
+        const membersSnap = await getDocs(membersQuery);
+
+        const workspaceIds = [
+          ...new Set(
+            membersSnap.docs
+              .map((docSnap) => {
+                const data = docSnap.data() as WorkspaceMember;
+                return data.workspaceId;
+              })
+              .filter(Boolean)
+          ),
+        ];
+
+        // Se o usuário não possui nenhum membership no Firestore, retorna [] diretamente
+        if (workspaceIds.length === 0) {
+          return [];
+        }
+
+        // Busca cada workspace individualmente
+        const workspaceResults = await Promise.all(
+          workspaceIds.map(async (workspaceId) => {
+            const workspaceRef = doc(db, 'workspaces', workspaceId);
+            const workspaceSnap = await getDoc(workspaceRef);
+
+            if (!workspaceSnap.exists()) {
+              return null;
+            }
+
+            return {
+              id: workspaceSnap.id,
+              ...workspaceSnap.data(),
+            } as Workspace;
+          })
+        );
+
+        const workspaces = workspaceResults.filter(
+          (workspace): workspace is Workspace => workspace !== null
+        );
+
+        return workspaces;
+      } catch (err) {
+        console.warn('TaskFlow: Firestore getWorkspaces query notice:', err);
+        // Firestore é a fonte de verdade para usuários autenticados.
+        // Nunca recorrer ao localStorage para conceder acesso artificial.
+        return [];
+      }
+    }
+
+    // Fallback para armazenamento local apenas se Firebase NÃO estiver configurado (modo offline/demo)
+    const store = getLocalStore();
+    return store.workspaces.filter(
+      (workspace) =>
+        workspace.ownerId === userId ||
+        store.workspaceMembers.some(
+          (member) =>
+            member.workspaceId === workspace.id &&
+            member.userId === userId
+        )
+    );
+  },
+
+  async seedInitialDataToFirestore(): Promise<void> {
+    if (!isFirebaseConfigured() || !db) return;
+    try {
+      const store = initDefaultStore();
+      for (const w of store.workspaces) {
+        await setDoc(doc(db, 'workspaces', w.id), w);
+      }
+      for (const m of store.workspaceMembers) {
+        await setDoc(doc(db, 'workspaceMembers', m.id), m);
+      }
+      for (const p of store.projects) {
+        await setDoc(doc(db, 'projects', p.id), p);
+      }
+      for (const t of store.tasks) {
+        await setDoc(doc(db, 'tasks', t.id), t);
+      }
+      for (const s of store.subtasks) {
+        await setDoc(doc(db, 'subtasks', s.id), s);
+      }
+      for (const c of store.comments) {
+        await setDoc(doc(db, 'comments', c.id), c);
+      }
+      for (const tg of store.tags) {
+        await setDoc(doc(db, 'tags', tg.id), tg);
+      }
+      console.log('TaskFlow: Initial data synchronized to Firestore.');
+    } catch (e) {
+      console.warn('TaskFlow: Notice during Firestore initialization sync:', e);
+    }
+  },
+
+  async ensureUserWorkspaceAccess(user: UserProfile): Promise<void> {
+    if (!isFirebaseConfigured() || !db) return;
+    try {
+      // 1. Sync user profile to Firestore /users/{uid}
+      await setDoc(
+        doc(db, 'users', user.uid),
+        {
+          uid: user.uid,
+          email: user.email,
+          displayName: user.displayName,
+          photoURL: user.photoURL || '',
+          lastLoginAt: new Date().toISOString(),
+          createdAt: user.createdAt || new Date().toISOString(),
+        },
+        { merge: true }
+      );
+
+      // 2. Garante o workspace padrão e o vínculo de Owner SOMENTE para o proprietário legítimo (DEFAULT_OWNER_UID)
+      if (user.uid === DEFAULT_OWNER_UID) {
+        const memberDocId = `${DEFAULT_WORKSPACE_ID}_${user.uid}`;
+        try {
+          const memberRef = doc(db, 'workspaceMembers', memberDocId);
+          const memberSnap = await getDoc(memberRef);
+
+          if (!memberSnap.exists()) {
+            if (auth && auth.currentUser) {
+              const token = await auth.currentUser.getIdToken();
+              if (token) {
+                await fetch('/api/workspaces/ensure-owner', {
+                  method: 'POST',
+                  headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                  },
+                }).catch(() => {});
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('TaskFlow: Notice checking workspace member in Firestore:', err);
+        }
+
+        // Mantém sincronizado no localStore estritamente para o proprietário legítimo
+        const store = getLocalStore();
+        const existingMem = store.workspaceMembers.find(
+          (m) => m.workspaceId === DEFAULT_WORKSPACE_ID && m.userId === user.uid
+        );
+        if (!existingMem) {
+          store.workspaceMembers.push({
+            id: memberDocId,
+            workspaceId: DEFAULT_WORKSPACE_ID,
+            userId: user.uid,
+            email: user.email,
+            displayName: user.displayName,
+            role: 'Owner',
+            photoURL: user.photoURL || '',
+            joinedAt: new Date().toISOString(),
+          });
+          saveLocalStore(store);
+          notifyLocalListeners();
+        }
+      } else {
+        // Para qualquer outro usuário (ex: Conta B ou usuário convidado),
+        // limpa qualquer membership artificial ao workspace padrão no localStore
+        const store = getLocalStore();
+        const initialCount = store.workspaceMembers.length;
+        store.workspaceMembers = store.workspaceMembers.filter(
+          (m) => !(m.workspaceId === DEFAULT_WORKSPACE_ID && m.userId === user.uid)
+        );
+        if (store.workspaceMembers.length !== initialCount) {
+          saveLocalStore(store);
+          notifyLocalListeners();
+        }
+      }
+    } catch (err) {
+      console.warn('TaskFlow: Notice during ensureUserWorkspaceAccess:', err);
+    }
+  },
+
+  async createWorkspace(name: string, description: string, user: { uid: string; displayName: string; email: string; photoURL?: string }): Promise<Workspace> {
+    const wsId = 'ws_' + Date.now();
+    const newWs: Workspace = {
+      id: wsId,
+      name,
+      description,
+      ownerId: user.uid,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await setDoc(doc(db, 'workspaces', wsId), newWs);
+        const memberId = `${wsId}_${user.uid}`;
+        const newMember: WorkspaceMember = {
+          id: memberId,
+          workspaceId: wsId,
+          userId: user.uid,
+          email: user.email,
+          displayName: user.displayName,
+          role: 'Owner',
+          photoURL: user.photoURL,
+          joinedAt: new Date().toISOString(),
+        };
+        await setDoc(doc(db, 'workspaceMembers', memberId), newMember);
+        return newWs;
+      } catch (e) {
+        console.warn('Firestore create workspace fallback', e);
+      }
+    }
+
+    const store = getLocalStore();
+    store.workspaces.unshift(newWs);
+    const newMember: WorkspaceMember = {
+      id: 'mem_' + Date.now(),
+      workspaceId: wsId,
+      userId: user.uid,
+      email: user.email,
+      displayName: user.displayName,
+      role: 'Owner',
+      photoURL: user.photoURL,
+      joinedAt: new Date().toISOString(),
+    };
+    store.workspaceMembers.push(newMember);
+    saveLocalStore(store);
+    return newWs;
+  },
+
+  async updateWorkspace(workspaceId: string, data: Partial<Workspace>): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await updateDoc(doc(db, 'workspaces', workspaceId), { ...data, updatedAt: new Date().toISOString() });
+        return;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    const store = getLocalStore();
+    const idx = store.workspaces.findIndex((w) => w.id === workspaceId);
+    if (idx >= 0) {
+      store.workspaces[idx] = { ...store.workspaces[idx], ...data, updatedAt: new Date().toISOString() };
+      saveLocalStore(store);
+    }
+  },
+
+  async deleteWorkspace(workspaceId: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await deleteDoc(doc(db, 'workspaces', workspaceId));
+        return;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    const store = getLocalStore();
+    store.workspaces = store.workspaces.filter((w) => w.id !== workspaceId);
+    store.workspaceMembers = store.workspaceMembers.filter((m) => m.workspaceId !== workspaceId);
+    store.projects = store.projects.filter((p) => p.workspaceId !== workspaceId);
+    store.tasks = store.tasks.filter((t) => t.workspaceId !== workspaceId);
+    store.subtasks = store.subtasks.filter((s) => s.workspaceId !== workspaceId);
+    saveLocalStore(store);
+  },
+
+  // MEMBERS
+  async getMembers(workspaceId: string): Promise<WorkspaceMember[]> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'workspaceMembers'), where('workspaceId', '==', workspaceId));
+        const snap = await getDocs(q);
+        const list: WorkspaceMember[] = [];
+        const seenIds = new Set<string>();
+        snap.forEach((d) => {
+          const item = { id: d.id, ...d.data() } as WorkspaceMember;
+          if (!seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            list.push(item);
+          }
+        });
+        return list;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getMembers error:', e);
+        return [];
+      }
+    }
+    const store = getLocalStore();
+    const seen = new Set<string>();
+    return store.workspaceMembers
+      .filter((m) => m.workspaceId === workspaceId)
+      .filter((m) => {
+        if (seen.has(m.id)) return false;
+        seen.add(m.id);
+        return true;
+      });
+  },
+
+  async addMember(workspaceId: string, email: string, displayName: string, role: WorkspaceRole): Promise<WorkspaceMember> {
+    const member: WorkspaceMember = {
+      id: 'mem_' + Date.now(),
+      workspaceId,
+      userId: 'user_' + Date.now(),
+      email,
+      displayName: displayName || email.split('@')[0],
+      role,
+      photoURL: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName || email)}`,
+      joinedAt: new Date().toISOString(),
+    };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await setDoc(doc(db, 'workspaceMembers', member.id), member);
+        return member;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    const store = getLocalStore();
+    store.workspaceMembers.push(member);
+    saveLocalStore(store);
+    return member;
+  },
+
+  async updateMemberRole(memberId: string, role: WorkspaceRole): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await updateDoc(doc(db, 'workspaceMembers', memberId), { role });
+        return;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    const store = getLocalStore();
+    const idx = store.workspaceMembers.findIndex((m) => m.id === memberId);
+    if (idx >= 0) {
+      store.workspaceMembers[idx].role = role;
+      saveLocalStore(store);
+    }
+  },
+
+  async removeMember(memberId: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await deleteDoc(doc(db, 'workspaceMembers', memberId));
+        return;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    const store = getLocalStore();
+    store.workspaceMembers = store.workspaceMembers.filter((m) => m.id !== memberId);
+    saveLocalStore(store);
+  },
+
+  // INVITATIONS
+  async getWorkspaceInvitations(workspaceId: string): Promise<WorkspaceInvitation[]> {
+    const now = new Date();
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'workspaceInvitations'), where('workspaceId', '==', workspaceId));
+        const snap = await getDocs(q);
+        const list: WorkspaceInvitation[] = [];
+        const seenIds = new Set<string>();
+        snap.forEach((d) => {
+          const item = { id: d.id, ...d.data() } as WorkspaceInvitation;
+          if (item.status === 'pending' && new Date(item.expiresAt) < now) {
+            item.status = 'expired';
+          }
+          if (!seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            list.push(item);
+          }
+        });
+        return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getWorkspaceInvitations error:', e);
+        return [];
+      }
+    }
+    const store = getLocalStore();
+    const list = (store.workspaceInvitations || []).filter((inv) => inv.workspaceId === workspaceId);
+    return list
+      .map((item) => {
+        if (item.status === 'pending' && new Date(item.expiresAt) < now) {
+          return { ...item, status: 'expired' as const };
+        }
+        return item;
+      })
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  },
+
+  async getInvitationByTokenHash(tokenHash: string): Promise<WorkspaceInvitation | null> {
+    const now = new Date();
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'workspaceInvitations'), where('tokenHash', '==', tokenHash));
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          const d = snap.docs[0];
+          const item = { id: d.id, ...d.data() } as WorkspaceInvitation;
+          if (item.status === 'pending' && new Date(item.expiresAt) < now) {
+            item.status = 'expired';
+          }
+          return item;
+        }
+        return null;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getInvitationByTokenHash error:', e);
+        return null;
+      }
+    }
+    const store = getLocalStore();
+    const found = (store.workspaceInvitations || []).find((inv) => inv.tokenHash === tokenHash);
+    if (found) {
+      if (found.status === 'pending' && new Date(found.expiresAt) < now) {
+        return { ...found, status: 'expired' as const };
+      }
+      return found;
+    }
+    return null;
+  },
+
+  async createInvitation(invitationData: Omit<WorkspaceInvitation, 'id'>): Promise<WorkspaceInvitation> {
+    const id = 'inv_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+    const invitation: WorkspaceInvitation = {
+      ...invitationData,
+      id,
+    };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await setDoc(doc(db, 'workspaceInvitations', id), invitation);
+        return invitation;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    const store = getLocalStore();
+    if (!store.workspaceInvitations) store.workspaceInvitations = [];
+    store.workspaceInvitations.push(invitation);
+    saveLocalStore(store);
+    return invitation;
+  },
+
+  async updateInvitationStatus(
+    id: string,
+    status: InvitationStatus,
+    extraData?: Partial<WorkspaceInvitation>
+  ): Promise<void> {
+    const updates = {
+      status,
+      ...extraData,
+    };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await updateDoc(doc(db, 'workspaceInvitations', id), updates);
+        return;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    const store = getLocalStore();
+    if (!store.workspaceInvitations) store.workspaceInvitations = [];
+    const idx = store.workspaceInvitations.findIndex((inv) => inv.id === id);
+    if (idx >= 0) {
+      store.workspaceInvitations[idx] = {
+        ...store.workspaceInvitations[idx],
+        ...updates,
+      };
+      saveLocalStore(store);
+    }
+  },
+
+  async cancelInvitation(id: string): Promise<void> {
+    return this.updateInvitationStatus(id, 'cancelled');
+  },
+
+  async resendInvitation(id: string, newTokenHash: string, newExpiresAt: string): Promise<void> {
+    const store = getLocalStore();
+    const existing = store.workspaceInvitations?.find((i) => i.id === id);
+    const count = (existing?.resendCount || 0) + 1;
+
+    const updates = {
+      tokenHash: newTokenHash,
+      expiresAt: newExpiresAt,
+      status: 'pending' as InvitationStatus,
+      resendCount: count,
+      lastResentAt: new Date().toISOString(),
+    };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await updateDoc(doc(db, 'workspaceInvitations', id), updates);
+        return;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    if (existing) {
+      Object.assign(existing, updates);
+      saveLocalStore(store);
+    }
+  },
+
+  // PROJECTS
+  async getProjects(workspaceId: string): Promise<Project[]> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'projects'), where('workspaceId', '==', workspaceId));
+        const snap = await getDocs(q);
+        const list: Project[] = [];
+        const seenIds = new Set<string>();
+        snap.forEach((d) => {
+          const item = { id: d.id, ...d.data() } as Project;
+          if (!seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            list.push(item);
+          }
+        });
+        return list;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getProjects error:', e);
+        return [];
+      }
+    }
+    const store = getLocalStore();
+    const seen = new Set<string>();
+    return store.projects
+      .filter((p) => p.workspaceId === workspaceId)
+      .filter((p) => {
+        if (seen.has(p.id)) return false;
+        seen.add(p.id);
+        return true;
+      });
+  },
+
+  async createProject(projectData: Omit<Project, 'id' | 'createdAt'>): Promise<Project> {
+    const id = 'proj_' + Date.now();
+    const newProj: Project = {
+      ...projectData,
+      id,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await setDoc(doc(db, 'projects', id), newProj);
+        return newProj;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    const store = getLocalStore();
+    store.projects.unshift(newProj);
+    saveLocalStore(store);
+    return newProj;
+  },
+
+  async updateProject(projectId: string, data: Partial<Project>): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await updateDoc(doc(db, 'projects', projectId), { ...data, updatedAt: new Date().toISOString() });
+        return;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    const store = getLocalStore();
+    const idx = store.projects.findIndex((p) => p.id === projectId);
+    if (idx >= 0) {
+      store.projects[idx] = { ...store.projects[idx], ...data, updatedAt: new Date().toISOString() };
+      saveLocalStore(store);
+    }
+  },
+
+  async deleteProject(projectId: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await deleteDoc(doc(db, 'projects', projectId));
+        return;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    const store = getLocalStore();
+    store.projects = store.projects.filter((p) => p.id !== projectId);
+    store.tasks = store.tasks.filter((t) => t.projectId !== projectId);
+    store.subtasks = store.subtasks.filter((s) => s.projectId !== projectId);
+    saveLocalStore(store);
+  },
+
+  // TASKS
+  async getTasks(workspaceId: string, projectId?: string): Promise<Task[]> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        let q = query(collection(db, 'tasks'), where('workspaceId', '==', workspaceId));
+        if (projectId) {
+          q = query(collection(db, 'tasks'), where('workspaceId', '==', workspaceId), where('projectId', '==', projectId));
+        }
+        const snap = await getDocs(q);
+        const list: Task[] = [];
+        const seenIds = new Set<string>();
+        snap.forEach((d) => {
+          const item = { id: d.id, ...d.data() } as Task;
+          if (!seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            list.push(item);
+          }
+        });
+        return list;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getTasks error:', e);
+        return [];
+      }
+    }
+    const store = getLocalStore();
+    const seen = new Set<string>();
+    return store.tasks
+      .filter((t) => {
+        if (t.workspaceId !== workspaceId) return false;
+        if (projectId && t.projectId !== projectId) return false;
+        return true;
+      })
+      .filter((t) => {
+        if (seen.has(t.id)) return false;
+        seen.add(t.id);
+        return true;
+      });
+  },
+
+  async createTask(taskData: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'>): Promise<Task> {
+    const id = 'task_' + Date.now();
+    const newTask: Task = {
+      ...taskData,
+      id,
+      createdAt: new Date().toISOString(),
+      subtasksCount: 0,
+      completedSubtasksCount: 0,
+      progress: 0,
+    };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await setDoc(doc(db, 'tasks', id), newTask);
+        notifyLocalListeners();
+        return newTask;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    const store = getLocalStore();
+    store.tasks.unshift(newTask);
+
+    // Add activity log
+    store.activityLogs.unshift({
+      id: 'log_' + Date.now(),
+      taskId: id,
+      workspaceId: taskData.workspaceId,
+      userId: taskData.creatorId,
+      userName: taskData.creatorName || 'Usuário',
+      action: 'Criou a tarefa',
+      details: `Tarefa "${taskData.title}" criada.`,
+      createdAt: new Date().toISOString(),
+    });
+
+    // Notify assignee if assigned to someone else
+    if (taskData.assigneeId && taskData.assigneeId !== taskData.creatorId) {
+      store.notifications.unshift({
+        id: 'notif_' + Date.now(),
+        userId: taskData.assigneeId,
+        workspaceId: taskData.workspaceId,
+        title: 'Nova tarefa atribuída',
+        message: `Você foi atribuído à tarefa "${taskData.title}".`,
+        type: 'assignment',
+        taskId: id,
+        projectId: taskData.projectId,
+        read: false,
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    saveLocalStore(store);
+    return newTask;
+  },
+
+  async updateTask(taskId: string, data: Partial<Task>, author?: { uid: string; displayName: string }): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await updateDoc(doc(db, 'tasks', taskId), data);
+        notifyLocalListeners();
+        return;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    const store = getLocalStore();
+    const idx = store.tasks.findIndex((t) => t.id === taskId);
+    if (idx >= 0) {
+      const prev = store.tasks[idx];
+      store.tasks[idx] = { ...prev, ...data };
+
+      // Log meaningful changes
+      if (author && data.status && data.status !== prev.status) {
+        store.activityLogs.unshift({
+          id: 'log_' + Date.now(),
+          taskId,
+          workspaceId: prev.workspaceId,
+          userId: author.uid,
+          userName: author.displayName,
+          action: 'Alterou status',
+          details: `De "${prev.status}" para "${data.status}"`,
+          createdAt: new Date().toISOString(),
+        });
+
+        // If completed notification
+        if (data.status === 'Concluído' && prev.creatorId && prev.creatorId !== author.uid) {
+          store.notifications.unshift({
+            id: 'notif_' + Date.now(),
+            userId: prev.creatorId,
+            workspaceId: prev.workspaceId,
+            title: 'Tarefa concluída',
+            message: `${author.displayName} concluiu a tarefa "${prev.title}".`,
+            type: 'task_completed',
+            taskId,
+            projectId: prev.projectId,
+            read: false,
+            createdAt: new Date().toISOString(),
+          });
+        }
+      }
+
+      if (author && data.priority && data.priority !== prev.priority) {
+        store.activityLogs.unshift({
+          id: 'log_' + Date.now(),
+          taskId,
+          workspaceId: prev.workspaceId,
+          userId: author.uid,
+          userName: author.displayName,
+          action: 'Alterou prioridade',
+          details: `De "${prev.priority}" para "${data.priority}"`,
+          createdAt: new Date().toISOString(),
+        });
+      }
+
+      saveLocalStore(store);
+    }
+  },
+
+  async deleteTask(taskId: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await deleteDoc(doc(db, 'tasks', taskId));
+        notifyLocalListeners();
+        return;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    const store = getLocalStore();
+    store.tasks = store.tasks.filter((t) => t.id !== taskId);
+    store.subtasks = store.subtasks.filter((s) => s.taskId !== taskId);
+    store.comments = store.comments.filter((c) => c.taskId !== taskId);
+    store.activityLogs = store.activityLogs.filter((l) => l.taskId !== taskId);
+    saveLocalStore(store);
+  },
+
+  async duplicateTask(taskId: string, user: { uid: string; displayName: string }): Promise<Task | null> {
+    const store = getLocalStore();
+    const orig = store.tasks.find((t) => t.id === taskId);
+    if (!orig) return null;
+
+    const newId = 'task_' + Date.now();
+    const duplicatedTask: Task = {
+      ...orig,
+      id: newId,
+      title: `${orig.title} (Cópia)`,
+      creatorId: user.uid,
+      creatorName: user.displayName,
+      createdAt: new Date().toISOString(),
+      status: 'A fazer',
+      progress: 0,
+      subtasksCount: 0,
+      completedSubtasksCount: 0,
+    };
+
+    store.tasks.unshift(duplicatedTask);
+
+    // Duplicate subtasks
+    const subtasksToCopy = store.subtasks.filter((s) => s.taskId === taskId);
+    subtasksToCopy.forEach((st, i) => {
+      store.subtasks.push({
+        ...st,
+        id: 'sub_' + Date.now() + '_' + i,
+        taskId: newId,
+        status: 'Pendente',
+        createdAt: new Date().toISOString(),
+      });
+    });
+
+    duplicatedTask.subtasksCount = subtasksToCopy.length;
+    duplicatedTask.completedSubtasksCount = 0;
+    duplicatedTask.progress = 0;
+
+    saveLocalStore(store);
+    return duplicatedTask;
+  },
+
+  // SUBTASKS
+  async getSubtasks(taskId: string): Promise<Subtask[]> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'subtasks'), where('taskId', '==', taskId));
+        const snap = await getDocs(q);
+        const list: Subtask[] = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() } as Subtask));
+        return list;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getSubtasks error:', e);
+        return [];
+      }
+    }
+    const store = getLocalStore();
+    return store.subtasks.filter((s) => s.taskId === taskId);
+  },
+
+  async createSubtask(data: Omit<Subtask, 'id' | 'createdAt'>): Promise<Subtask> {
+    const id = 'sub_' + Date.now();
+    const newSub: Subtask = {
+      ...data,
+      id,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await setDoc(doc(db, 'subtasks', id), newSub);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    const store = getLocalStore();
+    store.subtasks.push(newSub);
+
+    // Recalculate parent task progress
+    this._recalculateTaskProgress(store, data.taskId);
+    saveLocalStore(store);
+    return newSub;
+  },
+
+  async toggleSubtask(subtaskId: string, status: 'Pendente' | 'Concluído'): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await updateDoc(doc(db, 'subtasks', subtaskId), { status });
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    const store = getLocalStore();
+    const st = store.subtasks.find((s) => s.id === subtaskId);
+    if (st) {
+      st.status = status;
+      this._recalculateTaskProgress(store, st.taskId);
+      saveLocalStore(store);
+    }
+  },
+
+  async deleteSubtask(subtaskId: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await deleteDoc(doc(db, 'subtasks', subtaskId));
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    const store = getLocalStore();
+    const st = store.subtasks.find((s) => s.id === subtaskId);
+    if (st) {
+      const taskId = st.taskId;
+      store.subtasks = store.subtasks.filter((s) => s.id !== subtaskId);
+      this._recalculateTaskProgress(store, taskId);
+      saveLocalStore(store);
+    }
+  },
+
+  _recalculateTaskProgress(store: StoreType, taskId: string) {
+    const parent = store.tasks.find((t) => t.id === taskId);
+    if (!parent) return;
+
+    const taskSubs = store.subtasks.filter((s) => s.taskId === taskId);
+    const total = taskSubs.length;
+    const completed = taskSubs.filter((s) => s.status === 'Concluído').length;
+
+    parent.subtasksCount = total;
+    parent.completedSubtasksCount = completed;
+    parent.progress = total > 0 ? Math.round((completed / total) * 100) : (parent.status === 'Concluído' ? 100 : 0);
+  },
+
+  // COMMENTS
+  async getComments(taskId: string): Promise<TaskComment[]> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'comments'), where('taskId', '==', taskId));
+        const snap = await getDocs(q);
+        const list: TaskComment[] = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() } as TaskComment));
+        return list.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getComments error:', e);
+        return [];
+      }
+    }
+    const store = getLocalStore();
+    return store.comments
+      .filter((c) => c.taskId === taskId)
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  },
+
+  async addComment(data: Omit<TaskComment, 'id' | 'createdAt'>): Promise<TaskComment> {
+    const id = 'comm_' + Date.now();
+    const newComment: TaskComment = {
+      ...data,
+      id,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await setDoc(doc(db, 'comments', id), newComment);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    const store = getLocalStore();
+    store.comments.push(newComment);
+
+    // Notify task assignee if someone else commented
+    const parentTask = store.tasks.find((t) => t.id === data.taskId);
+    if (parentTask && parentTask.assigneeId && parentTask.assigneeId !== data.userId) {
+      store.notifications.unshift({
+        id: 'notif_' + Date.now(),
+        userId: parentTask.assigneeId,
+        workspaceId: data.workspaceId,
+        title: 'Novo comentário na tarefa',
+        message: `${data.userName} comentou em "${parentTask.title}": "${data.text.slice(0, 60)}..."`,
+        type: 'comment',
+        taskId: data.taskId,
+        projectId: parentTask.projectId,
+        read: false,
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    saveLocalStore(store);
+    return newComment;
+  },
+
+  async deleteComment(commentId: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await deleteDoc(doc(db, 'comments', commentId));
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    const store = getLocalStore();
+    store.comments = store.comments.filter((c) => c.id !== commentId);
+    saveLocalStore(store);
+  },
+
+  // TAGS
+  async getTags(workspaceId: string): Promise<TagItem[]> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'tags'), where('workspaceId', '==', workspaceId));
+        const snap = await getDocs(q);
+        const list: TagItem[] = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() } as TagItem));
+        return list;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getTags error:', e);
+        return [];
+      }
+    }
+    const store = getLocalStore();
+    return store.tags.filter((t) => t.workspaceId === workspaceId);
+  },
+
+  async createTag(workspaceId: string, name: string, color: string): Promise<TagItem> {
+    const id = 'tag_' + Date.now();
+    const newTag: TagItem = { id, workspaceId, name, color };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await setDoc(doc(db, 'tags', id), newTag);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    const store = getLocalStore();
+    store.tags.push(newTag);
+    saveLocalStore(store);
+    return newTag;
+  },
+
+  async deleteTag(tagId: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await deleteDoc(doc(db, 'tags', tagId));
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    const store = getLocalStore();
+    store.tags = store.tags.filter((t) => t.id !== tagId);
+    saveLocalStore(store);
+  },
+
+  // NOTIFICATIONS
+  async getNotifications(userId: string): Promise<AppNotification[]> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'notifications'), where('userId', '==', userId));
+        const snap = await getDocs(q);
+        const list: AppNotification[] = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() } as AppNotification));
+        return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getNotifications error:', e);
+        return [];
+      }
+    }
+    const store = getLocalStore();
+    return store.notifications
+      .filter((n) => n.userId === userId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  },
+
+  async markNotificationAsRead(id: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await updateDoc(doc(db, 'notifications', id), { read: true });
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+    const store = getLocalStore();
+    const n = store.notifications.find((item) => item.id === id);
+    if (n) {
+      n.read = true;
+      saveLocalStore(store);
+    }
+  },
+
+  async markAllNotificationsAsRead(userId: string): Promise<void> {
+    const store = getLocalStore();
+    store.notifications.forEach((n) => {
+      if (n.userId === userId) n.read = true;
+    });
+    saveLocalStore(store);
+  },
+
+  // ACTIVITY LOGS
+  async getActivityLogs(taskId: string): Promise<ActivityLog[]> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'activityLogs'), where('taskId', '==', taskId));
+        const snap = await getDocs(q);
+        const list: ActivityLog[] = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() } as ActivityLog));
+        return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getActivityLogs error:', e);
+        return [];
+      }
+    }
+    const store = getLocalStore();
+    return store.activityLogs
+      .filter((l) => l.taskId === taskId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  },
+
+  // SUBSCRIPTIONS
+subscribe(workspaceId: string, onChange: () => void): () => void {
+  localListeners.add(onChange);
+
+  let unsubFsProjects: (() => void) | null = null;
+  let unsubFsTasks: (() => void) | null = null;
+
+  if (isFirebaseConfigured() && db && workspaceId) {
+    try {
+      // Ouve apenas os projetos do workspace atual
+      const projectsQuery = query(
+        collection(db, 'projects'),
+        where('workspaceId', '==', workspaceId)
+      );
+
+      unsubFsProjects = onSnapshot(
+        projectsQuery,
+        () => {
+          onChange();
+        },
+        (err) => console.warn('Firestore projects snapshot error:', err)
+      );
+
+      // Ouve apenas as tarefas do workspace atual
+      const tasksQuery = query(
+        collection(db, 'tasks'),
+        where('workspaceId', '==', workspaceId)
+      );
+
+      unsubFsTasks = onSnapshot(
+        tasksQuery,
+        () => {
+          onChange();
+        },
+        (err) => console.warn('Firestore tasks snapshot error:', err)
+      );
+    } catch (err) {
+      console.warn(
+        'Could not attach Firestore onSnapshot listeners:',
+        err
+      );
+    }
+  }
+
+  return () => {
+    localListeners.delete(onChange);
+
+    if (unsubFsProjects) unsubFsProjects();
+    if (unsubFsTasks) unsubFsTasks();
+  };
+},
+};

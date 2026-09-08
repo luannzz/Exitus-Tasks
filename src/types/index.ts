@@ -1,0 +1,202 @@
+export type WorkspaceRole = 'Owner' | 'Admin' | 'Member' | 'Viewer';
+export type UserRole = WorkspaceRole;
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL?: string;
+  createdAt: string;
+}
+
+export interface Workspace {
+  id: string;
+  name: string;
+  description: string;
+  ownerId: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface WorkspaceMember {
+  id: string;
+  workspaceId: string;
+  userId: string;
+  email: string;
+  displayName: string;
+  role: WorkspaceRole;
+  photoURL?: string;
+  joinedAt: string;
+}
+
+export type ProjectStatus = 'Planejamento' | 'Em andamento' | 'Em pausa' | 'Concluído' | 'Cancelado';
+export type PriorityLevel = 'Baixa' | 'Média' | 'Alta' | 'Urgente';
+
+export interface Project {
+  id: string;
+  workspaceId: string;
+  name: string;
+  description: string;
+  color: string;
+  leadId: string;
+  leadName?: string;
+  memberIds: string[];
+  status: ProjectStatus;
+  priority: PriorityLevel;
+  startDate?: string;
+  dueDate?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export type TaskStatus = 'Backlog' | 'A fazer' | 'Em andamento' | 'Em revisão' | 'Concluído';
+
+export interface TaskAttachment {
+  id: string;
+  name: string;
+  url: string;
+  size?: string;
+  type?: string;
+  uploadedAt: string;
+}
+
+export interface Task {
+  id: string;
+  workspaceId: string;
+  projectId: string;
+  title: string;
+  description: string;
+  assigneeId?: string;
+  assigneeName?: string;
+  assigneePhoto?: string;
+  creatorId: string;
+  creatorName?: string;
+  collaboratorIds: string[];
+  status: TaskStatus;
+  priority: PriorityLevel;
+  createdAt: string;
+  startDate?: string;
+  dueDate?: string;
+  tags: string[];
+  subtasksCount: number;
+  completedSubtasksCount: number;
+  progress: number; // 0 to 100
+  attachments?: TaskAttachment[];
+}
+
+export interface Subtask {
+  id: string;
+  taskId: string;
+  workspaceId: string;
+  projectId: string;
+  title: string;
+  status: 'Pendente' | 'Concluído';
+  assigneeId?: string;
+  assigneeName?: string;
+  dueDate?: string;
+  priority?: PriorityLevel;
+  createdAt: string;
+}
+
+export interface TaskComment {
+  id: string;
+  taskId: string;
+  workspaceId: string;
+  userId: string;
+  userName: string;
+  userPhoto?: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface TagItem {
+  id: string;
+  workspaceId: string;
+  name: string;
+  color: string;
+}
+
+export type NotificationType =
+  | 'assignment'
+  | 'project_added'
+  | 'comment'
+  | 'deadline_near'
+  | 'overdue'
+  | 'task_completed';
+
+export interface AppNotification {
+  id: string;
+  userId: string;
+  workspaceId: string;
+  title: string;
+  message: string;
+  type: NotificationType;
+  taskId?: string;
+  projectId?: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface ActivityLog {
+  id: string;
+  taskId: string;
+  workspaceId: string;
+  userId: string;
+  userName: string;
+  action: string;
+  details: string;
+  createdAt: string;
+}
+
+export interface TaskFilters {
+  status?: TaskStatus | 'ALL';
+  priority?: PriorityLevel | 'ALL';
+  assigneeId?: string | 'ALL';
+  projectId?: string | 'ALL';
+  tag?: string | 'ALL';
+  overdueOnly?: boolean;
+  completedOnly?: boolean;
+  searchQuery?: string;
+}
+
+// Workspace Invitation Types
+export type InvitationStatus = 'pending' | 'accepted' | 'expired' | 'cancelled';
+
+export interface WorkspaceInvitation {
+  id: string;
+  workspaceId: string;
+  workspaceName: string;
+  inviterId: string;
+  inviterName: string;
+  inviterEmail: string;
+  email: string;
+  role: WorkspaceRole;
+  status: InvitationStatus;
+  tokenHash: string;
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt?: string | null;
+  acceptedByUserId?: string | null;
+  resendCount?: number;
+  lastResentAt?: string | null;
+}
+
+export interface PublicInvitationInfo {
+  valid: boolean;
+  workspaceName?: string;
+  inviterName?: string;
+  email?: string;
+  role?: WorkspaceRole;
+  expiresAt?: string;
+  error?: string;
+}
+
+export interface CreateInvitationDTO {
+  workspaceId: string;
+  email: string;
+  role: WorkspaceRole;
+}
+
+export interface AcceptInvitationDTO {
+  token: string;
+}

@@ -1,0 +1,249 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // FUNÇÕES AUXILIARES DE SEGURANÇA E PAPÉIS
+    // ===============================================================
+
+    // 1. Verifica se a requisição é de um usuário autenticado
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // 2. Verifica se o UID autenticado corresponde ao ID passado
+    function isUser(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // 3. Verifica se o usuário é membro ativo ou proprietário do workspace
+    function isWorkspaceMember(workspaceId) {
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/workspaceMembers/$(workspaceId + '_' + request.auth.uid)) ||
+        (exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+         get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid)
+      );
+    }
+
+    // 4. Retorna o papel do usuário no workspace
+    function getMemberRole(workspaceId) {
+      return get(/databases/$(database)/documents/workspaceMembers/$(workspaceId + '_' + request.auth.uid)).data.role;
+    }
+
+    // 5. Verifica se o usuário é Owner do workspace
+    // (Preserva tanto o ownerId do documento quanto a membership real com role 'Owner')
+    function isWorkspaceOwner(workspaceId) {
+      return isAuthenticated() && (
+        (exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+         get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid) ||
+        (exists(/databases/$(database)/documents/workspaceMembers/$(workspaceId + '_' + request.auth.uid)) &&
+         getMemberRole(workspaceId) == 'Owner')
+      );
+    }
+
+    // 6. Verifica se o usuário é Admin ou Owner do workspace
+    function isWorkspaceAdminOrOwner(workspaceId) {
+      return isAuthenticated() && (
+        isWorkspaceOwner(workspaceId) ||
+        (exists(/databases/$(database)/documents/workspaceMembers/$(workspaceId + '_' + request.auth.uid)) &&
+         getMemberRole(workspaceId) in ['Owner', 'Admin'])
+      );
+    }
+
+    // 7. Permissão operacional de escrita (Owner, Admin ou Member - exclui Viewer)
+    function canWriteInWorkspace(workspaceId) {
+      return isAuthenticated() && (
+        isWorkspaceAdminOrOwner(workspaceId) ||
+        (exists(/databases/$(database)/documents/workspaceMembers/$(workspaceId + '_' + request.auth.uid)) &&
+         getMemberRole(workspaceId) == 'Member')
+      );
+    }
+
+    // ===============================================================
+    // REGRAS POR COLEÇÃO
+    // ===============================================================
+
+    // 1. Usuários (/users/{userId})
+    // Cada usuário gerencia seu próprio perfil. Leitura permitida para autenticados.
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isUser(userId);
+      allow delete: if false;
+    }
+
+    // 2. Workspaces (/workspaces/{workspaceId})
+    // - Leitura pontual restrita a membros do workspace.
+    // - Listagem global COMPLETAMENTE BLOQUEADA (busca feita via membership em dbService).
+    // - Criação: apenas autenticados definindo a si mesmos como ownerId.
+    // - Atualização: apenas Admin ou Owner (ownerId estritamente imutável).
+    // - Exclusão: estritamente o Owner do workspace.
+    match /workspaces/{workspaceId} {
+      allow get: if isWorkspaceMember(workspaceId);
+      allow list: if false;
+      allow create: if isAuthenticated() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isWorkspaceAdminOrOwner(workspaceId) &&
+                       request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // 3. Membros do Workspace (/workspaceMembers/{memberDocId})
+    // - Leitura: membros do workspace ou o próprio usuário.
+    // - Criação: BLOQUEADA PARA O CLIENTE. Apenas o backend pode criar membros via aceite de convite.
+    // - Atualização: apenas Admin/Owner; restrita a displayName, photoURL e role (proibido promover a Owner ou alterar o Owner existente).
+    // - Imutabilidade: userId, workspaceId, joinedAt e email não podem ser alterados.
+    // - Exclusão: Admin/Owner podem remover membros (Owner nunca pode ser removido); membros podem sair voluntariamente (exceto Owner).
+    match /workspaceMembers/{memberDocId} {
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isWorkspaceMember(resource.data.workspaceId)
+      );
+      
+      // Criação direta bloqueada para o frontend
+      allow create: if false;
+
+      // Atualização estrita e controlada
+      allow update: if isAuthenticated() &&
+                       isWorkspaceAdminOrOwner(resource.data.workspaceId) &&
+                       // Imutabilidade de integridade
+                       request.resource.data.userId == resource.data.userId &&
+                       request.resource.data.workspaceId == resource.data.workspaceId &&
+                       request.resource.data.joinedAt == resource.data.joinedAt &&
+                       request.resource.data.email == resource.data.email &&
+                       // Limitação estrita de chaves permitidas para mutação
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'role']) &&
+                       // Regras de papéis: ninguém pode promover a Owner, nem rebaixar um Owner existente
+                       resource.data.role != 'Owner' &&
+                       request.resource.data.role in ['Admin', 'Member', 'Viewer'];
+
+      // Exclusão: Admin/Owner podem remover (exceto Owner); membro pode se auto-remover (exceto Owner)
+      allow delete: if isAuthenticated() &&
+                       resource.data.role != 'Owner' &&
+                       (
+                         isWorkspaceAdminOrOwner(resource.data.workspaceId) ||
+                         resource.data.userId == request.auth.uid
+                       );
+    }
+
+    // 4. Convites de Workspace (/workspaceInvitations/{invitationId})
+    // - Leitura: exclusiva para Admin ou Owner do workspace (sem leitura anônima/pública).
+    // - Criação/Edição/Exclusão: 100% BLOQUEADAS para o frontend. Feitas exclusivamente pelo backend Express.
+    match /workspaceInvitations/{invitationId} {
+      allow read: if isAuthenticated() && isWorkspaceAdminOrOwner(resource.data.workspaceId);
+      allow create, update, delete: if false;
+    }
+
+    // 5. Projetos (/projects/{projectId})
+    // - Leitura: membros do workspace.
+    // - Criação e edição: Member, Admin ou Owner (Viewer somente leitura).
+    // - Imutabilidade: workspaceId não pode ser alterado no update.
+    // - Exclusão: restrita a Admin ou Owner do workspace.
+    match /projects/{projectId} {
+      allow read: if isWorkspaceMember(resource.data.workspaceId);
+      allow create: if canWriteInWorkspace(request.resource.data.workspaceId);
+      allow update: if canWriteInWorkspace(resource.data.workspaceId) &&
+                       request.resource.data.workspaceId == resource.data.workspaceId;
+      allow delete: if isWorkspaceAdminOrOwner(resource.data.workspaceId);
+    }
+
+    // 6. Tarefas (/tasks/{taskId})
+    // - Leitura: membros do workspace.
+    // - Criação: Member, Admin ou Owner definindo creatorId == auth.uid.
+    // - Edição: Member, Admin ou Owner (workspaceId e creatorId imutáveis).
+    // - Exclusão: Criador da tarefa ou Admin/Owner do workspace.
+    match /tasks/{taskId} {
+      allow read: if isWorkspaceMember(resource.data.workspaceId);
+      allow create: if canWriteInWorkspace(request.resource.data.workspaceId) &&
+                       request.resource.data.creatorId == request.auth.uid;
+      allow update: if canWriteInWorkspace(resource.data.workspaceId) &&
+                       request.resource.data.workspaceId == resource.data.workspaceId &&
+                       request.resource.data.creatorId == resource.data.creatorId;
+      allow delete: if canWriteInWorkspace(resource.data.workspaceId) && (
+        resource.data.creatorId == request.auth.uid ||
+        isWorkspaceAdminOrOwner(resource.data.workspaceId)
+      );
+    }
+
+    // 7. Subtarefas (/subtasks/{subtaskId})
+    // - Leitura: membros do workspace.
+    // - Criação/Edição/Exclusão: Member, Admin ou Owner.
+    // - Imutabilidade: workspaceId e taskId imutáveis no update.
+    match /subtasks/{subtaskId} {
+      allow read: if isWorkspaceMember(resource.data.workspaceId);
+      allow create: if canWriteInWorkspace(request.resource.data.workspaceId);
+      allow update: if canWriteInWorkspace(resource.data.workspaceId) &&
+                       request.resource.data.workspaceId == resource.data.workspaceId &&
+                       request.resource.data.taskId == resource.data.taskId;
+      allow delete: if canWriteInWorkspace(resource.data.workspaceId);
+    }
+
+    // 8. Comentários (/comments/{commentId})
+    // - Leitura: membros do workspace.
+    // - Criação: Member, Admin ou Owner com userId == auth.uid.
+    // - Edição: apenas o próprio autor (workspaceId, taskId e userId imutáveis).
+    // - Exclusão: autor do comentário ou Admin/Owner.
+    match /comments/{commentId} {
+      allow read: if isWorkspaceMember(resource.data.workspaceId);
+      allow create: if canWriteInWorkspace(request.resource.data.workspaceId) &&
+                       request.resource.data.userId == request.auth.uid;
+      allow update: if canWriteInWorkspace(resource.data.workspaceId) &&
+                       resource.data.userId == request.auth.uid &&
+                       request.resource.data.userId == resource.data.userId &&
+                       request.resource.data.workspaceId == resource.data.workspaceId &&
+                       request.resource.data.taskId == resource.data.taskId;
+      allow delete: if canWriteInWorkspace(resource.data.workspaceId) && (
+        resource.data.userId == request.auth.uid ||
+        isWorkspaceAdminOrOwner(resource.data.workspaceId)
+      );
+    }
+
+    // 9. Tags (/tags/{tagId})
+    // - Leitura: membros do workspace.
+    // - Criação/Edição/Exclusão: Member, Admin ou Owner.
+    // - Imutabilidade: workspaceId imutável no update.
+    match /tags/{tagId} {
+      allow read: if isWorkspaceMember(resource.data.workspaceId);
+      allow create: if canWriteInWorkspace(request.resource.data.workspaceId);
+      allow update: if canWriteInWorkspace(resource.data.workspaceId) &&
+                       request.resource.data.workspaceId == resource.data.workspaceId;
+      allow delete: if canWriteInWorkspace(resource.data.workspaceId);
+    }
+
+    // 10. Notificações (/notifications/{notificationId})
+    // - Leitura e gerenciamento estritamente isolados ao destinatário (userId == auth.uid).
+    // - Criação blindada: impede qualquer criação arbitrária ou span entre usuários desconhecidos.
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isAuthenticated() && (
+        // Caso A: O próprio usuário criando uma notificação de sistema para si
+        request.resource.data.userId == request.auth.uid ||
+        // Caso B: Notificação contextual de workspace entre membros do mesmo workspace
+        (
+          request.resource.data.workspaceId is string &&
+          canWriteInWorkspace(request.resource.data.workspaceId) &&
+          request.resource.data.createdBy == request.auth.uid &&
+          exists(/databases/$(database)/documents/workspaceMembers/$(request.resource.data.workspaceId + '_' + request.resource.data.userId))
+        )
+      );
+
+      allow update: if isAuthenticated() &&
+                       resource.data.userId == request.auth.uid &&
+                       request.resource.data.userId == resource.data.userId &&
+                       request.resource.data.workspaceId == resource.data.workspaceId;
+                       
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // 11. Logs de Auditoria (/activityLogs/{logId})
+    // - Leitura: restrita a membros do workspace.
+    // - Criação: permitida a operadores do workspace (userId == auth.uid).
+    // - Alteração e exclusão: estritamente bloqueadas (append-only audit trail).
+    match /activityLogs/{logId} {
+      allow read: if isWorkspaceMember(resource.data.workspaceId);
+      allow create: if isAuthenticated() &&
+                       canWriteInWorkspace(request.resource.data.workspaceId) &&
+                       request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

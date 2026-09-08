@@ -1,0 +1,902 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Task,
+  Subtask,
+  TaskComment,
+  ActivityLog,
+  TaskStatus,
+  PriorityLevel,
+  TaskAttachment,
+} from '../../types/index.ts';
+import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
+import { useAuth } from '../../contexts/AuthContext.tsx';
+import { useNotifications } from '../../contexts/NotificationContext.tsx';
+import { dbService } from '../../firebase/dbService.ts';
+import { aiService, AISubtaskSuggestion } from '../../services/aiService.ts';
+import { Modal } from '../ui/Modal.tsx';
+import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
+import { ProgressBar } from '../ui/ProgressBar.tsx';
+import { Avatar } from '../ui/Avatar.tsx';
+import {
+  Calendar,
+  Clock,
+  Sparkles,
+  Plus,
+  Trash2,
+  CheckCircle,
+  Circle,
+  MessageSquare,
+  History,
+  Paperclip,
+  Send,
+  Check,
+  X,
+  Upload,
+  User,
+  Tag as TagIcon,
+  Copy,
+  ExternalLink,
+} from 'lucide-react';
+
+interface TaskDetailModalProps {
+  taskId: string | null;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen, onClose }) => {
+  const { tasks, projects, members, tags, updateTask, deleteTask, duplicateTask } = useWorkspace();
+  const { user } = useAuth();
+  const { showToast } = useNotifications();
+
+  const currentTask = tasks.find((t) => t.id === taskId);
+  const project = projects.find((p) => p.id === currentTask?.projectId);
+
+  // Local editable states
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [status, setStatus] = useState<TaskStatus>('A fazer');
+  const [priority, setPriority] = useState<PriorityLevel>('Média');
+  const [assigneeId, setAssigneeId] = useState<string>('');
+  const [startDate, setStartDate] = useState<string>('');
+  const [dueDate, setDueDate] = useState<string>('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [collaboratorIds, setCollaboratorIds] = useState<string[]>([]);
+
+  // Subtasks, comments, logs
+  const [subtasks, setSubtasks] = useState<Subtask[]>([]);
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
+  const [comments, setComments] = useState<TaskComment[]>([]);
+  const [newCommentText, setNewCommentText] = useState('');
+  const [logs, setLogs] = useState<ActivityLog[]>([]);
+  const [attachments, setAttachments] = useState<TaskAttachment[]>([]);
+
+  // AI states
+  const [aiGeneratingSubtasks, setAiGeneratingSubtasks] = useState(false);
+  const [suggestedSubtasks, setSuggestedSubtasks] = useState<AISubtaskSuggestion[]>([]);
+  const [aiEnhancingDescription, setAiEnhancingDescription] = useState(false);
+
+  // Active tab inside modal
+  const [activeTab, setActiveTab] = useState<'subtasks' | 'comments' | 'attachments' | 'history'>('subtasks');
+
+  // Load task data
+  useEffect(() => {
+    if (currentTask) {
+      setTitle(currentTask.title || '');
+      setDescription(currentTask.description || '');
+      setStatus(currentTask.status || 'A fazer');
+      setPriority(currentTask.priority || 'Média');
+      setAssigneeId(currentTask.assigneeId || '');
+      setStartDate(currentTask.startDate || '');
+      setDueDate(currentTask.dueDate || '');
+      setSelectedTags(currentTask.tags || []);
+      setCollaboratorIds(currentTask.collaboratorIds || []);
+      setAttachments(currentTask.attachments || []);
+
+      // Load subtasks, comments, logs
+      loadDetails(currentTask.id);
+    }
+  }, [currentTask]);
+
+  const loadDetails = async (id: string) => {
+    const [subList, commList, logList] = await Promise.all([
+      dbService.getSubtasks(id),
+      dbService.getComments(id),
+      dbService.getActivityLogs(id),
+    ]);
+    setSubtasks(subList);
+    setComments(commList);
+    setLogs(logList);
+  };
+
+  if (!isOpen || !currentTask) return null;
+
+  // Auto-save changes to Task
+  const handleFieldChange = async (fields: Partial<Task>) => {
+    await updateTask(currentTask.id, fields);
+  };
+
+  // Subtask actions
+  const handleAddSubtask = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!newSubtaskTitle.trim()) return;
+
+    await dbService.createSubtask({
+      taskId: currentTask.id,
+      workspaceId: currentTask.workspaceId,
+      projectId: currentTask.projectId,
+      title: newSubtaskTitle.trim(),
+      status: 'Pendente',
+      priority: 'Média',
+    });
+
+    setNewSubtaskTitle('');
+    loadDetails(currentTask.id);
+    showToast('Subtarefa adicionada', 'success');
+  };
+
+  const handleToggleSubtask = async (sub: Subtask) => {
+    const nextStatus = sub.status === 'Concluído' ? 'Pendente' : 'Concluído';
+    await dbService.toggleSubtask(sub.id, nextStatus);
+    loadDetails(currentTask.id);
+  };
+
+  const handleDeleteSubtask = async (subId: string) => {
+    await dbService.deleteSubtask(subId);
+    loadDetails(currentTask.id);
+    showToast('Subtarefa removida', 'info');
+  };
+
+  // AI Subtasks Generation
+  const handleGenerateAISubtasks = async () => {
+    setAiGeneratingSubtasks(true);
+    try {
+      const suggestions = await aiService.generateSubtasks(
+        title,
+        description,
+        project?.name
+      );
+      setSuggestedSubtasks(suggestions);
+      showToast('Sugestões da IA geradas com sucesso!', 'success');
+    } catch (err: any) {
+      showToast('Erro ao gerar subtarefas com IA', 'error');
+    } finally {
+      setAiGeneratingSubtasks(false);
+    }
+  };
+
+  const handleAcceptAISubtask = async (suggestion: AISubtaskSuggestion) => {
+    await dbService.createSubtask({
+      taskId: currentTask.id,
+      workspaceId: currentTask.workspaceId,
+      projectId: currentTask.projectId,
+      title: suggestion.title,
+      status: 'Pendente',
+      priority: suggestion.priority,
+    });
+    setSuggestedSubtasks((prev) => prev.filter((s) => s.title !== suggestion.title));
+    loadDetails(currentTask.id);
+    showToast(`Subtarefa "${suggestion.title}" adicionada!`, 'success');
+  };
+
+  const handleAcceptAllAISubtasks = async () => {
+    for (const sug of suggestedSubtasks) {
+      await dbService.createSubtask({
+        taskId: currentTask.id,
+        workspaceId: currentTask.workspaceId,
+        projectId: currentTask.projectId,
+        title: sug.title,
+        status: 'Pendente',
+        priority: sug.priority,
+      });
+    }
+    setSuggestedSubtasks([]);
+    loadDetails(currentTask.id);
+    showToast('Todas as sugestões foram adicionadas!', 'success');
+  };
+
+  // AI Description Enhancement
+  const handleEnhanceDescription = async () => {
+    setAiEnhancingDescription(true);
+    try {
+      const enhanced = await aiService.enhanceTaskDescription(title, description, project?.name);
+      setDescription(enhanced);
+      await handleFieldChange({ description: enhanced });
+      showToast('Descrição estruturada pela IA!', 'success');
+    } catch (err) {
+      showToast('Erro ao aprimorar descrição', 'error');
+    } finally {
+      setAiEnhancingDescription(false);
+    }
+  };
+
+  // Comments
+  const handleAddComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCommentText.trim() || !user) return;
+
+    await dbService.addComment({
+      taskId: currentTask.id,
+      workspaceId: currentTask.workspaceId,
+      userId: user.uid,
+      userName: user.displayName || user.email,
+      userPhoto: user.photoURL,
+      text: newCommentText.trim(),
+    });
+
+    setNewCommentText('');
+    loadDetails(currentTask.id);
+    showToast('Comentário publicado', 'success');
+  };
+
+  const handleDeleteComment = async (commId: string) => {
+    await dbService.deleteComment(commId);
+    loadDetails(currentTask.id);
+    showToast('Comentário excluído', 'info');
+  };
+
+  // Attachments
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    const newAttachments: TaskAttachment[] = Array.from(files).map((file: File) => ({
+      id: 'att_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      name: file.name,
+      size: `${(file.size / 1024).toFixed(1)} KB`,
+      type: file.type || 'file',
+      url: URL.createObjectURL(file),
+      uploadedAt: new Date().toISOString(),
+    }));
+
+    const updated = [...attachments, ...newAttachments];
+    setAttachments(updated);
+    handleFieldChange({ attachments: updated });
+    showToast(`${files.length} arquivo(s) anexado(s)`, 'success');
+  };
+
+  const handleDuplicate = async () => {
+    await duplicateTask(currentTask.id);
+    onClose();
+  };
+
+  const handleDelete = async () => {
+    if (confirm('Tem certeza que deseja excluir esta tarefa?')) {
+      await deleteTask(currentTask.id);
+      onClose();
+    }
+  };
+
+  // Calculate Subtask Progress
+  const totalSubtasks = subtasks.length;
+  const completedSubtasks = subtasks.filter((s) => s.status === 'Concluído').length;
+  const calculatedProgress =
+    totalSubtasks > 0
+      ? Math.round((completedSubtasks / totalSubtasks) * 100)
+      : status === 'Concluído'
+      ? 100
+      : 0;
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} maxWidth="4xl">
+      <div className="-m-6 flex flex-col max-h-[85vh]">
+        {/* Header Bar */}
+        <div className="p-5 px-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+          <div className="flex items-center gap-2">
+            {project && (
+              <span
+                className="px-2.5 py-1 rounded-md text-xs font-semibold text-white flex items-center gap-1.5 shadow-2xs"
+                style={{ backgroundColor: project.color || '#4f46e5' }}
+              >
+                {project.name}
+              </span>
+            )}
+            <span className="text-xs text-slate-400 font-mono">#{currentTask.id.slice(-6)}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleDuplicate}
+              title="Duplicar Tarefa"
+              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg transition-colors text-xs flex items-center gap-1"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Duplicar</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              title="Excluir Tarefa"
+              className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors text-xs flex items-center gap-1 ml-1"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Excluir</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Modal Main Content (2 columns on desktop) */}
+        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
+          {/* Left Column: Title, Description, Tabs (Subtasks, Comments, Attachments, History) */}
+          <div className="lg:col-span-8 p-6 space-y-6">
+            {/* Title */}
+            <div>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                onBlur={() => handleFieldChange({ title })}
+                placeholder="Título da tarefa..."
+                className="w-full text-xl font-bold text-slate-900 border-none p-0 focus:outline-none focus:ring-0 placeholder:text-slate-300"
+              />
+            </div>
+
+            {/* Description & AI Generator */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  Descrição
+                </label>
+                <button
+                  type="button"
+                  disabled={aiEnhancingDescription}
+                  onClick={handleEnhanceDescription}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-md transition-colors"
+                >
+                  <Sparkles className="w-3 h-3 text-indigo-600" />
+                  {aiEnhancingDescription ? 'Estruturando...' : '✨ Estruturar com IA'}
+                </button>
+              </div>
+              <textarea
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                onBlur={() => handleFieldChange({ description })}
+                placeholder="Adicione detalhes, contexto, critérios de entrega ou anotações..."
+                className="w-full p-3 text-sm text-slate-700 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 leading-relaxed transition-all"
+              />
+            </div>
+
+            {/* Tabs for Subtasks, Comments, Attachments, Logs */}
+            <div>
+              <div className="flex border-b border-slate-200 gap-6 text-sm font-medium">
+                <button
+                  onClick={() => setActiveTab('subtasks')}
+                  className={`pb-2.5 flex items-center gap-1.5 transition-colors relative ${
+                    activeTab === 'subtasks'
+                      ? 'text-indigo-600 font-semibold'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <span>Subtarefas</span>
+                  <span className="text-xs px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600">
+                    {completedSubtasks}/{totalSubtasks}
+                  </span>
+                  {activeTab === 'subtasks' && (
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
+                  )}
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('comments')}
+                  className={`pb-2.5 flex items-center gap-1.5 transition-colors relative ${
+                    activeTab === 'comments'
+                      ? 'text-indigo-600 font-semibold'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span>Comentários</span>
+                  <span className="text-xs px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600">
+                    {comments.length}
+                  </span>
+                  {activeTab === 'comments' && (
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
+                  )}
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('attachments')}
+                  className={`pb-2.5 flex items-center gap-1.5 transition-colors relative ${
+                    activeTab === 'attachments'
+                      ? 'text-indigo-600 font-semibold'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <Paperclip className="w-4 h-4" />
+                  <span>Anexos</span>
+                  <span className="text-xs px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600">
+                    {attachments.length}
+                  </span>
+                  {activeTab === 'attachments' && (
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
+                  )}
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('history')}
+                  className={`pb-2.5 flex items-center gap-1.5 transition-colors relative ${
+                    activeTab === 'history'
+                      ? 'text-indigo-600 font-semibold'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <History className="w-4 h-4" />
+                  <span>Histórico</span>
+                  {activeTab === 'history' && (
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
+                  )}
+                </button>
+              </div>
+
+              {/* TAB 1: SUBTASKS */}
+              {activeTab === 'subtasks' && (
+                <div className="pt-4 space-y-4">
+                  {/* AI Subtasks Generation Action */}
+                  <div className="p-3 bg-gradient-to-r from-indigo-50/90 to-blue-50/80 border border-indigo-100 rounded-xl flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-indigo-600" />
+                      <div>
+                        <p className="text-xs font-bold text-slate-900">
+                          Inteligência Artificial Gemini
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Decompor esta tarefa em subtarefas automáticas
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={aiGeneratingSubtasks}
+                      onClick={handleGenerateAISubtasks}
+                      className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors flex items-center gap-1.5"
+                    >
+                      {aiGeneratingSubtasks ? (
+                        'Analisando...'
+                      ) : (
+                        <>
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>Sugerir Subtarefas</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {/* AI Suggested Subtasks Approval Card */}
+                  {suggestedSubtasks.length > 0 && (
+                    <div className="p-4 bg-amber-50/60 border border-amber-200/80 rounded-xl space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                          Sugestões da IA ({suggestedSubtasks.length}):
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={handleAcceptAllAISubtasks}
+                            className="text-xs text-amber-800 font-bold hover:underline"
+                          >
+                            Aceitar todas
+                          </button>
+                          <span className="text-amber-300">|</span>
+                          <button
+                            type="button"
+                            onClick={() => setSuggestedSubtasks([])}
+                            className="text-xs text-slate-500 hover:text-slate-700"
+                          >
+                            Descartar
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        {suggestedSubtasks.map((sug, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between p-2 rounded-lg bg-white border border-amber-100 shadow-2xs text-xs"
+                          >
+                            <span className="font-medium text-slate-800">{sug.title}</span>
+                            <div className="flex items-center gap-2">
+                              <PriorityBadge priority={sug.priority} size="sm" />
+                              <button
+                                type="button"
+                                onClick={() => handleAcceptAISubtask(sug)}
+                                className="p-1 rounded text-emerald-600 hover:bg-emerald-50 transition-colors"
+                                title="Aceitar subtarefa"
+                              >
+                                <Check className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSuggestedSubtasks((prev) =>
+                                    prev.filter((item) => item.title !== sug.title)
+                                  )
+                                }
+                                className="p-1 rounded text-rose-500 hover:bg-rose-50 transition-colors"
+                                title="Descartar"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Existing Subtasks List */}
+                  <div className="space-y-2">
+                    {subtasks.map((sub) => (
+                      <div
+                        key={sub.id}
+                        className="group flex items-center justify-between p-2.5 rounded-lg border border-slate-200/80 hover:bg-slate-50/70 transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0 pr-2">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSubtask(sub)}
+                            className="text-slate-400 hover:text-indigo-600 transition-colors flex-shrink-0"
+                          >
+                            {sub.status === 'Concluído' ? (
+                              <CheckCircle className="w-5 h-5 text-emerald-600 fill-emerald-100" />
+                            ) : (
+                              <Circle className="w-5 h-5" />
+                            )}
+                          </button>
+                          <span
+                            className={`text-sm ${
+                              sub.status === 'Concluído'
+                                ? 'line-through text-slate-400'
+                                : 'text-slate-800 font-medium'
+                            }`}
+                          >
+                            {sub.title}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {sub.priority && <PriorityBadge priority={sub.priority} size="sm" />}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSubtask(sub.id)}
+                            className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-1 transition-opacity"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Add New Subtask Form */}
+                  <form onSubmit={handleAddSubtask} className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newSubtaskTitle}
+                      onChange={(e) => setNewSubtaskTitle(e.target.value)}
+                      placeholder="+ Adicionar nova subtarefa..."
+                      className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!newSubtaskTitle.trim()}
+                      className="px-3 py-2 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold"
+                    >
+                      Adicionar
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {/* TAB 2: COMMENTS */}
+              {activeTab === 'comments' && (
+                <div className="pt-4 space-y-4">
+                  <div className="space-y-3 max-h-60 overflow-y-auto">
+                    {comments.length === 0 ? (
+                      <p className="text-xs text-slate-400 text-center py-6">
+                        Nenhum comentário nesta tarefa ainda. Seja o primeiro a comentar!
+                      </p>
+                    ) : (
+                      comments.map((comm) => (
+                        <div
+                          key={comm.id}
+                          className="flex items-start gap-3 p-3 rounded-lg bg-slate-50/70 border border-slate-100"
+                        >
+                          <Avatar name={comm.userName} photoURL={comm.userPhoto} size="sm" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-slate-900">
+                                {comm.userName}
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <span className="text-[11px] text-slate-400">
+                                  {new Date(comm.createdAt).toLocaleString('pt-BR', {
+                                    dateStyle: 'short',
+                                    timeStyle: 'short',
+                                  })}
+                                </span>
+                                {user && user.uid === comm.userId && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteComment(comm.id)}
+                                    className="text-slate-400 hover:text-rose-600 transition-colors"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            <p className="text-xs text-slate-700 mt-1 whitespace-pre-wrap leading-relaxed">
+                              {comm.text}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Add comment input */}
+                  <form onSubmit={handleAddComment} className="flex gap-2 pt-2">
+                    <input
+                      type="text"
+                      value={newCommentText}
+                      onChange={(e) => setNewCommentText(e.target.value)}
+                      placeholder="Escreva um comentário ou atualização..."
+                      className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!newCommentText.trim()}
+                      className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>Enviar</span>
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {/* TAB 3: ATTACHMENTS */}
+              {activeTab === 'attachments' && (
+                <div className="pt-4 space-y-4">
+                  <label className="border-2 border-dashed border-slate-200 hover:border-indigo-400 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer bg-slate-50/50 hover:bg-indigo-50/20 transition-all text-center">
+                    <Upload className="w-6 h-6 text-indigo-600 mb-1" />
+                    <span className="text-xs font-semibold text-slate-700">
+                      Clique ou arraste arquivos para anexar
+                    </span>
+                    <span className="text-[11px] text-slate-400 mt-0.5">
+                      Documentos, imagens, planilhas ou relatórios
+                    </span>
+                    <input
+                      type="file"
+                      multiple
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <div className="space-y-2">
+                    {attachments.map((att) => (
+                      <div
+                        key={att.id}
+                        className="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 bg-white"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Paperclip className="w-4 h-4 text-indigo-500 flex-shrink-0" />
+                          <div>
+                            <p className="text-xs font-semibold text-slate-800">{att.name}</p>
+                            <p className="text-[10px] text-slate-400">{att.size || 'Anexo'}</p>
+                          </div>
+                        </div>
+                        <a
+                          href={att.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="p-1 text-slate-400 hover:text-indigo-600"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 4: ACTIVITY LOGS */}
+              {activeTab === 'history' && (
+                <div className="pt-4 space-y-3">
+                  {logs.length === 0 ? (
+                    <p className="text-xs text-slate-400 text-center py-6">
+                      Nenhuma alteração registrada até o momento.
+                    </p>
+                  ) : (
+                    logs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="flex items-start gap-2.5 text-xs text-slate-600 border-l-2 border-indigo-400 pl-3 py-1"
+                      >
+                        <div>
+                          <span className="font-semibold text-slate-800">{log.userName}</span>{' '}
+                          <span className="text-slate-500">{log.action}:</span>{' '}
+                          <span className="text-slate-700 font-medium">{log.details}</span>
+                          <span className="block text-[10px] text-slate-400 mt-0.5">
+                            {new Date(log.createdAt).toLocaleString('pt-BR')}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Properties Sidebar */}
+          <div className="lg:col-span-4 p-6 bg-slate-50/40 space-y-5">
+            {/* Progress Calculator Display */}
+            <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  Progresso
+                </span>
+                <span className="text-xs font-bold text-indigo-700">{calculatedProgress}%</span>
+              </div>
+              <ProgressBar progress={calculatedProgress} size="md" color="indigo" />
+              <p className="text-[11px] text-slate-400 mt-2">
+                {totalSubtasks > 0
+                  ? `Calculado: ${completedSubtasks} de ${totalSubtasks} subtarefas concluídas`
+                  : 'Nenhuma subtarefa adicionada'}
+              </p>
+            </div>
+
+            {/* Status Selector */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                Status
+              </label>
+              <select
+                value={status}
+                onChange={(e) => {
+                  const newStatus = e.target.value as TaskStatus;
+                  setStatus(newStatus);
+                  handleFieldChange({ status: newStatus });
+                }}
+                className="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              >
+                <option value="Backlog">Backlog</option>
+                <option value="A fazer">A fazer</option>
+                <option value="Em andamento">Em andamento</option>
+                <option value="Em revisão">Em revisão</option>
+                <option value="Concluído">Concluído</option>
+              </select>
+            </div>
+
+            {/* Priority Selector */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                Prioridade
+              </label>
+              <select
+                value={priority}
+                onChange={(e) => {
+                  const newPriority = e.target.value as PriorityLevel;
+                  setPriority(newPriority);
+                  handleFieldChange({ priority: newPriority });
+                }}
+                className="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              >
+                <option value="Baixa">Baixa</option>
+                <option value="Média">Média</option>
+                <option value="Alta">Alta</option>
+                <option value="Urgente">Urgente</option>
+              </select>
+            </div>
+
+            {/* Assignee Selector */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                Responsável
+              </label>
+              <select
+                value={assigneeId}
+                onChange={(e) => {
+                  const newId = e.target.value;
+                  const member = members.find((m) => m.userId === newId);
+                  setAssigneeId(newId);
+                  handleFieldChange({
+                    assigneeId: newId,
+                    assigneeName: member?.displayName || '',
+                    assigneePhoto: member?.photoURL,
+                  });
+                }}
+                className="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              >
+                <option value="">Não atribuído</option>
+                {members.map((m) => (
+                  <option key={m.id} value={m.userId}>
+                    {m.displayName} ({m.role})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Dates: Start and Due Date */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                  Início
+                </label>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    handleFieldChange({ startDate: e.target.value });
+                  }}
+                  className="w-full text-xs bg-white border border-slate-200 rounded-lg p-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                  Prazo
+                </label>
+                <input
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => {
+                    setDueDate(e.target.value);
+                    handleFieldChange({ dueDate: e.target.value });
+                  }}
+                  className="w-full text-xs bg-white border border-slate-200 rounded-lg p-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+            </div>
+
+            {/* Tags selector */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                <TagIcon className="w-3 h-3 text-slate-400" />
+                <span>Tags</span>
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {tags.map((tg) => {
+                  const isSelected = selectedTags.includes(tg.name);
+                  return (
+                    <button
+                      key={tg.id}
+                      type="button"
+                      onClick={() => {
+                        const updated = isSelected
+                          ? selectedTags.filter((t) => t !== tg.name)
+                          : [...selectedTags, tg.name];
+                        setSelectedTags(updated);
+                        handleFieldChange({ tags: updated });
+                      }}
+                      className={`px-2 py-1 rounded-full text-xs font-medium transition-all ${
+                        isSelected
+                          ? 'text-white shadow-2xs'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                      style={{ backgroundColor: isSelected ? tg.color : undefined }}
+                    >
+                      {tg.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Metadata Footer */}
+            <div className="pt-4 border-t border-slate-200/80 text-[11px] text-slate-400 space-y-1">
+              <p>Criada por: {currentTask.creatorName || 'Sistema'}</p>
+              <p>Data de criação: {new Date(currentTask.createdAt).toLocaleDateString('pt-BR')}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+};
