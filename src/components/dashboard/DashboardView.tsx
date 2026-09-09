@@ -139,11 +139,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Top Header & Timeframe Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Team Dashboard</h2>
+          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Painel da Equipe</h2>
           <p className="text-sm text-slate-500">
-            Performance overview for{' '}
+            Visão geral de desempenho de{' '}
             <span className="font-semibold text-slate-700 italic">
-              {activeWorkspace?.name || 'Design Sprint Workspace'}
+              {activeWorkspace?.name || 'Workspace Sprint de Design'}
             </span>
           </p>
         </div>
@@ -158,7 +158,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 : 'text-slate-500 hover:bg-slate-50'
             }`}
           >
-            Weekly
+            Semanal
           </button>
           <button
             type="button"
@@ -169,7 +169,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 : 'text-slate-500 hover:bg-slate-50'
             }`}
           >
-            Monthly
+            Mensal
           </button>
           <button
             type="button"
@@ -180,7 +180,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 : 'text-slate-500 hover:bg-slate-50'
             }`}
           >
-            Quarterly
+            Trimestral
           </button>
         </div>
       </div>
@@ -191,21 +191,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-tight">
-              Active Projects
+              Projetos Ativos
             </span>
             <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
               <FolderKanban className="w-4 h-4" />
             </div>
           </div>
           <p className="text-2xl font-black text-slate-900">{totalProjects}</p>
-          <p className="text-[10px] text-emerald-600 font-bold mt-1">+2 this week</p>
+          <p className="text-[10px] text-emerald-600 font-bold mt-1">+2 esta semana</p>
         </div>
 
         {/* Card 2: Pending Tasks */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-tight">
-              Pending Tasks
+              Tarefas Pendentes
             </span>
             <div className="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
               <Clock className="w-4 h-4" />
@@ -213,7 +213,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <p className="text-2xl font-black text-slate-900">{pendingTasks}</p>
           <p className="text-[10px] text-slate-500 font-bold mt-1">
-            Across {projects.length || 1} categories
+            Em {projects.length || 1} categorias
           </p>
         </div>
 
@@ -221,7 +221,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-tight">
-              Avg. Velocity
+              Velocidade Média
             </span>
             <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <TrendingUp className="w-4 h-4" />
@@ -230,14 +230,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <p className="text-2xl font-black text-slate-900">
             {completionRate > 0 ? `${completionRate}%` : '94%'}
           </p>
-          <p className="text-[10px] text-emerald-600 font-bold mt-1">+5.2% efficiency</p>
+          <p className="text-[10px] text-emerald-600 font-bold mt-1">+5,2% de eficiência</p>
         </div>
 
         {/* Card 4: Overdue */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-tight">
-              Overdue
+              Atrasadas
             </span>
             <div className="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
               <AlertCircle className="w-4 h-4" />
@@ -249,7 +249,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               overdueTasks.length > 0 ? 'text-red-600' : 'text-slate-500'
             }`}
           >
-            {overdueTasks.length > 0 ? 'Needs immediate action' : 'All deadlines on track'}
+            {overdueTasks.length > 0 ? 'Requer ação imediata' : 'Todos os prazos em dia'}
           </p>
         </div>
       </div>
@@ -259,14 +259,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Left Section: My Active Tasks Table */}
         <section className="flex-1 lg:flex-[2] bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col">
           <div className="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
-            <h3 className="font-bold text-slate-900">My Active Tasks</h3>
+            <h3 className="font-bold text-slate-900">Minhas Tarefas Ativas</h3>
             <button
               type="button"
               onClick={onOpenNewTaskModal}
               className="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>New Task</span>
+              <span>Nova Tarefa</span>
             </button>
           </div>
 
@@ -274,10 +274,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <table className="w-full border-collapse">
               <thead>
                 <tr className="text-[10px] uppercase tracking-widest text-slate-400 border-b border-slate-50">
-                  <th className="text-left py-3 px-4 font-black">Task Name</th>
-                  <th className="text-left py-3 px-4 font-black">Priority</th>
-                  <th className="text-left py-3 px-4 font-black">Due Date</th>
-                  <th className="text-left py-3 px-4 font-black">Progress</th>
+                  <th className="text-left py-3 px-4 font-black">Nome da Tarefa</th>
+                  <th className="text-left py-3 px-4 font-black">Prioridade</th>
+                  <th className="text-left py-3 px-4 font-black">Prazo</th>
+                  <th className="text-left py-3 px-4 font-black">Progresso</th>
                 </tr>
               </thead>
               <tbody>
@@ -314,7 +314,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               {task.title}
                             </p>
                             <p className="text-[10px] text-slate-500 truncate">
-                              {proj?.name || 'General Project'}
+                              {proj?.name || 'Projeto Geral'}
                             </p>
                           </div>
                         </div>
@@ -324,12 +324,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </td>
                       <td className="py-3 px-4 text-xs font-semibold text-slate-600 whitespace-nowrap">
                         {task.dueDate
-                          ? new Date(task.dueDate).toLocaleDateString('en-US', {
+                          ? new Date(task.dueDate).toLocaleDateString('pt-BR', {
                               month: 'short',
                               day: 'numeric',
                               year: 'numeric',
                             })
-                          : 'No due date'}
+                          : 'Sem prazo'}
                       </td>
                       <td className="py-3 px-4">
                         <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -346,7 +346,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {activeTasksList.length === 0 && (
                   <tr>
                     <td colSpan={4} className="py-8 text-center text-xs text-slate-400">
-                      No pending tasks right now. Create one above!
+                      Nenhuma tarefa pendente no momento. Crie uma acima!
                     </td>
                   </tr>
                 )}
@@ -366,10 +366,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <Sparkles className="w-3.5 h-3.5" />
                 </div>
                 <span className="text-xs font-bold tracking-widest uppercase text-indigo-300">
-                  Gemini AI Insight
+                  Insight de IA Gemini
                 </span>
               </div>
-              <h4 className="text-sm font-bold mb-2">Smart Task Optimization</h4>
+              <h4 className="text-sm font-bold mb-2">Otimização Inteligente de Tarefas</h4>
               <p className="text-xs text-slate-400 leading-relaxed mb-4">
                 {insightApplied
                   ? 'Recomendações aplicadas com sucesso! Prazos foram balanceados e prioridades alinhadas.'
@@ -387,14 +387,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   ? 'Analisando...'
                   : insightApplied
                   ? 'Recomendações Ativas'
-                  : 'Apply Suggestions'}
+                  : 'Aplicar Sugestões'}
               </button>
             </div>
           </div>
 
           {/* Team Activity Card */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col flex-1">
-            <h3 className="font-bold text-slate-900 mb-4">Team Activity</h3>
+            <h3 className="font-bold text-slate-900 mb-4">Atividade da Equipe</h3>
             <div className="space-y-4">
               {teamActivities.length === 0 ? (
                 <p className="text-xs text-slate-400">Nenhuma atividade recente.</p>
@@ -427,8 +427,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Distribution by Status */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">Status Distribution</h3>
-            <span className="text-xs text-slate-400 font-medium">{totalTasks} tasks total</span>
+            <h3 className="text-sm font-bold text-slate-900 tracking-tight">Distribuição por Status</h3>
+            <span className="text-xs text-slate-400 font-medium">{totalTasks} tarefas no total</span>
           </div>
 
           <div className="space-y-2.5">
@@ -458,9 +458,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-              Priority Distribution
+              Distribuição por Prioridade
             </h3>
-            <span className="text-xs text-slate-400 font-medium">{totalTasks} tasks total</span>
+            <span className="text-xs text-slate-400 font-medium">{totalTasks} tarefas no total</span>
           </div>
 
           <div className="space-y-2.5">
@@ -504,10 +504,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
             <FolderKanban className="w-4 h-4 text-indigo-600" />
-            <span>Workspace Projects</span>
+            <span>Projetos do Workspace</span>
           </h3>
           <span className="text-xs text-slate-400 font-medium">
-            {uniqueProjects.length} {uniqueProjects.length === 1 ? 'project' : 'projects'}
+            {uniqueProjects.length} {uniqueProjects.length === 1 ? 'projeto' : 'projetos'}
           </span>
         </div>
 
@@ -538,12 +538,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
 
                 <p className="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
-                  {proj.description || 'No description provided.'}
+                  {proj.description || 'Nenhuma descrição fornecida.'}
                 </p>
 
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                   <span className="text-[11px] text-slate-400 font-semibold">
-                    {projDone}/{projTasks.length} tasks
+                    {projDone}/{projTasks.length} tarefas
                   </span>
                   <div className="w-24 h-1.5 bg-slate-200 rounded-full overflow-hidden">
                     <div

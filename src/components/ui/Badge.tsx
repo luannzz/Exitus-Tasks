@@ -1,5 +1,5 @@
 import React from 'react';
-import { PriorityLevel, TaskStatus, ProjectStatus, WorkspaceRole } from '../../types/index.ts';
+import { PriorityLevel, TaskStatus, ProjectStatus, WorkspaceRole, ROLE_LABELS } from '../../types/index.ts';
 
 interface BadgeProps {
   children: React.ReactNode;
@@ -97,5 +97,5 @@ export const RoleBadge: React.FC<{ role: WorkspaceRole }> = ({ role }) => {
     Member: { variant: 'emerald' },
     Viewer: { variant: 'slate' },
   };
-  return <Badge variant={map[role]?.variant || 'slate'}>{role}</Badge>;
+  return <Badge variant={map[role]?.variant || 'slate'}>{ROLE_LABELS[role] || role}</Badge>;
 };

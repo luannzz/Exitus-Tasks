@@ -10,6 +10,7 @@ import {
   TaskStatus,
   PriorityLevel,
   ActivityLog,
+  ROLE_LABELS,
 } from '../types/index.ts';
 import { dbService } from '../firebase/dbService.ts';
 import { useAuth } from './AuthContext.tsx';
@@ -314,7 +315,7 @@ useEffect(() => {
     if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
     const member = await dbService.addMember(activeWorkspace.id, email, name, role);
     setMembers((prev) => dedupeById([...prev, member]));
-    showToast(`Membro ${name || email} adicionado como ${role}!`, 'success');
+    showToast(`Membro ${name || email} adicionado como ${ROLE_LABELS[role] || role}!`, 'success');
     return member;
   };
 

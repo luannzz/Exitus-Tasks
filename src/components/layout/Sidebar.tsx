@@ -170,7 +170,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <nav className="p-3 flex-1 overflow-y-auto">
           <div className="space-y-1 mb-6">
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-2">
-              General
+              Geral
             </p>
 
             <button
@@ -186,7 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <LayoutDashboard className="w-4 h-4" />
-              <span>Dashboard</span>
+              <span>Painel</span>
             </button>
 
             <button
@@ -242,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <div className="flex items-center gap-3">
                 <CheckSquare className="w-4 h-4" />
-                <span>My Tasks</span>
+                <span>Minhas Tarefas</span>
               </div>
               {myTasksCount > 0 && (
                 <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-700">
@@ -288,7 +288,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="space-y-1">
             <div className="flex items-center justify-between px-3 mb-2">
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                Projects ({activeProjects.length})
+                Projetos ({activeProjects.length})
               </p>
               <button
                 type="button"

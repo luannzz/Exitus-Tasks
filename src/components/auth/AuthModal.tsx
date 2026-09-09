@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
+import { ROLE_LABELS, WorkspaceRole } from '../../types/index.ts';
 import {
   CheckCircle2,
   Lock,
@@ -203,7 +204,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <div className="flex justify-between items-center py-0.5">
                     <span className="text-slate-400">Cargo:</span>
                     <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 font-semibold rounded text-[11px]">
-                      {invitationContext.role}
+                      {ROLE_LABELS[invitationContext.role as WorkspaceRole] || invitationContext.role}
                     </span>
                   </div>
                 )}

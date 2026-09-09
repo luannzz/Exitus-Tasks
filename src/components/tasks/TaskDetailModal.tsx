@@ -8,6 +8,7 @@ import {
   PriorityLevel,
   TaskAttachment,
   WorkspaceMember,
+  ROLE_LABELS,
 } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
@@ -1057,7 +1058,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 <option value="">Não atribuído</option>
                 {members.map((m) => (
                   <option key={m.id} value={m.userId}>
-                    {m.displayName} ({m.role})
+                    {m.displayName} ({ROLE_LABELS[m.role] || m.role})
                   </option>
                 ))}
               </select>

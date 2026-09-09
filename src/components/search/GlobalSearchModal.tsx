@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Search, FolderKanban, CheckSquare, ListTree, Users, Tag, ArrowRight } from 'lucide-react';
 import { Modal } from '../ui/Modal.tsx';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
-import { Task, Project } from '../../types/index.ts';
+import { Task, Project, ROLE_LABELS } from '../../types/index.ts';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 
 interface GlobalSearchModalProps {
@@ -185,7 +185,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                           <p className="text-[11px] text-slate-500 truncate">{m.email}</p>
                         </div>
                         <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-medium">
-                          {m.role}
+                          {ROLE_LABELS[m.role] || m.role}
                         </span>
                       </div>
                     ))}

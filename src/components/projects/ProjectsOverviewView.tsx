@@ -145,7 +145,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
                 <div className="flex items-center gap-2 mt-4">
                   <PriorityBadge priority={project.priority} size="sm" />
                   {project.leadName && (
-                    <span className="text-[11px] text-slate-400">Lead: {project.leadName}</span>
+                    <span className="text-[11px] text-slate-400">Responsável: {project.leadName}</span>
                   )}
                 </div>
               </div>

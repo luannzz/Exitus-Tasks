@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
-import { WorkspaceMember, WorkspaceRole, WorkspaceInvitation } from '../../types/index.ts';
+import { WorkspaceMember, WorkspaceRole, WorkspaceInvitation, ROLE_LABELS } from '../../types/index.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Modal } from '../ui/Modal.tsx';
 import { InvitationsList } from './InvitationsList.tsx';
@@ -350,7 +350,7 @@ export const TeamView: React.FC = () => {
                                 : 'bg-slate-100 text-slate-700'
                             }`}
                           >
-                            {member.role}
+                            {ROLE_LABELS[member.role] || member.role}
                           </span>
                         )}
                       </td>

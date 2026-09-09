@@ -62,7 +62,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="text"
             readOnly
             onClick={onOpenGlobalSearch}
-            placeholder="Search projects, tasks, or members..."
+            placeholder="Buscar projetos, tarefas ou membros..."
             className="w-full bg-slate-100 border-none rounded-full py-2 pl-10 pr-12 text-sm text-slate-800 focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer placeholder:text-slate-400"
           />
           <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-white rounded border border-slate-200">
@@ -80,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
           className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" />
-          <span>New Task</span>
+          <span>Nova Tarefa</span>
         </button>
 
         {/* Notifications Popover Trigger */}
@@ -205,7 +205,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {user?.displayName || 'Alex Rivera'}
               </p>
               <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold mt-1">
-                Owner
+                Proprietário
               </p>
             </div>
             <Avatar

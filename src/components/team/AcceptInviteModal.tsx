@@ -15,6 +15,7 @@ import {
   invitationApiService,
   ValidateInvitationResponse,
 } from '../../services/invitationApiService.ts';
+import { ROLE_LABELS } from '../../types/index.ts';
 
 interface AcceptInviteModalProps {
   token: string | null;
@@ -214,7 +215,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Cargo atribuído:</span>
-                  <span className="font-semibold text-indigo-600">{invitation.role}</span>
+                  <span className="font-semibold text-indigo-600">{ROLE_LABELS[invitation.role] || invitation.role}</span>
                 </div>
               </div>
 
@@ -264,7 +265,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
               <p className="text-sm text-slate-600 leading-relaxed">
                 Você foi convidado para entrar no workspace{' '}
                 <strong className="text-slate-900 font-semibold">{invitation.workspaceName || 'TaskFlow'}</strong>{' '}
-                como <strong className="text-indigo-600 font-semibold">{invitation.role || 'Member'}</strong>.
+                como <strong className="text-indigo-600 font-semibold">{ROLE_LABELS[invitation.role] || invitation.role || ROLE_LABELS.Member}</strong>.
               </p>
 
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-xs space-y-2 text-slate-600">
@@ -278,7 +279,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                   <span className="text-slate-400">Cargo atribuído:</span>
                   <span className="inline-flex items-center gap-1 font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    {invitation.role}
+                    {ROLE_LABELS[invitation.role] || invitation.role}
                   </span>
                 </div>
                 <div className="flex justify-between items-center pt-1 border-t border-slate-200/60">

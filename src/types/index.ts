@@ -1,6 +1,15 @@
 export type WorkspaceRole = 'Owner' | 'Admin' | 'Member' | 'Viewer';
 export type UserRole = WorkspaceRole;
 
+// Rótulos em pt-BR apenas para exibição — o valor de WorkspaceRole armazenado
+// no Firestore e usado nas regras de segurança permanece em inglês.
+export const ROLE_LABELS: Record<WorkspaceRole, string> = {
+  Owner: 'Proprietário',
+  Admin: 'Admin',
+  Member: 'Membro',
+  Viewer: 'Visualizador',
+};
+
 export interface UserProfile {
   uid: string;
   email: string;
