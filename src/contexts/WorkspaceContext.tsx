@@ -6,6 +6,7 @@ import {
   Project,
   Task,
   TagItem,
+  StatusItem,
   TaskStatus,
   PriorityLevel,
 } from '../types/index.ts';
@@ -34,6 +35,7 @@ interface WorkspaceContextType {
   setActiveProject: (proj: Project | null) => void;
   tasks: Task[];
   tags: TagItem[];
+  statuses: StatusItem[];
   loading: boolean;
   createWorkspace: (name: string, description: string) => Promise<Workspace>;
   updateWorkspace: (id: string, data: Partial<Workspace>) => Promise<void>;
@@ -52,6 +54,7 @@ interface WorkspaceContextType {
   removeMember: (memberId: string) => Promise<void>;
   createTag: (name: string, color: string) => Promise<TagItem>;
   deleteTag: (id: string) => Promise<void>;
+  createStatus: (name: string, color?: string) => Promise<StatusItem>;
   refreshData: (preferredWorkspaceId?: string) => Promise<void>;
 }
 
@@ -68,6 +71,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [activeProject, setActiveProject] = useState<Project | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tags, setTags] = useState<TagItem[]>([]);
+  const [statuses, setStatuses] = useState<StatusItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   // Load workspaces when user changes
@@ -79,6 +83,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setProjects([]);
       setTasks([]);
       setTags([]);
+      setStatuses([]);
       setLoading(false);
       return;
     }
@@ -119,20 +124,23 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setProjects([]);
       setTasks([]);
       setTags([]);
+      setStatuses([]);
       setActiveProject(null);
       return;
     }
     try {
-      const [membersData, projectsData, tasksData, tagsData] = await Promise.all([
+      const [membersData, projectsData, tasksData, tagsData, statusesData] = await Promise.all([
         dbService.getMembers(activeWorkspace.id),
         dbService.getProjects(activeWorkspace.id),
         dbService.getTasks(activeWorkspace.id),
         dbService.getTags(activeWorkspace.id),
+        dbService.getStatuses(activeWorkspace.id),
       ]);
       setMembers(dedupeById(membersData));
       setProjects(dedupeById(projectsData));
       setTasks(dedupeById(tasksData));
       setTags(dedupeById(tagsData));
+      setStatuses(dedupeById(statusesData));
 
       // Keep active project updated if it still exists
       setActiveProject((prev) => {
@@ -320,6 +328,17 @@ useEffect(() => {
     showToast('Tag removida.', 'info');
   };
 
+  const createStatus = async (name: string, color?: string) => {
+    if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
+    const status = await dbService.createStatus(activeWorkspace.id, name, color);
+    // Não duplica na lista caso já exista (padrão do sistema ou já criado antes)
+    setStatuses((prev) => (prev.some((s) => s.id === status.id) ? prev : dedupeById([...prev, status])));
+    if (!status.id.startsWith('default_')) {
+      showToast(`Status "${status.name}" criado!`, 'success');
+    }
+    return status;
+  };
+
   const refreshData = async (preferredWorkspaceId?: string) => {
     await loadWorkspaces(preferredWorkspaceId);
     await loadWorkspaceDetails();
@@ -339,6 +358,7 @@ useEffect(() => {
         setActiveProject,
         tasks,
         tags,
+        statuses,
         loading,
         createWorkspace,
         updateWorkspace,
@@ -357,6 +377,7 @@ useEffect(() => {
         removeMember,
         createTag,
         deleteTag,
+        createStatus,
         refreshData,
       }}
     >

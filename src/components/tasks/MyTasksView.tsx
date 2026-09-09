@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Task, TaskStatus, PriorityLevel } from '../../types/index.ts';
+import React, { useMemo, useState } from 'react';
+import { Task, TaskStatus, PriorityLevel, DEFAULT_TASK_STATUSES } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
@@ -15,10 +15,21 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
   onSelectTask,
   onOpenNewTaskModal,
 }) => {
-  const { tasks, projects, updateTaskStatus } = useWorkspace();
+  const { tasks, projects, statuses, updateTaskStatus } = useWorkspace();
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'completed'>('pending');
+  const [filterStatus, setFilterStatus] = useState<string>('ALL');
+
+  // Combina status padrão do sistema com os personalizados do workspace atual, sem duplicados
+  const availableStatuses = useMemo(() => {
+    const combined = [...DEFAULT_TASK_STATUSES];
+    statuses.forEach((s) => {
+      const exists = combined.some((c) => c.toLowerCase() === s.name.trim().toLowerCase());
+      if (!exists) combined.push(s.name);
+    });
+    return combined;
+  }, [statuses]);
 
   const myTasks = useMemo(() => {
     // If user has uid, filter by assigneeId === user.uid or if none match, show tasks assigned to demo user or all
@@ -42,8 +53,12 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
       list = list.filter((t) => t.status === 'Concluído');
     }
 
+    if (filterStatus !== 'ALL') {
+      list = list.filter((t) => t.status === filterStatus);
+    }
+
     return list;
-  }, [tasks, user, search, activeTab]);
+  }, [tasks, user, search, activeTab, filterStatus]);
 
   const getProjectName = (projId: string) => {
     return projects.find((p) => p.id === projId)?.name || 'Geral';
@@ -119,15 +134,30 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
           </button>
         </div>
 
-        <div className="relative min-w-[200px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filtrar minhas tarefas..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-          />
+        <div className="flex items-center gap-2">
+          <select
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+            className="text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg py-1.5 px-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          >
+            <option value="ALL">Todos os status</option>
+            {availableStatuses.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+
+          <div className="relative min-w-[200px]">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filtrar minhas tarefas..."
+              className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            />
+          </div>
         </div>
       </div>
 

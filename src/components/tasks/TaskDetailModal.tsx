@@ -14,6 +14,8 @@ import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { dbService } from '../../firebase/dbService.ts';
 import { aiService, AISubtaskSuggestion } from '../../services/aiService.ts';
 import { Modal } from '../ui/Modal.tsx';
+import { StatusSelect } from './StatusSelect.tsx';
+import { TagPicker } from './TagPicker.tsx';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -33,9 +35,9 @@ import {
   X,
   Upload,
   User,
-  Tag as TagIcon,
   Copy,
   ExternalLink,
+  Pencil,
 } from 'lucide-react';
 
 interface TaskDetailModalProps {
@@ -45,7 +47,7 @@ interface TaskDetailModalProps {
 }
 
 export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen, onClose }) => {
-  const { tasks, projects, members, tags, updateTask, deleteTask, duplicateTask } = useWorkspace();
+  const { tasks, projects, members, updateTask, deleteTask, duplicateTask } = useWorkspace();
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
@@ -66,6 +68,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
   // Subtasks, comments, logs
   const [subtasks, setSubtasks] = useState<Subtask[]>([]);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
+  const [editingSubtaskId, setEditingSubtaskId] = useState<string | null>(null);
+  const [editingSubtaskTitle, setEditingSubtaskTitle] = useState('');
   const [comments, setComments] = useState<TaskComment[]>([]);
   const [newCommentText, setNewCommentText] = useState('');
   const [logs, setLogs] = useState<ActivityLog[]>([]);
@@ -117,18 +121,23 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
   };
 
   // Subtask actions
+  const author = user ? { uid: user.uid, displayName: user.displayName || user.email } : undefined;
+
   const handleAddSubtask = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!newSubtaskTitle.trim()) return;
 
-    await dbService.createSubtask({
-      taskId: currentTask.id,
-      workspaceId: currentTask.workspaceId,
-      projectId: currentTask.projectId,
-      title: newSubtaskTitle.trim(),
-      status: 'Pendente',
-      priority: 'Média',
-    });
+    await dbService.createSubtask(
+      {
+        taskId: currentTask.id,
+        workspaceId: currentTask.workspaceId,
+        projectId: currentTask.projectId,
+        title: newSubtaskTitle.trim(),
+        status: 'Pendente',
+        priority: 'Média',
+      },
+      author
+    );
 
     setNewSubtaskTitle('');
     loadDetails(currentTask.id);
@@ -137,14 +146,34 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
 
   const handleToggleSubtask = async (sub: Subtask) => {
     const nextStatus = sub.status === 'Concluído' ? 'Pendente' : 'Concluído';
-    await dbService.toggleSubtask(sub.id, nextStatus);
+    await dbService.toggleSubtask(sub.id, nextStatus, author);
     loadDetails(currentTask.id);
   };
 
   const handleDeleteSubtask = async (subId: string) => {
-    await dbService.deleteSubtask(subId);
+    await dbService.deleteSubtask(subId, author);
     loadDetails(currentTask.id);
     showToast('Subtarefa removida', 'info');
+  };
+
+  const handleStartEditSubtask = (sub: Subtask) => {
+    setEditingSubtaskId(sub.id);
+    setEditingSubtaskTitle(sub.title);
+  };
+
+  const handleCancelEditSubtask = () => {
+    setEditingSubtaskId(null);
+    setEditingSubtaskTitle('');
+  };
+
+  const handleSaveEditSubtask = async (subId: string) => {
+    const title = editingSubtaskTitle.trim();
+    setEditingSubtaskId(null);
+    if (!title) return;
+
+    await dbService.updateSubtask(subId, { title }, author);
+    loadDetails(currentTask.id);
+    showToast('Subtarefa atualizada', 'success');
   };
 
   // AI Subtasks Generation
@@ -166,14 +195,17 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
   };
 
   const handleAcceptAISubtask = async (suggestion: AISubtaskSuggestion) => {
-    await dbService.createSubtask({
-      taskId: currentTask.id,
-      workspaceId: currentTask.workspaceId,
-      projectId: currentTask.projectId,
-      title: suggestion.title,
-      status: 'Pendente',
-      priority: suggestion.priority,
-    });
+    await dbService.createSubtask(
+      {
+        taskId: currentTask.id,
+        workspaceId: currentTask.workspaceId,
+        projectId: currentTask.projectId,
+        title: suggestion.title,
+        status: 'Pendente',
+        priority: suggestion.priority,
+      },
+      author
+    );
     setSuggestedSubtasks((prev) => prev.filter((s) => s.title !== suggestion.title));
     loadDetails(currentTask.id);
     showToast(`Subtarefa "${suggestion.title}" adicionada!`, 'success');
@@ -181,14 +213,17 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
 
   const handleAcceptAllAISubtasks = async () => {
     for (const sug of suggestedSubtasks) {
-      await dbService.createSubtask({
-        taskId: currentTask.id,
-        workspaceId: currentTask.workspaceId,
-        projectId: currentTask.projectId,
-        title: sug.title,
-        status: 'Pendente',
-        priority: sug.priority,
-      });
+      await dbService.createSubtask(
+        {
+          taskId: currentTask.id,
+          workspaceId: currentTask.workspaceId,
+          projectId: currentTask.projectId,
+          title: sug.title,
+          status: 'Pendente',
+          priority: sug.priority,
+        },
+        author
+      );
     }
     setSuggestedSubtasks([]);
     loadDetails(currentTask.id);
@@ -230,7 +265,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
   };
 
   const handleDeleteComment = async (commId: string) => {
-    await dbService.deleteComment(commId);
+    await dbService.deleteComment(commId, author);
     loadDetails(currentTask.id);
     showToast('Comentário excluído', 'info');
   };
@@ -528,46 +563,79 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
 
                   {/* Existing Subtasks List */}
                   <div className="space-y-2">
-                    {subtasks.map((sub) => (
-                      <div
-                        key={sub.id}
-                        className="group flex items-center justify-between p-2.5 rounded-lg border border-slate-200/80 hover:bg-slate-50/70 transition-colors"
-                      >
-                        <div className="flex items-center gap-3 min-w-0 pr-2">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleSubtask(sub)}
-                            className="text-slate-400 hover:text-indigo-600 transition-colors flex-shrink-0"
-                          >
-                            {sub.status === 'Concluído' ? (
-                              <CheckCircle className="w-5 h-5 text-emerald-600 fill-emerald-100" />
+                    {subtasks.map((sub) => {
+                      const isEditing = editingSubtaskId === sub.id;
+                      return (
+                        <div
+                          key={sub.id}
+                          className="group flex items-center justify-between p-2.5 rounded-lg border border-slate-200/80 hover:bg-slate-50/70 transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 pr-2 flex-1">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSubtask(sub)}
+                              className="text-slate-400 hover:text-indigo-600 transition-colors flex-shrink-0"
+                            >
+                              {sub.status === 'Concluído' ? (
+                                <CheckCircle className="w-5 h-5 text-emerald-600 fill-emerald-100" />
+                              ) : (
+                                <Circle className="w-5 h-5" />
+                              )}
+                            </button>
+                            {isEditing ? (
+                              <input
+                                type="text"
+                                autoFocus
+                                value={editingSubtaskTitle}
+                                onChange={(e) => setEditingSubtaskTitle(e.target.value)}
+                                onBlur={() => handleSaveEditSubtask(sub.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleSaveEditSubtask(sub.id);
+                                  } else if (e.key === 'Escape') {
+                                    handleCancelEditSubtask();
+                                  }
+                                }}
+                                className="flex-1 text-sm px-2 py-1 border border-indigo-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                              />
                             ) : (
-                              <Circle className="w-5 h-5" />
+                              <span
+                                onDoubleClick={() => handleStartEditSubtask(sub)}
+                                className={`text-sm cursor-text ${
+                                  sub.status === 'Concluído'
+                                    ? 'line-through text-slate-400'
+                                    : 'text-slate-800 font-medium'
+                                }`}
+                              >
+                                {sub.title}
+                              </span>
                             )}
-                          </button>
-                          <span
-                            className={`text-sm ${
-                              sub.status === 'Concluído'
-                                ? 'line-through text-slate-400'
-                                : 'text-slate-800 font-medium'
-                            }`}
-                          >
-                            {sub.title}
-                          </span>
-                        </div>
+                          </div>
 
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          {sub.priority && <PriorityBadge priority={sub.priority} size="sm" />}
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteSubtask(sub.id)}
-                            className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-1 transition-opacity"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            {sub.priority && <PriorityBadge priority={sub.priority} size="sm" />}
+                            {!isEditing && (
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditSubtask(sub)}
+                                className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-indigo-600 p-1 transition-opacity"
+                                title="Editar subtarefa"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSubtask(sub.id)}
+                              className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-1 transition-opacity"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Add New Subtask Form */}
@@ -756,21 +824,13 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
               <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
                 Status
               </label>
-              <select
+              <StatusSelect
                 value={status}
-                onChange={(e) => {
-                  const newStatus = e.target.value as TaskStatus;
+                onChange={(newStatus) => {
                   setStatus(newStatus);
                   handleFieldChange({ status: newStatus });
                 }}
-                className="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              >
-                <option value="Backlog">Backlog</option>
-                <option value="A fazer">A fazer</option>
-                <option value="Em andamento">Em andamento</option>
-                <option value="Em revisão">Em revisão</option>
-                <option value="Concluído">Concluído</option>
-              </select>
+              />
             </div>
 
             {/* Priority Selector */}
@@ -856,38 +916,13 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
             </div>
 
             {/* Tags selector */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                <TagIcon className="w-3 h-3 text-slate-400" />
-                <span>Tags</span>
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {tags.map((tg) => {
-                  const isSelected = selectedTags.includes(tg.name);
-                  return (
-                    <button
-                      key={tg.id}
-                      type="button"
-                      onClick={() => {
-                        const updated = isSelected
-                          ? selectedTags.filter((t) => t !== tg.name)
-                          : [...selectedTags, tg.name];
-                        setSelectedTags(updated);
-                        handleFieldChange({ tags: updated });
-                      }}
-                      className={`px-2 py-1 rounded-full text-xs font-medium transition-all ${
-                        isSelected
-                          ? 'text-white shadow-2xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                      style={{ backgroundColor: isSelected ? tg.color : undefined }}
-                    >
-                      {tg.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <TagPicker
+              selectedTags={selectedTags}
+              onChange={(updated) => {
+                setSelectedTags(updated);
+                handleFieldChange({ tags: updated });
+              }}
+            />
 
             {/* Metadata Footer */}
             <div className="pt-4 border-t border-slate-200/80 text-[11px] text-slate-400 space-y-1">

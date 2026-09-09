@@ -4,8 +4,10 @@ import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { aiService } from '../../services/aiService.ts';
 import { Modal } from '../ui/Modal.tsx';
+import { StatusSelect } from './StatusSelect.tsx';
+import { TagPicker } from './TagPicker.tsx';
 import { TaskStatus, PriorityLevel } from '../../types/index.ts';
-import { Sparkles, Calendar, User, Tag as TagIcon } from 'lucide-react';
+import { Sparkles, Calendar, User } from 'lucide-react';
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -20,7 +22,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   defaultProjectId,
   defaultStatus = 'A fazer',
 }) => {
-  const { activeWorkspace, projects, members, tags, createTask } = useWorkspace();
+  const { activeWorkspace, projects, members, createTask } = useWorkspace();
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
@@ -163,17 +165,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Status</label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as TaskStatus)}
-              className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            >
-              <option value="Backlog">Backlog</option>
-              <option value="A fazer">A fazer</option>
-              <option value="Em andamento">Em andamento</option>
-              <option value="Em revisão">Em revisão</option>
-              <option value="Concluído">Concluído</option>
-            </select>
+            <StatusSelect value={status} onChange={(s) => setStatus(s)} />
           </div>
 
           <div>
@@ -242,38 +234,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         </div>
 
         {/* Tags */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1">
-            <TagIcon className="w-3 h-3 text-slate-400" />
-            <span>Tags</span>
-          </label>
-          <div className="flex flex-wrap gap-1.5">
-            {tags.map((tg) => {
-              const isSelected = selectedTags.includes(tg.name);
-              return (
-                <button
-                  key={tg.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedTags(
-                      isSelected
-                        ? selectedTags.filter((t) => t !== tg.name)
-                        : [...selectedTags, tg.name]
-                    );
-                  }}
-                  className={`px-2 py-0.5 rounded-full text-xs font-medium transition-all ${
-                    isSelected
-                      ? 'text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                  style={{ backgroundColor: isSelected ? tg.color : undefined }}
-                >
-                  {tg.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <TagPicker selectedTags={selectedTags} onChange={setSelectedTags} />
 
         {/* Action Buttons */}
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">

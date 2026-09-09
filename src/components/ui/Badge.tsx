@@ -60,7 +60,7 @@ export const StatusBadge: React.FC<{ status: TaskStatus; size?: 'sm' | 'md' }> =
   status,
   size = 'sm',
 }) => {
-  const map: Record<TaskStatus, { variant: 'slate' | 'blue' | 'purple' | 'amber' | 'emerald'; label: string }> = {
+  const map: Record<string, { variant: 'slate' | 'blue' | 'purple' | 'amber' | 'emerald'; label: string }> = {
     Backlog: { variant: 'slate', label: 'Backlog' },
     'A fazer': { variant: 'blue', label: 'A Fazer' },
     'Em andamento': { variant: 'amber', label: 'Em Andamento' },
@@ -68,7 +68,8 @@ export const StatusBadge: React.FC<{ status: TaskStatus; size?: 'sm' | 'md' }> =
     Concluído: { variant: 'emerald', label: 'Concluído' },
   };
 
-  const item = map[status] || map.Backlog;
+  // Status personalizados (fora dos padrões do sistema) exibem o próprio nome
+  const item = map[status] || { variant: 'slate' as const, label: status };
   return (
     <Badge variant={item.variant} size={size}>
       {item.label}

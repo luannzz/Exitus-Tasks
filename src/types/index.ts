@@ -49,7 +49,15 @@ export interface Project {
   updatedAt?: string;
 }
 
-export type TaskStatus = 'Backlog' | 'A fazer' | 'Em andamento' | 'Em revisão' | 'Concluído';
+export type TaskStatus = string;
+
+export const DEFAULT_TASK_STATUSES: readonly TaskStatus[] = [
+  'Backlog',
+  'A fazer',
+  'Em andamento',
+  'Em revisão',
+  'Concluído',
+];
 
 export interface TaskAttachment {
   id: string;
@@ -110,6 +118,13 @@ export interface TaskComment {
 }
 
 export interface TagItem {
+  id: string;
+  workspaceId: string;
+  name: string;
+  color: string;
+}
+
+export interface StatusItem {
   id: string;
   workspaceId: string;
   name: string;

@@ -22,9 +22,11 @@ import {
   Subtask,
   TaskComment,
   TagItem,
+  StatusItem,
   AppNotification,
   ActivityLog,
   TaskStatus,
+  DEFAULT_TASK_STATUSES,
   PriorityLevel,
   WorkspaceRole,
   UserProfile,
@@ -42,6 +44,7 @@ type StoreType = {
   subtasks: Subtask[];
   comments: TaskComment[];
   tags: TagItem[];
+  statuses: StatusItem[];
   notifications: AppNotification[];
   activityLogs: ActivityLog[];
 };
@@ -53,6 +56,9 @@ function getLocalStore(): StoreType {
       const parsed = JSON.parse(raw);
       if (!parsed.workspaceInvitations) {
         parsed.workspaceInvitations = [];
+      }
+      if (!parsed.statuses) {
+        parsed.statuses = [];
       }
       return parsed;
     }
@@ -518,6 +524,7 @@ function initDefaultStore(): StoreType {
     subtasks: defaultSubtasks,
     comments: defaultComments,
     tags: defaultTags,
+    statuses: [],
     notifications: defaultNotifications,
     activityLogs: defaultLogs,
   };
@@ -641,6 +648,9 @@ export const dbService = {
       }
       for (const tg of store.tags) {
         await setDoc(doc(db, 'tags', tg.id), tg);
+      }
+      for (const st of store.statuses) {
+        await setDoc(doc(db, 'statuses', st.id), st);
       }
       console.log('TaskFlow: Initial data synchronized to Firestore.');
     } catch (e) {
@@ -1195,6 +1205,14 @@ export const dbService = {
     if (isFirebaseConfigured() && db) {
       try {
         await setDoc(doc(db, 'tasks', id), newTask);
+        await this._logActivity({
+          taskId: id,
+          workspaceId: taskData.workspaceId,
+          userId: taskData.creatorId,
+          userName: taskData.creatorName || 'Usuário',
+          action: 'Criou a tarefa',
+          details: `Tarefa "${taskData.title}" criada.`,
+        });
         notifyLocalListeners();
         return newTask;
       } catch (e) {
@@ -1240,7 +1258,29 @@ export const dbService = {
   async updateTask(taskId: string, data: Partial<Task>, author?: { uid: string; displayName: string }): Promise<void> {
     if (isFirebaseConfigured() && db) {
       try {
-        await updateDoc(doc(db, 'tasks', taskId), data);
+        const taskRef = doc(db, 'tasks', taskId);
+        let prev: Task | null = null;
+        if (author) {
+          const prevSnap = await getDoc(taskRef);
+          if (prevSnap.exists()) prev = { id: prevSnap.id, ...prevSnap.data() } as Task;
+        }
+
+        await updateDoc(taskRef, data);
+
+        if (author && prev) {
+          const changes = this._describeTaskChanges(prev, data);
+          for (const change of changes) {
+            await this._logActivity({
+              taskId,
+              workspaceId: prev.workspaceId,
+              userId: author.uid,
+              userName: author.displayName,
+              action: change.action,
+              details: change.details,
+            });
+          }
+        }
+
         notifyLocalListeners();
         return;
       } catch (e) {
@@ -1255,20 +1295,23 @@ export const dbService = {
       store.tasks[idx] = { ...prev, ...data };
 
       // Log meaningful changes
-      if (author && data.status && data.status !== prev.status) {
-        store.activityLogs.unshift({
-          id: 'log_' + Date.now(),
-          taskId,
-          workspaceId: prev.workspaceId,
-          userId: author.uid,
-          userName: author.displayName,
-          action: 'Alterou status',
-          details: `De "${prev.status}" para "${data.status}"`,
-          createdAt: new Date().toISOString(),
+      if (author) {
+        const changes = this._describeTaskChanges(prev, data);
+        changes.forEach((change) => {
+          store.activityLogs.unshift({
+            id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+            taskId,
+            workspaceId: prev.workspaceId,
+            userId: author.uid,
+            userName: author.displayName,
+            action: change.action,
+            details: change.details,
+            createdAt: new Date().toISOString(),
+          });
         });
 
         // If completed notification
-        if (data.status === 'Concluído' && prev.creatorId && prev.creatorId !== author.uid) {
+        if (data.status === 'Concluído' && prev.status !== 'Concluído' && prev.creatorId && prev.creatorId !== author.uid) {
           store.notifications.unshift({
             id: 'notif_' + Date.now(),
             userId: prev.creatorId,
@@ -1284,21 +1327,96 @@ export const dbService = {
         }
       }
 
-      if (author && data.priority && data.priority !== prev.priority) {
-        store.activityLogs.unshift({
-          id: 'log_' + Date.now(),
-          taskId,
-          workspaceId: prev.workspaceId,
-          userId: author.uid,
-          userName: author.displayName,
-          action: 'Alterou prioridade',
-          details: `De "${prev.priority}" para "${data.priority}"`,
-          createdAt: new Date().toISOString(),
-        });
-      }
-
       saveLocalStore(store);
     }
+  },
+
+  // Computes a human-readable list of activity log entries for a task update.
+  _describeTaskChanges(prev: Task, data: Partial<Task>): { action: string; details: string }[] {
+    const changes: { action: string; details: string }[] = [];
+
+    if (data.title !== undefined && data.title !== prev.title) {
+      changes.push({ action: 'Alterou o título', details: `De "${prev.title}" para "${data.title}"` });
+    }
+    if (data.description !== undefined && data.description !== prev.description) {
+      changes.push({ action: 'Alterou a descrição', details: 'Descrição da tarefa foi atualizada' });
+    }
+    if (data.status !== undefined && data.status !== prev.status) {
+      changes.push({ action: 'Alterou status', details: `De "${prev.status}" para "${data.status}"` });
+    }
+    if (data.priority !== undefined && data.priority !== prev.priority) {
+      changes.push({ action: 'Alterou prioridade', details: `De "${prev.priority}" para "${data.priority}"` });
+    }
+    if (data.assigneeId !== undefined && data.assigneeId !== prev.assigneeId) {
+      const prevName = prev.assigneeName || 'Não atribuído';
+      const nextName = data.assigneeName || (data.assigneeId ? data.assigneeId : 'Não atribuído');
+      changes.push({ action: 'Alterou responsável', details: `De "${prevName}" para "${nextName}"` });
+    }
+    if (data.dueDate !== undefined && data.dueDate !== prev.dueDate) {
+      changes.push({
+        action: 'Alterou prazo',
+        details: `De "${prev.dueDate || 'sem prazo'}" para "${data.dueDate || 'sem prazo'}"`,
+      });
+    }
+    if (data.startDate !== undefined && data.startDate !== prev.startDate) {
+      changes.push({
+        action: 'Alterou data de início',
+        details: `De "${prev.startDate || 'sem data'}" para "${data.startDate || 'sem data'}"`,
+      });
+    }
+    if (data.tags !== undefined) {
+      const prevTags = prev.tags || [];
+      const nextTags = data.tags || [];
+      const added = nextTags.filter((t) => !prevTags.includes(t));
+      const removed = prevTags.filter((t) => !nextTags.includes(t));
+      if (added.length || removed.length) {
+        const parts: string[] = [];
+        if (added.length) parts.push(`+ ${added.join(', ')}`);
+        if (removed.length) parts.push(`- ${removed.join(', ')}`);
+        changes.push({ action: 'Alterou tags', details: parts.join(' | ') });
+      }
+    }
+    if (data.collaboratorIds !== undefined) {
+      const prevC = prev.collaboratorIds || [];
+      const nextC = data.collaboratorIds || [];
+      const changed = prevC.length !== nextC.length || prevC.some((c) => !nextC.includes(c));
+      if (changed) {
+        changes.push({ action: 'Alterou colaboradores', details: `${nextC.length} colaborador(es) na tarefa` });
+      }
+    }
+    if (data.attachments !== undefined) {
+      const prevLen = (prev.attachments || []).length;
+      const nextLen = data.attachments.length;
+      if (nextLen > prevLen) {
+        changes.push({ action: 'Anexou arquivo(s)', details: `${nextLen - prevLen} novo(s) anexo(s)` });
+      } else if (nextLen < prevLen) {
+        changes.push({ action: 'Removeu anexo(s)', details: `${prevLen - nextLen} anexo(s) removido(s)` });
+      }
+    }
+
+    return changes;
+  },
+
+  // Persists a single activity log entry, respecting the current storage mode.
+  async _logActivity(entry: Omit<ActivityLog, 'id' | 'createdAt'>): Promise<void> {
+    const log: ActivityLog = {
+      ...entry,
+      id: 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8),
+      createdAt: new Date().toISOString(),
+    };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await setDoc(doc(db, 'activityLogs', log.id), log);
+        return;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore log activity error:', e);
+      }
+    }
+
+    const store = getLocalStore();
+    store.activityLogs.unshift(log);
+    saveLocalStore(store);
   },
 
   async deleteTask(taskId: string): Promise<void> {
@@ -1378,8 +1496,11 @@ export const dbService = {
     return store.subtasks.filter((s) => s.taskId === taskId);
   },
 
-  async createSubtask(data: Omit<Subtask, 'id' | 'createdAt'>): Promise<Subtask> {
-    const id = 'sub_' + Date.now();
+  async createSubtask(
+    data: Omit<Subtask, 'id' | 'createdAt'>,
+    author?: { uid: string; displayName: string }
+  ): Promise<Subtask> {
+    const id = 'sub_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
     const newSub: Subtask = {
       ...data,
       id,
@@ -1389,8 +1510,21 @@ export const dbService = {
     if (isFirebaseConfigured() && db) {
       try {
         await setDoc(doc(db, 'subtasks', id), newSub);
+        await this._syncSubtaskStats(data.taskId);
+        if (author) {
+          await this._logActivity({
+            taskId: data.taskId,
+            workspaceId: data.workspaceId,
+            userId: author.uid,
+            userName: author.displayName,
+            action: 'Adicionou subtarefa',
+            details: `"${data.title}"`,
+          });
+        }
+        notifyLocalListeners();
+        return newSub;
       } catch (e) {
-        console.warn(e);
+        console.warn('TaskFlow: Firestore createSubtask error:', e);
       }
     }
 
@@ -1399,16 +1533,108 @@ export const dbService = {
 
     // Recalculate parent task progress
     this._recalculateTaskProgress(store, data.taskId);
+    if (author) {
+      store.activityLogs.unshift({
+        id: 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8),
+        taskId: data.taskId,
+        workspaceId: data.workspaceId,
+        userId: author.uid,
+        userName: author.displayName,
+        action: 'Adicionou subtarefa',
+        details: `"${data.title}"`,
+        createdAt: new Date().toISOString(),
+      });
+    }
     saveLocalStore(store);
     return newSub;
   },
 
-  async toggleSubtask(subtaskId: string, status: 'Pendente' | 'Concluído'): Promise<void> {
+  async updateSubtask(
+    subtaskId: string,
+    data: Partial<Pick<Subtask, 'title' | 'priority' | 'assigneeId' | 'assigneeName' | 'dueDate'>>,
+    author?: { uid: string; displayName: string }
+  ): Promise<void> {
     if (isFirebaseConfigured() && db) {
       try {
-        await updateDoc(doc(db, 'subtasks', subtaskId), { status });
+        const subRef = doc(db, 'subtasks', subtaskId);
+        let prev: Subtask | null = null;
+        if (author) {
+          const prevSnap = await getDoc(subRef);
+          if (prevSnap.exists()) prev = { id: prevSnap.id, ...prevSnap.data() } as Subtask;
+        }
+
+        await updateDoc(subRef, data);
+
+        if (author && prev && data.title !== undefined && data.title !== prev.title) {
+          await this._logActivity({
+            taskId: prev.taskId,
+            workspaceId: prev.workspaceId,
+            userId: author.uid,
+            userName: author.displayName,
+            action: 'Editou subtarefa',
+            details: `De "${prev.title}" para "${data.title}"`,
+          });
+        }
+
+        notifyLocalListeners();
+        return;
       } catch (e) {
-        console.warn(e);
+        console.warn('TaskFlow: Firestore updateSubtask error:', e);
+      }
+    }
+
+    const store = getLocalStore();
+    const idx = store.subtasks.findIndex((s) => s.id === subtaskId);
+    if (idx >= 0) {
+      const prev = store.subtasks[idx];
+      store.subtasks[idx] = { ...prev, ...data };
+      if (author && data.title !== undefined && data.title !== prev.title) {
+        store.activityLogs.unshift({
+          id: 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8),
+          taskId: prev.taskId,
+          workspaceId: prev.workspaceId,
+          userId: author.uid,
+          userName: author.displayName,
+          action: 'Editou subtarefa',
+          details: `De "${prev.title}" para "${data.title}"`,
+          createdAt: new Date().toISOString(),
+        });
+      }
+      saveLocalStore(store);
+    }
+  },
+
+  async toggleSubtask(
+    subtaskId: string,
+    status: 'Pendente' | 'Concluído',
+    author?: { uid: string; displayName: string }
+  ): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const subRef = doc(db, 'subtasks', subtaskId);
+        const prevSnap = await getDoc(subRef);
+        const prev = prevSnap.exists() ? ({ id: prevSnap.id, ...prevSnap.data() } as Subtask) : null;
+
+        await updateDoc(subRef, { status });
+
+        if (prev) {
+          await this._syncSubtaskStats(prev.taskId);
+          if (author) {
+            await this._logActivity({
+              taskId: prev.taskId,
+              workspaceId: prev.workspaceId,
+              userId: author.uid,
+              userName: author.displayName,
+              action: status === 'Concluído' ? 'Concluiu subtarefa' : 'Reabriu subtarefa',
+              details: `"${prev.title}"`,
+            });
+          }
+        }
+
+        notifyLocalListeners();
+        return;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore toggleSubtask error:', e);
       }
     }
 
@@ -1417,16 +1643,49 @@ export const dbService = {
     if (st) {
       st.status = status;
       this._recalculateTaskProgress(store, st.taskId);
+      if (author) {
+        store.activityLogs.unshift({
+          id: 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8),
+          taskId: st.taskId,
+          workspaceId: st.workspaceId,
+          userId: author.uid,
+          userName: author.displayName,
+          action: status === 'Concluído' ? 'Concluiu subtarefa' : 'Reabriu subtarefa',
+          details: `"${st.title}"`,
+          createdAt: new Date().toISOString(),
+        });
+      }
       saveLocalStore(store);
     }
   },
 
-  async deleteSubtask(subtaskId: string): Promise<void> {
+  async deleteSubtask(subtaskId: string, author?: { uid: string; displayName: string }): Promise<void> {
     if (isFirebaseConfigured() && db) {
       try {
-        await deleteDoc(doc(db, 'subtasks', subtaskId));
+        const subRef = doc(db, 'subtasks', subtaskId);
+        const prevSnap = await getDoc(subRef);
+        const prev = prevSnap.exists() ? ({ id: prevSnap.id, ...prevSnap.data() } as Subtask) : null;
+
+        await deleteDoc(subRef);
+
+        if (prev) {
+          await this._syncSubtaskStats(prev.taskId);
+          if (author) {
+            await this._logActivity({
+              taskId: prev.taskId,
+              workspaceId: prev.workspaceId,
+              userId: author.uid,
+              userName: author.displayName,
+              action: 'Removeu subtarefa',
+              details: `"${prev.title}"`,
+            });
+          }
+        }
+
+        notifyLocalListeners();
+        return;
       } catch (e) {
-        console.warn(e);
+        console.warn('TaskFlow: Firestore deleteSubtask error:', e);
       }
     }
     const store = getLocalStore();
@@ -1435,8 +1694,54 @@ export const dbService = {
       const taskId = st.taskId;
       store.subtasks = store.subtasks.filter((s) => s.id !== subtaskId);
       this._recalculateTaskProgress(store, taskId);
+      if (author) {
+        store.activityLogs.unshift({
+          id: 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8),
+          taskId,
+          workspaceId: st.workspaceId,
+          userId: author.uid,
+          userName: author.displayName,
+          action: 'Removeu subtarefa',
+          details: `"${st.title}"`,
+          createdAt: new Date().toISOString(),
+        });
+      }
       saveLocalStore(store);
     }
+  },
+
+  // Recomputes and persists the parent task's subtask counters/progress in Firestore.
+  async _syncSubtaskStats(taskId: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'subtasks'), where('taskId', '==', taskId));
+        const snap = await getDocs(q);
+        let total = 0;
+        let completed = 0;
+        snap.forEach((d) => {
+          total += 1;
+          if ((d.data() as Subtask).status === 'Concluído') completed += 1;
+        });
+
+        const taskRef = doc(db, 'tasks', taskId);
+        const taskSnap = await getDoc(taskRef);
+        const taskStatus = taskSnap.exists() ? (taskSnap.data() as Task).status : undefined;
+        const progress = total > 0 ? Math.round((completed / total) * 100) : taskStatus === 'Concluído' ? 100 : 0;
+
+        await updateDoc(taskRef, {
+          subtasksCount: total,
+          completedSubtasksCount: completed,
+          progress,
+        });
+        return;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore sync subtask stats error:', e);
+      }
+    }
+
+    const store = getLocalStore();
+    this._recalculateTaskProgress(store, taskId);
+    saveLocalStore(store);
   },
 
   _recalculateTaskProgress(store: StoreType, taskId: string) {
@@ -1479,17 +1784,38 @@ export const dbService = {
       id,
       createdAt: new Date().toISOString(),
     };
+    const shortText = data.text.length > 80 ? `${data.text.slice(0, 80)}...` : data.text;
 
     if (isFirebaseConfigured() && db) {
       try {
         await setDoc(doc(db, 'comments', id), newComment);
+        await this._logActivity({
+          taskId: data.taskId,
+          workspaceId: data.workspaceId,
+          userId: data.userId,
+          userName: data.userName,
+          action: 'Comentou',
+          details: shortText,
+        });
+        notifyLocalListeners();
+        return newComment;
       } catch (e) {
-        console.warn(e);
+        console.warn('TaskFlow: Firestore addComment error:', e);
       }
     }
 
     const store = getLocalStore();
     store.comments.push(newComment);
+    store.activityLogs.unshift({
+      id: 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8),
+      taskId: data.taskId,
+      workspaceId: data.workspaceId,
+      userId: data.userId,
+      userName: data.userName,
+      action: 'Comentou',
+      details: shortText,
+      createdAt: new Date().toISOString(),
+    });
 
     // Notify task assignee if someone else commented
     const parentTask = store.tasks.find((t) => t.id === data.taskId);
@@ -1512,16 +1838,50 @@ export const dbService = {
     return newComment;
   },
 
-  async deleteComment(commentId: string): Promise<void> {
+  async deleteComment(commentId: string, author?: { uid: string; displayName: string }): Promise<void> {
     if (isFirebaseConfigured() && db) {
       try {
-        await deleteDoc(doc(db, 'comments', commentId));
+        const commRef = doc(db, 'comments', commentId);
+        let prev: TaskComment | null = null;
+        if (author) {
+          const prevSnap = await getDoc(commRef);
+          if (prevSnap.exists()) prev = { id: prevSnap.id, ...prevSnap.data() } as TaskComment;
+        }
+
+        await deleteDoc(commRef);
+
+        if (author && prev) {
+          await this._logActivity({
+            taskId: prev.taskId,
+            workspaceId: prev.workspaceId,
+            userId: author.uid,
+            userName: author.displayName,
+            action: 'Removeu comentário',
+            details: prev.text.length > 80 ? `${prev.text.slice(0, 80)}...` : prev.text,
+          });
+        }
+
+        notifyLocalListeners();
+        return;
       } catch (e) {
-        console.warn(e);
+        console.warn('TaskFlow: Firestore deleteComment error:', e);
       }
     }
     const store = getLocalStore();
+    const prev = store.comments.find((c) => c.id === commentId);
     store.comments = store.comments.filter((c) => c.id !== commentId);
+    if (author && prev) {
+      store.activityLogs.unshift({
+        id: 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8),
+        taskId: prev.taskId,
+        workspaceId: prev.workspaceId,
+        userId: author.uid,
+        userName: author.displayName,
+        action: 'Removeu comentário',
+        details: prev.text.length > 80 ? `${prev.text.slice(0, 80)}...` : prev.text,
+        createdAt: new Date().toISOString(),
+      });
+    }
     saveLocalStore(store);
   },
 
@@ -1544,8 +1904,15 @@ export const dbService = {
   },
 
   async createTag(workspaceId: string, name: string, color: string): Promise<TagItem> {
+    const trimmed = name.trim();
+
+    // Evita duplicados (case-insensitive) dentro do workspace atual
+    const existing = await this.getTags(workspaceId);
+    const dup = existing.find((t) => t.name.trim().toLowerCase() === trimmed.toLowerCase());
+    if (dup) return dup;
+
     const id = 'tag_' + Date.now();
-    const newTag: TagItem = { id, workspaceId, name, color };
+    const newTag: TagItem = { id, workspaceId, name: trimmed, color };
 
     if (isFirebaseConfigured() && db) {
       try {
@@ -1572,6 +1939,58 @@ export const dbService = {
     const store = getLocalStore();
     store.tags = store.tags.filter((t) => t.id !== tagId);
     saveLocalStore(store);
+  },
+
+  // STATUSES (personalizados por workspace, além dos status padrão em DEFAULT_TASK_STATUSES)
+  async getStatuses(workspaceId: string): Promise<StatusItem[]> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'statuses'), where('workspaceId', '==', workspaceId));
+        const snap = await getDocs(q);
+        const list: StatusItem[] = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() } as StatusItem));
+        return list;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getStatuses error:', e);
+        return [];
+      }
+    }
+    const store = getLocalStore();
+    return store.statuses.filter((s) => s.workspaceId === workspaceId);
+  },
+
+  async createStatus(workspaceId: string, name: string, color: string = '#6366F1'): Promise<StatusItem> {
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error('Nome do status é obrigatório.');
+
+    // Já existe como status padrão do sistema: não cria duplicado, retorna referência ao padrão
+    const defaultMatch = DEFAULT_TASK_STATUSES.find(
+      (s) => s.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (defaultMatch) {
+      return { id: `default_${defaultMatch}`, workspaceId, name: defaultMatch, color };
+    }
+
+    // Evita duplicados (case-insensitive) entre os status personalizados do workspace
+    const existing = await this.getStatuses(workspaceId);
+    const dup = existing.find((s) => s.name.trim().toLowerCase() === trimmed.toLowerCase());
+    if (dup) return dup;
+
+    const id = 'status_' + Date.now();
+    const newStatus: StatusItem = { id, workspaceId, name: trimmed, color };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await setDoc(doc(db, 'statuses', id), newStatus);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    const store = getLocalStore();
+    store.statuses.push(newStatus);
+    saveLocalStore(store);
+    return newStatus;
   },
 
   // NOTIFICATIONS

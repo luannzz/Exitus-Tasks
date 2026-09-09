@@ -208,6 +208,18 @@ service cloud.firestore {
       allow delete: if canWriteInWorkspace(resource.data.workspaceId);
     }
 
+    // 9b. Status personalizados (/statuses/{statusId})
+    // - Leitura: membros do workspace.
+    // - Criação/Edição/Exclusão: Member, Admin ou Owner.
+    // - Imutabilidade: workspaceId imutável no update.
+    match /statuses/{statusId} {
+      allow read: if isWorkspaceMember(resource.data.workspaceId);
+      allow create: if canWriteInWorkspace(request.resource.data.workspaceId);
+      allow update: if canWriteInWorkspace(resource.data.workspaceId) &&
+                       request.resource.data.workspaceId == resource.data.workspaceId;
+      allow delete: if canWriteInWorkspace(resource.data.workspaceId);
+    }
+
     // 10. Notificações (/notifications/{notificationId})
     // - Leitura e gerenciamento estritamente isolados ao destinatário (userId == auth.uid).
     // - Criação blindada: impede qualquer criação arbitrária ou span entre usuários desconhecidos.

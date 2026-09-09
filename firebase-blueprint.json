@@ -130,6 +130,18 @@
       },
       "required": ["id", "workspaceId", "name"]
     },
+    "Status": {
+      "title": "Status",
+      "description": "Custom task status defined for a workspace, in addition to the system default statuses",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "workspaceId": { "type": "string" },
+        "name": { "type": "string" },
+        "color": { "type": "string" }
+      },
+      "required": ["id", "workspaceId", "name"]
+    },
     "Notification": {
       "title": "Notification",
       "description": "Private in-app notification for a specific user",
@@ -196,6 +208,10 @@
     "/tags/{tagId}": {
       "schema": "Tag",
       "description": "Labels and tags for tasks."
+    },
+    "/statuses/{statusId}": {
+      "schema": "Status",
+      "description": "Custom task statuses per workspace."
     },
     "/notifications/{notificationId}": {
       "schema": "Notification",
