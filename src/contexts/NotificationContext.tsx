@@ -15,6 +15,8 @@ interface NotificationContextType {
   toasts: Toast[];
   markAsRead: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>;
+  clearNotifications: () => Promise<void>;
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
   removeToast: (id: string) => void;
 }
@@ -26,23 +28,21 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const loadNotifications = async () => {
+  // Assina as notificações do usuário em tempo real, então novas notificações
+  // (ex.: menções em comentários) aparecem sem precisar recarregar a página.
+  useEffect(() => {
     if (!user) {
       setNotifications([]);
       return;
     }
-    const list = await dbService.getNotifications(user.uid);
-    setNotifications(list);
-  };
 
-  useEffect(() => {
-  if (!user) {
-    setNotifications([]);
-    return;
-  }
-  
-  loadNotifications();
-}, [user]);
+    const unsubscribe = dbService.subscribeToNotifications(user.uid, (list) => {
+      setNotifications(list);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
   const markAsRead = async (id: string) => {
     await dbService.markNotificationAsRead(id);
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
@@ -52,6 +52,17 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     if (!user) return;
     await dbService.markAllNotificationsAsRead(user.uid);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const deleteNotification = async (id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    await dbService.deleteNotification(id);
+  };
+
+  const clearNotifications = async () => {
+    if (!user) return;
+    setNotifications([]);
+    await dbService.clearNotifications(user.uid);
   };
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
@@ -76,6 +87,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         toasts,
         markAsRead,
         markAllAsRead,
+        deleteNotification,
+        clearNotifications,
         showToast,
         removeToast,
       }}

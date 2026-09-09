@@ -50,10 +50,16 @@ import {
 interface TaskDetailModalProps {
   taskId: string | null;
   isOpen: boolean;
+  initialTab?: 'subtasks' | 'comments' | 'attachments' | 'history';
   onClose: () => void;
 }
 
-export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen, onClose }) => {
+export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
+  taskId,
+  isOpen,
+  initialTab,
+  onClose,
+}) => {
   const { tasks, projects, members, updateTask, deleteTask, duplicateTask } = useWorkspace();
   const { user } = useAuth();
   const { showToast } = useNotifications();
@@ -111,6 +117,14 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
       loadDetails(currentTask.id);
     }
   }, [currentTask]);
+
+  // Define a aba inicial apenas quando o modal é aberto para uma tarefa
+  // (não a cada atualização de currentTask, para não sobrescrever a navegação do usuário).
+  useEffect(() => {
+    if (isOpen && taskId) {
+      setActiveTab(initialTab || 'subtasks');
+    }
+  }, [isOpen, taskId]);
 
   const loadDetails = async (id: string) => {
     const [subList, commList, logList] = await Promise.all([

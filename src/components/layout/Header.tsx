@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
+import { AppNotification } from '../../types/index.ts';
 import {
   Search,
   Bell,
@@ -12,22 +13,31 @@ import {
   ExternalLink,
   Sparkles,
   Menu,
+  X,
 } from 'lucide-react';
 
 interface HeaderProps {
   onOpenGlobalSearch: () => void;
   onOpenNewTaskModal: () => void;
   onToggleMobileSidebar: () => void;
+  onOpenNotification: (notification: AppNotification) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenGlobalSearch,
   onOpenNewTaskModal,
   onToggleMobileSidebar,
+  onOpenNotification,
 }) => {
   const { user, signOut } = useAuth();
-  const { notifications, unreadCount, markAsRead, markAllAsRead, clearNotifications } =
-    useNotifications();
+  const {
+    notifications,
+    unreadCount,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification,
+    clearNotifications,
+  } = useNotifications();
 
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -133,8 +143,12 @@ export const Header: React.FC<HeaderProps> = ({
                   notifications.map((n) => (
                     <div
                       key={n.id}
-                      onClick={() => markAsRead(n.id)}
-                      className={`p-3.5 flex items-start gap-3 transition-colors cursor-pointer hover:bg-slate-50 ${
+                      onClick={() => {
+                        if (!n.read) markAsRead(n.id);
+                        setShowNotifications(false);
+                        onOpenNotification(n);
+                      }}
+                      className={`group p-3.5 flex items-start gap-3 transition-colors cursor-pointer hover:bg-slate-50 ${
                         !n.read ? 'bg-indigo-50/30' : 'bg-white'
                       }`}
                     >
@@ -157,6 +171,17 @@ export const Header: React.FC<HeaderProps> = ({
                           })}
                         </span>
                       </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteNotification(n.id);
+                        }}
+                        title="Excluir notificação"
+                        className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-1 rounded-md transition-opacity flex-shrink-0"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   ))
                 )}

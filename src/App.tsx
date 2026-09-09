@@ -18,7 +18,7 @@ import { GlobalSearchModal } from './components/search/GlobalSearchModal.tsx';
 import { AuthModal, InvitationContextInfo } from './components/auth/AuthModal.tsx';
 import { AcceptInviteModal } from './components/team/AcceptInviteModal.tsx';
 import { EmptyState } from './components/ui/EmptyState.tsx';
-import { Project, Task, TaskStatus } from './types/index.ts';
+import { AppNotification, Project, Task, TaskStatus } from './types/index.ts';
 import { invitationApiService } from './services/invitationApiService.ts';
 import { Building2, CheckCircle2, Plus, Sparkles } from 'lucide-react';
 
@@ -112,6 +112,9 @@ const AppContent: React.FC = () => {
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
+  const [taskDetailInitialTab, setTaskDetailInitialTab] = useState<
+    'subtasks' | 'comments' | 'attachments' | 'history'
+  >('subtasks');
 
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [isWorkspaceModalOpen, setIsWorkspaceModalOpen] = useState(false);
@@ -163,7 +166,26 @@ const AppContent: React.FC = () => {
   };
 
   const handleSelectTask = (task: Task) => {
+    setTaskDetailInitialTab('subtasks');
     setSelectedTaskId(task.id);
+    setIsTaskDetailOpen(true);
+  };
+
+  // Abre a tarefa relacionada a uma notificação (ex.: menção em comentário
+  // abre direto na aba Comentários), trocando de workspace se necessário.
+  const handleOpenNotification = (notification: AppNotification) => {
+    if (!notification.taskId) return;
+
+    if (notification.workspaceId && notification.workspaceId !== activeWorkspace?.id) {
+      setActiveWorkspaceId(notification.workspaceId);
+    }
+    setSelectedProjectId(null);
+
+    const initialTab = notification.type === 'mention' || notification.type === 'comment'
+      ? 'comments'
+      : 'subtasks';
+    setTaskDetailInitialTab(initialTab);
+    setSelectedTaskId(notification.taskId);
     setIsTaskDetailOpen(true);
   };
 
@@ -197,6 +219,7 @@ const AppContent: React.FC = () => {
           onOpenGlobalSearch={() => setIsSearchModalOpen(true)}
           onOpenNewTaskModal={() => handleOpenNewTask()}
           onToggleMobileSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+          onOpenNotification={handleOpenNotification}
         />
 
         {/* Dynamic Viewport */}
@@ -274,6 +297,7 @@ const AppContent: React.FC = () => {
       <TaskDetailModal
         taskId={selectedTaskId}
         isOpen={isTaskDetailOpen}
+        initialTab={taskDetailInitialTab}
         onClose={() => {
           setIsTaskDetailOpen(false);
           setSelectedTaskId(null);

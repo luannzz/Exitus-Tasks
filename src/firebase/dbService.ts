@@ -2065,11 +2065,94 @@ export const dbService = {
   },
 
   async markAllNotificationsAsRead(userId: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(
+          collection(db, 'notifications'),
+          where('userId', '==', userId),
+          where('read', '==', false)
+        );
+        const snap = await getDocs(q);
+        await Promise.all(snap.docs.map((d) => updateDoc(d.ref, { read: true })));
+      } catch (e) {
+        console.warn('TaskFlow: Firestore markAllNotificationsAsRead error:', e);
+      }
+    }
     const store = getLocalStore();
     store.notifications.forEach((n) => {
       if (n.userId === userId) n.read = true;
     });
     saveLocalStore(store);
+  },
+
+  async deleteNotification(id: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        await deleteDoc(doc(db, 'notifications', id));
+        notifyLocalListeners();
+        return;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore deleteNotification error:', e);
+      }
+    }
+    const store = getLocalStore();
+    store.notifications = store.notifications.filter((n) => n.id !== id);
+    saveLocalStore(store);
+  },
+
+  async clearNotifications(userId: string): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'notifications'), where('userId', '==', userId));
+        const snap = await getDocs(q);
+        await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+        notifyLocalListeners();
+        return;
+      } catch (e) {
+        console.warn('TaskFlow: Firestore clearNotifications error:', e);
+      }
+    }
+    const store = getLocalStore();
+    store.notifications = store.notifications.filter((n) => n.userId !== userId);
+    saveLocalStore(store);
+  },
+
+  // Ouve em tempo real as notificações do usuário (Firestore onSnapshot) e,
+  // no modo local, reage a qualquer escrita no store (ver notifyLocalListeners).
+  subscribeToNotifications(userId: string, onChange: (list: AppNotification[]) => void): () => void {
+    const localHandler = () => {
+      const store = getLocalStore();
+      const list = store.notifications
+        .filter((n) => n.userId === userId)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      onChange(list);
+    };
+    localListeners.add(localHandler);
+    localHandler();
+
+    let unsubFs: (() => void) | null = null;
+    if (isFirebaseConfigured() && db && userId) {
+      try {
+        const q = query(collection(db, 'notifications'), where('userId', '==', userId));
+        unsubFs = onSnapshot(
+          q,
+          (snap) => {
+            const list: AppNotification[] = [];
+            snap.forEach((d) => list.push({ id: d.id, ...d.data() } as AppNotification));
+            list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+            onChange(list);
+          },
+          (err) => console.warn('TaskFlow: Firestore notifications snapshot error:', err)
+        );
+      } catch (err) {
+        console.warn('TaskFlow: Could not attach Firestore notifications listener:', err);
+      }
+    }
+
+    return () => {
+      localListeners.delete(localHandler);
+      if (unsubFs) unsubFs();
+    };
   },
 
   // ACTIVITY LOGS
