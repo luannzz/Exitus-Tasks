@@ -1479,10 +1479,15 @@ export const dbService = {
   },
 
   // SUBTASKS
-  async getSubtasks(taskId: string): Promise<Subtask[]> {
+  async getSubtasks(taskId: string, workspaceId?: string): Promise<Subtask[]> {
     if (isFirebaseConfigured() && db) {
       try {
-        const q = query(collection(db, 'subtasks'), where('taskId', '==', taskId));
+        // workspaceId é exigido na query para satisfazer a regra de segurança
+        // (allow read: if isWorkspaceMember(resource.data.workspaceId)), que não pode
+        // ser validada em uma listagem filtrada apenas por taskId.
+        const constraints = [where('taskId', '==', taskId)];
+        if (workspaceId) constraints.push(where('workspaceId', '==', workspaceId));
+        const q = query(collection(db, 'subtasks'), ...constraints);
         const snap = await getDocs(q);
         const list: Subtask[] = [];
         snap.forEach((d) => list.push({ id: d.id, ...d.data() } as Subtask));
@@ -2038,10 +2043,15 @@ export const dbService = {
   },
 
   // ACTIVITY LOGS
-  async getActivityLogs(taskId: string): Promise<ActivityLog[]> {
+  async getActivityLogs(taskId: string, workspaceId?: string): Promise<ActivityLog[]> {
     if (isFirebaseConfigured() && db) {
       try {
-        const q = query(collection(db, 'activityLogs'), where('taskId', '==', taskId));
+        // workspaceId é exigido na query para satisfazer a regra de segurança
+        // (allow read: if isWorkspaceMember(resource.data.workspaceId)), que não pode
+        // ser validada em uma listagem filtrada apenas por taskId.
+        const constraints = [where('taskId', '==', taskId)];
+        if (workspaceId) constraints.push(where('workspaceId', '==', workspaceId));
+        const q = query(collection(db, 'activityLogs'), ...constraints);
         const snap = await getDocs(q);
         const list: ActivityLog[] = [];
         snap.forEach((d) => list.push({ id: d.id, ...d.data() } as ActivityLog));

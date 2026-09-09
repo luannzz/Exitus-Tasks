@@ -104,9 +104,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
 
   const loadDetails = async (id: string) => {
     const [subList, commList, logList] = await Promise.all([
-      dbService.getSubtasks(id),
+      dbService.getSubtasks(id, currentTask?.workspaceId),
       dbService.getComments(id),
-      dbService.getActivityLogs(id),
+      dbService.getActivityLogs(id, currentTask?.workspaceId),
     ]);
     setSubtasks(subList);
     setComments(commList);
