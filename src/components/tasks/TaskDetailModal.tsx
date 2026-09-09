@@ -105,7 +105,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
   const loadDetails = async (id: string) => {
     const [subList, commList, logList] = await Promise.all([
       dbService.getSubtasks(id, currentTask?.workspaceId),
-      dbService.getComments(id),
+      dbService.getComments(id, currentTask?.workspaceId),
       dbService.getActivityLogs(id, currentTask?.workspaceId),
     ]);
     setSubtasks(subList);
@@ -260,6 +260,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
     });
 
     setNewCommentText('');
+    setActiveTab('comments');
     loadDetails(currentTask.id);
     showToast('Comentário publicado', 'success');
   };

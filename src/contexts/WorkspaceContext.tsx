@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import {
   Workspace,
   WorkspaceMember,
@@ -74,9 +74,17 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [statuses, setStatuses] = useState<StatusItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
+  // Rastreia para qual uid o carregamento inicial já ocorreu, para que recargas
+  // reativas em segundo plano (disparadas por escritas/onSnapshot) não reativem
+  // o estado global de "loading" — isso faz a árvore inteira do app (App.tsx)
+  // desmontar/remontar a cada ação, resetando estado local de UI (ex.: aba ativa
+  // de modais) sem necessidade, já que os dados já estão carregados.
+  const loadedForUidRef = useRef<string | null>(null);
+
   // Load workspaces when user changes
   const loadWorkspaces = useCallback(async (preferredId?: string) => {
     if (!user) {
+      loadedForUidRef.current = null;
       setWorkspaces([]);
       setActiveWorkspace(null);
       setMembers([]);
@@ -87,7 +95,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setLoading(false);
       return;
     }
-    setLoading(true);
+    const isInitialLoad = loadedForUidRef.current !== user.uid;
+    if (isInitialLoad) setLoading(true);
     try {
       const wsList = await dbService.getWorkspaces(user.uid);
       const uniqueWs = dedupeById(wsList);
@@ -113,7 +122,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setWorkspaces([]);
       setActiveWorkspace(null);
     } finally {
-      setLoading(false);
+      if (isInitialLoad) setLoading(false);
+      loadedForUidRef.current = user.uid;
     }
   }, [user]);
 

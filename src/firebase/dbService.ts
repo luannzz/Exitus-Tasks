@@ -1763,10 +1763,15 @@ export const dbService = {
   },
 
   // COMMENTS
-  async getComments(taskId: string): Promise<TaskComment[]> {
+  async getComments(taskId: string, workspaceId?: string): Promise<TaskComment[]> {
     if (isFirebaseConfigured() && db) {
       try {
-        const q = query(collection(db, 'comments'), where('taskId', '==', taskId));
+        // workspaceId é exigido na query para satisfazer a regra de segurança
+        // (allow read: if isWorkspaceMember(resource.data.workspaceId)), que não pode
+        // ser validada em uma listagem filtrada apenas por taskId.
+        const constraints = [where('taskId', '==', taskId)];
+        if (workspaceId) constraints.push(where('workspaceId', '==', workspaceId));
+        const q = query(collection(db, 'comments'), ...constraints);
         const snap = await getDocs(q);
         const list: TaskComment[] = [];
         snap.forEach((d) => list.push({ id: d.id, ...d.data() } as TaskComment));
