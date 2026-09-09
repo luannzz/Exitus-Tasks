@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Task,
   Subtask,
@@ -7,6 +7,7 @@ import {
   TaskStatus,
   PriorityLevel,
   TaskAttachment,
+  WorkspaceMember,
 } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
@@ -16,6 +17,8 @@ import { aiService, AISubtaskSuggestion } from '../../services/aiService.ts';
 import { Modal } from '../ui/Modal.tsx';
 import { StatusSelect } from './StatusSelect.tsx';
 import { TagPicker } from './TagPicker.tsx';
+import { CommentText, extractMentionedMemberIds } from './CommentText.tsx';
+import { MentionAutocomplete } from './MentionAutocomplete.tsx';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -38,6 +41,10 @@ import {
   Copy,
   ExternalLink,
   Pencil,
+  Bold,
+  Italic,
+  Underline,
+  List,
 } from 'lucide-react';
 
 interface TaskDetailModalProps {
@@ -72,6 +79,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
   const [editingSubtaskTitle, setEditingSubtaskTitle] = useState('');
   const [comments, setComments] = useState<TaskComment[]>([]);
   const [newCommentText, setNewCommentText] = useState('');
+  const commentTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionStart, setMentionStart] = useState(0);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [attachments, setAttachments] = useState<TaskAttachment[]>([]);
 
@@ -248,7 +258,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
   // Comments
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCommentText.trim() || !user) return;
+    const text = newCommentText.trim();
+    if (!text || !user) return;
 
     await dbService.addComment({
       taskId: currentTask.id,
@@ -256,10 +267,34 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
       userId: user.uid,
       userName: user.displayName || user.email,
       userPhoto: user.photoURL,
-      text: newCommentText.trim(),
+      text,
     });
 
+    // Notifica os membros mencionados (@Nome), exceto o próprio autor
+    const mentionedIds = extractMentionedMemberIds(text, members, user.uid);
+    for (const memberId of mentionedIds) {
+      const mentioned = members.find((m) => m.userId === memberId);
+      if (!mentioned) continue;
+      try {
+        await dbService.createNotification({
+          userId: mentioned.userId,
+          workspaceId: currentTask.workspaceId,
+          title: 'Você foi mencionado em um comentário',
+          message: `${user.displayName || user.email} mencionou você em "${currentTask.title}": "${
+            text.length > 80 ? `${text.slice(0, 80)}...` : text
+          }"`,
+          type: 'mention',
+          taskId: currentTask.id,
+          projectId: currentTask.projectId,
+          createdBy: user.uid,
+        });
+      } catch (err) {
+        console.warn('Erro ao notificar menção:', err);
+      }
+    }
+
     setNewCommentText('');
+    setMentionQuery(null);
     setActiveTab('comments');
     loadDetails(currentTask.id);
     showToast('Comentário publicado', 'success');
@@ -269,6 +304,83 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
     await dbService.deleteComment(commId, author);
     loadDetails(currentTask.id);
     showToast('Comentário excluído', 'info');
+  };
+
+  // Detecta um "@algo" sendo digitado imediatamente antes do cursor para abrir o autocomplete
+  const handleCommentTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    const cursorPos = e.target.selectionStart;
+    setNewCommentText(value);
+
+    const uptoCursor = value.slice(0, cursorPos);
+    const match = uptoCursor.match(/(?:^|\s)@([^\s@]*)$/);
+    if (match) {
+      setMentionQuery(match[1]);
+      setMentionStart(cursorPos - match[1].length - 1);
+    } else {
+      setMentionQuery(null);
+    }
+  };
+
+  const handleCommentKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Escape' && mentionQuery !== null) {
+      // Fecha só o autocomplete, sem fechar o modal inteiro
+      e.stopPropagation();
+      setMentionQuery(null);
+    }
+  };
+
+  const handleSelectMention = (member: WorkspaceMember) => {
+    if (mentionQuery === null) return;
+    const before = newCommentText.slice(0, mentionStart);
+    const after = newCommentText.slice(mentionStart + 1 + mentionQuery.length);
+    const insertion = `@${member.displayName} `;
+    const updated = `${before}${insertion}${after}`;
+    setNewCommentText(updated);
+    setMentionQuery(null);
+
+    requestAnimationFrame(() => {
+      const el = commentTextareaRef.current;
+      if (el) {
+        const pos = (before + insertion).length;
+        el.focus();
+        el.setSelectionRange(pos, pos);
+      }
+    });
+  };
+
+  // Envolve a seleção atual do textarea com marcadores de formatação (**, __, *)
+  const applyCommentInlineFormat = (marker: string) => {
+    const el = commentTextareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const selected = newCommentText.slice(start, end) || 'texto';
+    const updated = `${newCommentText.slice(0, start)}${marker}${selected}${marker}${newCommentText.slice(end)}`;
+    setNewCommentText(updated);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + marker.length, start + marker.length + selected.length);
+    });
+  };
+
+  // Transforma as linhas selecionadas em itens de lista ("- item")
+  const applyCommentListFormat = () => {
+    const el = commentTextareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const selected = newCommentText.slice(start, end) || 'item';
+    const formatted = selected
+      .split('\n')
+      .map((l) => (l.startsWith('- ') ? l : `- ${l}`))
+      .join('\n');
+    const updated = `${newCommentText.slice(0, start)}${formatted}${newCommentText.slice(end)}`;
+    setNewCommentText(updated);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start, start + formatted.length);
+    });
   };
 
   // Attachments
@@ -697,9 +809,11 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
                                 )}
                               </div>
                             </div>
-                            <p className="text-xs text-slate-700 mt-1 whitespace-pre-wrap leading-relaxed">
-                              {comm.text}
-                            </p>
+                            <CommentText
+                              text={comm.text}
+                              members={members}
+                              className="text-xs text-slate-700 mt-1"
+                            />
                           </div>
                         </div>
                       ))
@@ -707,22 +821,74 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, isOpen
                   </div>
 
                   {/* Add comment input */}
-                  <form onSubmit={handleAddComment} className="flex gap-2 pt-2">
-                    <input
-                      type="text"
-                      value={newCommentText}
-                      onChange={(e) => setNewCommentText(e.target.value)}
-                      placeholder="Escreva um comentário ou atualização..."
-                      className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!newCommentText.trim()}
-                      className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1"
-                    >
-                      <Send className="w-3 h-3" />
-                      <span>Enviar</span>
-                    </button>
+                  <form onSubmit={handleAddComment} className="space-y-1.5 pt-2">
+                    {/* Formatting toolbar */}
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => applyCommentInlineFormat('**')}
+                        title="Negrito"
+                        className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-md transition-colors"
+                      >
+                        <Bold className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyCommentInlineFormat('*')}
+                        title="Itálico"
+                        className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-md transition-colors"
+                      >
+                        <Italic className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyCommentInlineFormat('__')}
+                        title="Sublinhado"
+                        className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-md transition-colors"
+                      >
+                        <Underline className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={applyCommentListFormat}
+                        title="Lista"
+                        className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-md transition-colors"
+                      >
+                        <List className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="text-[10px] text-slate-300 ml-1 hidden sm:inline">
+                        Use @ para mencionar alguém
+                      </span>
+                    </div>
+
+                    <div className="relative flex gap-2 items-end">
+                      <textarea
+                        ref={commentTextareaRef}
+                        rows={2}
+                        value={newCommentText}
+                        onChange={handleCommentTextChange}
+                        onKeyDown={handleCommentKeyDown}
+                        placeholder="Escreva um comentário ou atualização..."
+                        className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 resize-none"
+                      />
+
+                      {mentionQuery !== null && (
+                        <MentionAutocomplete
+                          query={mentionQuery}
+                          members={members}
+                          onSelect={handleSelectMention}
+                        />
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={!newCommentText.trim()}
+                        className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1"
+                      >
+                        <Send className="w-3 h-3" />
+                        <span>Enviar</span>
+                      </button>
+                    </div>
                   </form>
                 </div>
               )}

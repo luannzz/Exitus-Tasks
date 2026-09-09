@@ -2004,6 +2004,31 @@ export const dbService = {
   },
 
   // NOTIFICATIONS
+  async createNotification(
+    data: Omit<AppNotification, 'id' | 'createdAt' | 'read'>
+  ): Promise<AppNotification> {
+    const id = 'notif_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+    const newNotif: AppNotification = {
+      ...data,
+      id,
+      read: false,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (isFirebaseConfigured() && db) {
+      try {
+        await setDoc(doc(db, 'notifications', id), newNotif);
+      } catch (e) {
+        console.warn('TaskFlow: Firestore createNotification error:', e);
+      }
+    }
+
+    const store = getLocalStore();
+    store.notifications.unshift(newNotif);
+    saveLocalStore(store);
+    return newNotif;
+  },
+
   async getNotifications(userId: string): Promise<AppNotification[]> {
     if (isFirebaseConfigured() && db) {
       try {

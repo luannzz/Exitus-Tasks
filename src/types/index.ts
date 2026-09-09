@@ -135,6 +135,7 @@ export type NotificationType =
   | 'assignment'
   | 'project_added'
   | 'comment'
+  | 'mention'
   | 'deadline_near'
   | 'overdue'
   | 'task_completed';
@@ -150,6 +151,9 @@ export interface AppNotification {
   projectId?: string;
   read: boolean;
   createdAt: string;
+  // Autor da ação que originou a notificação (ex.: quem mencionou o usuário).
+  // Exigido pela regra do Firestore para notificar outro membro do workspace.
+  createdBy?: string;
 }
 
 export interface ActivityLog {
