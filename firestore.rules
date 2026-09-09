@@ -234,7 +234,16 @@ service cloud.firestore {
           request.resource.data.workspaceId is string &&
           canWriteInWorkspace(request.resource.data.workspaceId) &&
           request.resource.data.createdBy == request.auth.uid &&
-          exists(/databases/$(database)/documents/workspaceMembers/$(request.resource.data.workspaceId + '_' + request.resource.data.userId))
+          (
+            // Destinatário possui membership registrada (Member, Admin ou Owner)
+            exists(/databases/$(database)/documents/workspaceMembers/$(request.resource.data.workspaceId + '_' + request.resource.data.userId)) ||
+            // Owner do workspace nem sempre possui doc em workspaceMembers (criação
+            // direta bloqueada para o cliente); mesmo fallback usado em isWorkspaceMember().
+            (
+              exists(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)) &&
+              get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.ownerId == request.resource.data.userId
+            )
+          )
         )
       );
 

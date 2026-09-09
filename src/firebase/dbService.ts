@@ -835,6 +835,38 @@ export const dbService = {
             list.push(item);
           }
         });
+
+        // Workspaces criados pelo cliente (fora do fluxo de seed/backend) nunca têm
+        // o documento de membership do Owner em workspaceMembers, pois sua criação
+        // direta é bloqueada pelas regras (allow create: if false — apenas o backend
+        // cria membros). O próprio isWorkspaceMember() já trata isso via fallback
+        // no workspaces.ownerId; replicamos aqui para que o Owner também apareça
+        // na lista de membros (necessário para poder ser selecionado/mencionado).
+        if (!list.some((m) => m.role === 'Owner')) {
+          try {
+            const wsSnap = await getDoc(doc(db, 'workspaces', workspaceId));
+            if (wsSnap.exists()) {
+              const ownerId = (wsSnap.data() as Workspace).ownerId;
+              if (ownerId && !list.some((m) => m.userId === ownerId)) {
+                const ownerSnap = await getDoc(doc(db, 'users', ownerId));
+                const ownerData = ownerSnap.exists() ? ownerSnap.data() : null;
+                list.unshift({
+                  id: `${workspaceId}_${ownerId}`,
+                  workspaceId,
+                  userId: ownerId,
+                  email: ownerData?.email || '',
+                  displayName: ownerData?.displayName || 'Owner',
+                  role: 'Owner',
+                  photoURL: ownerData?.photoURL || '',
+                  joinedAt: (wsSnap.data() as Workspace).createdAt || new Date().toISOString(),
+                });
+              }
+            }
+          } catch (err) {
+            console.warn('TaskFlow: Notice ensuring workspace owner in members list:', err);
+          }
+        }
+
         return list;
       } catch (e) {
         console.warn('TaskFlow: Firestore getMembers error:', e);
