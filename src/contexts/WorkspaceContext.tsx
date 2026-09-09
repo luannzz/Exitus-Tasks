@@ -9,6 +9,7 @@ import {
   StatusItem,
   TaskStatus,
   PriorityLevel,
+  ActivityLog,
 } from '../types/index.ts';
 import { dbService } from '../firebase/dbService.ts';
 import { useAuth } from './AuthContext.tsx';
@@ -36,6 +37,7 @@ interface WorkspaceContextType {
   tasks: Task[];
   tags: TagItem[];
   statuses: StatusItem[];
+  activityLogs: ActivityLog[];
   loading: boolean;
   createWorkspace: (name: string, description: string) => Promise<Workspace>;
   updateWorkspace: (id: string, data: Partial<Workspace>) => Promise<void>;
@@ -72,6 +74,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tags, setTags] = useState<TagItem[]>([]);
   const [statuses, setStatuses] = useState<StatusItem[]>([]);
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   // Rastreia para qual uid o carregamento inicial já ocorreu, para que recargas
@@ -135,22 +138,25 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setTasks([]);
       setTags([]);
       setStatuses([]);
+      setActivityLogs([]);
       setActiveProject(null);
       return;
     }
     try {
-      const [membersData, projectsData, tasksData, tagsData, statusesData] = await Promise.all([
+      const [membersData, projectsData, tasksData, tagsData, statusesData, activityLogsData] = await Promise.all([
         dbService.getMembers(activeWorkspace.id),
         dbService.getProjects(activeWorkspace.id),
         dbService.getTasks(activeWorkspace.id),
         dbService.getTags(activeWorkspace.id),
         dbService.getStatuses(activeWorkspace.id),
+        dbService.getWorkspaceActivityLogs(activeWorkspace.id, 5),
       ]);
       setMembers(dedupeById(membersData));
       setProjects(dedupeById(projectsData));
       setTasks(dedupeById(tasksData));
       setTags(dedupeById(tagsData));
       setStatuses(dedupeById(statusesData));
+      setActivityLogs(dedupeById(activityLogsData));
 
       // Keep active project updated if it still exists
       setActiveProject((prev) => {
@@ -369,6 +375,7 @@ useEffect(() => {
         tasks,
         tags,
         statuses,
+        activityLogs,
         loading,
         createWorkspace,
         updateWorkspace,

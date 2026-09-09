@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
+import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { Project } from '../../types/index.ts';
 import {
   CheckCircle2,
@@ -15,9 +16,10 @@ import {
   Sparkles,
   X,
   Hash,
+  Inbox,
 } from 'lucide-react';
 
-export type MainNavSection = 'dashboard' | 'projects' | 'my-tasks' | 'calendar' | 'team';
+export type MainNavSection = 'dashboard' | 'inbox' | 'projects' | 'my-tasks' | 'calendar' | 'team';
 
 interface SidebarProps {
   currentSection: MainNavSection;
@@ -42,6 +44,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { workspaces, activeWorkspace, setActiveWorkspaceId, projects, tasks } = useWorkspace();
   const { user } = useAuth();
+  const { unreadCount } = useNotifications();
   const [showWorkspaceDropdown, setShowWorkspaceDropdown] = useState(false);
 
   const myTasksCount = tasks.filter(
@@ -184,6 +187,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <LayoutDashboard className="w-4 h-4" />
               <span>Dashboard</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSelectSection('inbox');
+                if (onCloseMobile) onCloseMobile();
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors ${
+                currentSection === 'inbox' && !selectedProjectId
+                  ? 'bg-indigo-50 text-indigo-700 font-semibold'
+                  : 'text-slate-600 hover:bg-slate-50 font-medium'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Inbox className="w-4 h-4" />
+                <span>Caixa de Entrada</span>
+              </div>
+              {unreadCount > 0 && (
+                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-700">
+                  {unreadCount}
+                </span>
+              )}
             </button>
 
             <button

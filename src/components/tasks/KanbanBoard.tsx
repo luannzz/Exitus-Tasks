@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Task, TaskStatus } from '../../types/index.ts';
+import React, { useMemo, useState } from 'react';
+import { DEFAULT_TASK_STATUSES, Task, TaskStatus } from '../../types/index.ts';
+import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { PriorityBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -12,13 +13,15 @@ interface KanbanBoardProps {
   onQuickAddTask?: (status: TaskStatus) => void;
 }
 
-const COLUMNS: { id: TaskStatus; label: string; headerColor: string; dotColor: string }[] = [
-  { id: 'Backlog', label: 'BACKLOG', headerColor: 'text-slate-600', dotColor: 'bg-slate-400' },
-  { id: 'A fazer', label: 'A FAZER', headerColor: 'text-blue-700', dotColor: 'bg-blue-500' },
-  { id: 'Em andamento', label: 'EM ANDAMENTO', headerColor: 'text-amber-700', dotColor: 'bg-amber-500' },
-  { id: 'Em revisão', label: 'EM REVISÃO', headerColor: 'text-purple-700', dotColor: 'bg-purple-500' },
-  { id: 'Concluído', label: 'CONCLUÍDO', headerColor: 'text-emerald-700', dotColor: 'bg-emerald-500' },
-];
+// Estilo visual dos status padrão do sistema; status personalizados usam DEFAULT_COLUMN_STYLE.
+const COLUMN_STYLES: Record<string, { headerColor: string; dotColor: string }> = {
+  Backlog: { headerColor: 'text-slate-600', dotColor: 'bg-slate-400' },
+  'A fazer': { headerColor: 'text-blue-700', dotColor: 'bg-blue-500' },
+  'Em andamento': { headerColor: 'text-amber-700', dotColor: 'bg-amber-500' },
+  'Em revisão': { headerColor: 'text-purple-700', dotColor: 'bg-purple-500' },
+  Concluído: { headerColor: 'text-emerald-700', dotColor: 'bg-emerald-500' },
+};
+const DEFAULT_COLUMN_STYLE = { headerColor: 'text-indigo-700', dotColor: 'bg-indigo-500' };
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   tasks,
@@ -26,8 +29,23 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   onUpdateTaskStatus,
   onQuickAddTask,
 }) => {
+  const { statuses } = useWorkspace();
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null);
+
+  // Combina status padrão do sistema com os personalizados do workspace, sem duplicados
+  const COLUMNS = useMemo(() => {
+    const combined = [...DEFAULT_TASK_STATUSES];
+    statuses.forEach((s) => {
+      const exists = combined.some((c) => c.toLowerCase() === s.name.trim().toLowerCase());
+      if (!exists) combined.push(s.name);
+    });
+    return combined.map((name) => ({
+      id: name,
+      label: name.toUpperCase(),
+      ...(COLUMN_STYLES[name] || DEFAULT_COLUMN_STYLE),
+    }));
+  }, [statuses]);
 
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
     e.dataTransfer.setData('text/plain', taskId);

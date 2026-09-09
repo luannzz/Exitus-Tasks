@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Task, TaskStatus, PriorityLevel, Project } from '../../types/index.ts';
+import { Task, TaskStatus, PriorityLevel, Project, DEFAULT_TASK_STATUSES } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
@@ -29,7 +29,17 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
   onUpdateTaskStatus,
   onUpdateTaskPriority,
 }) => {
-  const { projects, members, tags } = useWorkspace();
+  const { projects, members, tags, statuses } = useWorkspace();
+
+  // Combina status padrão do sistema com os personalizados do workspace, sem duplicados
+  const availableStatuses = useMemo(() => {
+    const combined = [...DEFAULT_TASK_STATUSES];
+    statuses.forEach((s) => {
+      const exists = combined.some((c) => c.toLowerCase() === s.name.trim().toLowerCase());
+      if (!exists) combined.push(s.name);
+    });
+    return combined;
+  }, [statuses]);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -225,11 +235,11 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                 className="w-full text-xs bg-white border border-slate-200 rounded-md p-1.5 text-slate-800"
               >
                 <option value="ALL">Todos os status</option>
-                <option value="Backlog">Backlog</option>
-                <option value="A fazer">A fazer</option>
-                <option value="Em andamento">Em andamento</option>
-                <option value="Em revisão">Em revisão</option>
-                <option value="Concluído">Concluído</option>
+                {availableStatuses.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -473,11 +483,11 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                           }
                           className="bg-transparent border border-transparent hover:border-slate-200 rounded p-1 text-xs font-semibold focus:outline-none"
                         >
-                          <option value="Backlog">Backlog</option>
-                          <option value="A fazer">A fazer</option>
-                          <option value="Em andamento">Em andamento</option>
-                          <option value="Em revisão">Em revisão</option>
-                          <option value="Concluído">Concluído</option>
+                          {availableStatuses.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
                         </select>
                       </td>
 

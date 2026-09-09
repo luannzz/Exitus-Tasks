@@ -21,12 +21,30 @@ interface DashboardViewProps {
   onOpenNewTaskModal: () => void;
 }
 
+// Converte um timestamp ISO em texto de tempo relativo (pt-BR), ex.: "Há 12 min"
+function formatRelativeTime(dateString: string): string {
+  const diffMs = Date.now() - new Date(dateString).getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+
+  if (diffMin < 1) return 'Agora mesmo';
+  if (diffMin < 60) return `Há ${diffMin} min`;
+
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `Há ${diffHours} hora${diffHours > 1 ? 's' : ''}`;
+
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 30) return `Há ${diffDays} dia${diffDays > 1 ? 's' : ''}`;
+
+  const diffMonths = Math.floor(diffDays / 30);
+  return `Há ${diffMonths} mês${diffMonths > 1 ? 'es' : ''}`;
+}
+
 export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectTask,
   onSelectProject,
   onOpenNewTaskModal,
 }) => {
-  const { projects, tasks, members, activeWorkspace, updateTask } = useWorkspace();
+  const { projects, tasks, members, activityLogs, activeWorkspace, updateTask } = useWorkspace();
   const [timeframe, setTimeframe] = useState<'weekly' | 'monthly' | 'quarterly'>('weekly');
   const [optimizing, setOptimizing] = useState(false);
   const [insightApplied, setInsightApplied] = useState(false);
@@ -99,30 +117,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }, 1000);
   };
 
-  // Simulated real team activities from workspace state
-  const teamActivities = [
-    {
-      id: 'act-1',
-      name: members[0]?.displayName || 'Alex Rivera',
-      action: overdueTasks.length > 0 ? `revisou 2 tarefas com alta prioridade` : `concluiu tarefas do sprint`,
-      time: 'Há 12 min',
-      photo: members[0]?.photoURL,
-    },
-    {
-      id: 'act-2',
-      name: members[1]?.displayName || 'Sarah Chen',
-      action: 'atualizou o roadmap do projeto mobile',
-      time: 'Há 45 min',
-      photo: members[1]?.photoURL,
-    },
-    {
-      id: 'act-3',
-      name: members[2]?.displayName || 'Marcus Vance',
-      action: 'adicionou 3 subtarefas em Backend API',
-      time: 'Há 2 horas',
-      photo: members[2]?.photoURL,
-    },
-  ];
+  // Atividades reais recentes do workspace (activityLogs), com avatar/tarefa
+  // resolvidos por join com members/tasks já carregados no contexto.
+  const teamActivities = useMemo(() => {
+    return activityLogs.slice(0, 5).map((log) => {
+      const member = members.find((m) => m.userId === log.userId);
+      const task = tasks.find((t) => t.id === log.taskId);
+      return {
+        id: log.id,
+        name: log.userName || member?.displayName || 'Usuário',
+        photo: member?.photoURL,
+        action: log.action,
+        taskTitle: task?.title,
+        time: formatRelativeTime(log.createdAt),
+      };
+    });
+  }, [activityLogs, members, tasks]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -386,17 +396,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col flex-1">
             <h3 className="font-bold text-slate-900 mb-4">Team Activity</h3>
             <div className="space-y-4">
-              {teamActivities.map((act) => (
-                <div key={act.id} className="flex items-start gap-3">
-                  <Avatar name={act.name} photoURL={act.photo} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs text-slate-800 leading-tight">
-                      <span className="font-bold">{act.name}</span> {act.action}
-                    </p>
-                    <span className="text-[10px] text-slate-400 mt-1 block">{act.time}</span>
+              {teamActivities.length === 0 ? (
+                <p className="text-xs text-slate-400">Nenhuma atividade recente.</p>
+              ) : (
+                teamActivities.map((act) => (
+                  <div key={act.id} className="flex items-start gap-3">
+                    <Avatar name={act.name} photoURL={act.photo} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs text-slate-800 leading-tight">
+                        <span className="font-bold">{act.name}</span> {act.action.toLowerCase()}
+                        {act.taskTitle && (
+                          <>
+                            {' '}
+                            em <span className="font-semibold">"{act.taskTitle}"</span>
+                          </>
+                        )}
+                      </p>
+                      <span className="text-[10px] text-slate-400 mt-1 block">{act.time}</span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </aside>

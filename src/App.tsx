@@ -5,6 +5,7 @@ import { WorkspaceProvider, useWorkspace } from './contexts/WorkspaceContext.tsx
 import { Sidebar, MainNavSection } from './components/layout/Sidebar.tsx';
 import { Header } from './components/layout/Header.tsx';
 import { DashboardView } from './components/dashboard/DashboardView.tsx';
+import { InboxView } from './components/inbox/InboxView.tsx';
 import { ProjectsOverviewView } from './components/projects/ProjectsOverviewView.tsx';
 import { ProjectDetailView } from './components/projects/ProjectDetailView.tsx';
 import { MyTasksView } from './components/tasks/MyTasksView.tsx';
@@ -248,6 +249,10 @@ const AppContent: React.FC = () => {
                   onSelectProject={handleSelectProject}
                   onOpenNewTaskModal={() => handleOpenNewTask()}
                 />
+              )}
+
+              {currentSection === 'inbox' && (
+                <InboxView onOpenNotification={handleOpenNotification} />
               )}
 
               {currentSection === 'projects' && (

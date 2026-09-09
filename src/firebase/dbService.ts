@@ -2212,6 +2212,30 @@ export const dbService = {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   },
 
+  // Atividades recentes de TODO o workspace (não escopadas a uma tarefa específica),
+  // usadas pelo card "Team Activity" do Dashboard.
+  async getWorkspaceActivityLogs(workspaceId: string, limitCount: number = 5): Promise<ActivityLog[]> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const q = query(collection(db, 'activityLogs'), where('workspaceId', '==', workspaceId));
+        const snap = await getDocs(q);
+        const list: ActivityLog[] = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() } as ActivityLog));
+        return list
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+          .slice(0, limitCount);
+      } catch (e) {
+        console.warn('TaskFlow: Firestore getWorkspaceActivityLogs error:', e);
+        return [];
+      }
+    }
+    const store = getLocalStore();
+    return store.activityLogs
+      .filter((l) => l.workspaceId === workspaceId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, limitCount);
+  },
+
   // SUBSCRIPTIONS
 subscribe(workspaceId: string, onChange: () => void): () => void {
   localListeners.add(onChange);
