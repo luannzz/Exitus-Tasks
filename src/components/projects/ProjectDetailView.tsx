@@ -123,7 +123,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-200/70 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-2xs"
             >
               <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Resumo Gemini</span>
+              <span>Resumo Task Flow IA</span>
             </button>
 
             <button

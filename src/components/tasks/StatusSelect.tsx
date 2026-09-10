@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { DEFAULT_TASK_STATUSES } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
+import { composeTaskStatuses } from '../../utils/statusUtils.ts';
 import { Check, X } from 'lucide-react';
 
 const CREATE_NEW_VALUE = '__create_new__';
@@ -13,26 +13,23 @@ interface StatusSelectProps {
 }
 
 export const StatusSelect: React.FC<StatusSelectProps> = ({ value, onChange, className = '' }) => {
-  const { statuses, createStatus } = useWorkspace();
+  const { statuses, tasks, createStatus } = useWorkspace();
   const { showToast } = useNotifications();
 
   const [creating, setCreating] = useState(false);
   const [newStatusName, setNewStatusName] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Combina status padrão do sistema com os personalizados do workspace, sem duplicados (case-insensitive)
+  // Combina status padrão + personalizados do workspace + status em uso nas tarefas (fallback)
   const options = useMemo(() => {
-    const combined = [...DEFAULT_TASK_STATUSES];
-    statuses.forEach((s) => {
-      const exists = combined.some((c) => c.toLowerCase() === s.name.trim().toLowerCase());
-      if (!exists) combined.push(s.name);
-    });
-    // Garante que o valor atual da tarefa sempre apareça na lista, mesmo se não estiver mais no workspace
+    const combined = composeTaskStatuses(statuses, tasks);
+    // Garante que o valor atual sempre apareça (ex.: tarefa ainda não salva no workspace),
+    // inserindo antes de "Concluído" para preservá-lo como a última opção.
     if (value && !combined.some((c) => c.toLowerCase() === value.trim().toLowerCase())) {
-      combined.push(value);
+      combined.splice(combined.length - 1, 0, value);
     }
     return combined;
-  }, [statuses, value]);
+  }, [statuses, tasks, value]);
 
   const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     if (e.target.value === CREATE_NEW_VALUE) {

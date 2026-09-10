@@ -602,7 +602,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                       <Sparkles className="w-4 h-4 text-indigo-600" />
                       <div>
                         <p className="text-xs font-bold text-slate-900">
-                          Inteligência Artificial Gemini
+                          Task Flow IA
                         </p>
                         <p className="text-[11px] text-slate-500">
                           Decompor esta tarefa em subtarefas automáticas

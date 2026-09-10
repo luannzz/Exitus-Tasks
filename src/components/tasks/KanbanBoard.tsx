@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { DEFAULT_TASK_STATUSES, Task, TaskStatus } from '../../types/index.ts';
+import { Task, TaskStatus } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
+import { composeTaskStatuses } from '../../utils/statusUtils.ts';
 import { PriorityBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -33,19 +34,15 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null);
 
-  // Combina status padrão do sistema com os personalizados do workspace, sem duplicados
+  // Combina status padrão + personalizados do workspace + status em uso nas tarefas
+  // (fallback), sem duplicados. "Concluído" é sempre a última coluna.
   const COLUMNS = useMemo(() => {
-    const combined = [...DEFAULT_TASK_STATUSES];
-    statuses.forEach((s) => {
-      const exists = combined.some((c) => c.toLowerCase() === s.name.trim().toLowerCase());
-      if (!exists) combined.push(s.name);
-    });
-    return combined.map((name) => ({
+    return composeTaskStatuses(statuses, tasks).map((name) => ({
       id: name,
       label: name.toUpperCase(),
       ...(COLUMN_STYLES[name] || DEFAULT_COLUMN_STYLE),
     }));
-  }, [statuses]);
+  }, [statuses, tasks]);
 
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
     e.dataTransfer.setData('text/plain', taskId);

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { Task, TaskStatus, PriorityLevel, Project, DEFAULT_TASK_STATUSES } from '../../types/index.ts';
+import { Task, TaskStatus, PriorityLevel, Project } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
+import { composeTaskStatuses } from '../../utils/statusUtils.ts';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -31,15 +32,9 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
 }) => {
   const { projects, members, tags, statuses } = useWorkspace();
 
-  // Combina status padrão do sistema com os personalizados do workspace, sem duplicados
-  const availableStatuses = useMemo(() => {
-    const combined = [...DEFAULT_TASK_STATUSES];
-    statuses.forEach((s) => {
-      const exists = combined.some((c) => c.toLowerCase() === s.name.trim().toLowerCase());
-      if (!exists) combined.push(s.name);
-    });
-    return combined;
-  }, [statuses]);
+  // Combina status padrão + personalizados do workspace + status em uso nas tarefas
+  // (fallback), sem duplicados. "Concluído" é sempre a última opção.
+  const availableStatuses = useMemo(() => composeTaskStatuses(statuses, tasks), [statuses, tasks]);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');

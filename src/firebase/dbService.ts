@@ -2022,11 +2022,10 @@ export const dbService = {
     const newStatus: StatusItem = { id, workspaceId, name: trimmed, color };
 
     if (isFirebaseConfigured() && db) {
-      try {
-        await setDoc(doc(db, 'statuses', id), newStatus);
-      } catch (e) {
-        console.warn(e);
-      }
+      // getStatuses() só lê do Firestore quando configurado (nunca do localStorage), então
+      // a criação precisa realmente persistir lá — não pode depender apenas do estado local.
+      await setDoc(doc(db, 'statuses', id), newStatus);
+      return newStatus;
     }
 
     const store = getLocalStore();

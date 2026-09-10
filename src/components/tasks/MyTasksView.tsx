@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Task, TaskStatus, PriorityLevel, DEFAULT_TASK_STATUSES } from '../../types/index.ts';
+import { Task, TaskStatus, PriorityLevel } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
+import { composeTaskStatuses } from '../../utils/statusUtils.ts';
 import { CheckSquare, Calendar, AlertCircle, Plus, Search } from 'lucide-react';
 
 interface MyTasksViewProps {
@@ -21,15 +22,8 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
   const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'completed'>('pending');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
 
-  // Combina status padrão do sistema com os personalizados do workspace atual, sem duplicados
-  const availableStatuses = useMemo(() => {
-    const combined = [...DEFAULT_TASK_STATUSES];
-    statuses.forEach((s) => {
-      const exists = combined.some((c) => c.toLowerCase() === s.name.trim().toLowerCase());
-      if (!exists) combined.push(s.name);
-    });
-    return combined;
-  }, [statuses]);
+  // Combina status padrão + personalizados do workspace + status em uso nas tarefas (fallback)
+  const availableStatuses = useMemo(() => composeTaskStatuses(statuses, tasks), [statuses, tasks]);
 
   const myTasks = useMemo(() => {
     // If user has uid, filter by assigneeId === user.uid or if none match, show tasks assigned to demo user or all

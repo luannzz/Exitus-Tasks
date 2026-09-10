@@ -366,7 +366,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <Sparkles className="w-3.5 h-3.5" />
                 </div>
                 <span className="text-xs font-bold tracking-widest uppercase text-indigo-300">
-                  Insight de IA Gemini
+                  Insight de Task Flow IA
                 </span>
               </div>
               <h4 className="text-sm font-bold mb-2">Otimização Inteligente de Tarefas</h4>
