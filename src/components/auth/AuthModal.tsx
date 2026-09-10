@@ -8,7 +8,6 @@ import {
   Mail,
   User,
   Sparkles,
-  ArrowRight,
   AlertTriangle,
   Copy,
   Check,
@@ -39,7 +38,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const {
     signIn,
     signUp,
-    signInAsDemo,
     signInWithGoogle,
     signInWithDemoGoogle,
     resetPassword,
@@ -93,21 +91,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
     } catch (err: any) {
       setError(err.message || 'Ocorreu um erro. Tente novamente.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDemoLogin = async () => {
-    setError(null);
-    setUnauthorizedDomainInfo(null);
-    setLoading(true);
-    try {
-      await signInAsDemo();
-      showToast('Entrando como usuário de demonstração...', 'success');
-      if (onClose) onClose();
-    } catch (err: any) {
-      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -218,31 +201,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <p className="text-xs text-indigo-950 font-medium leading-relaxed">
                 Faça login ou crie sua conta com o e-mail do convite para continuar.
               </p>
-            </div>
-          )}
-
-          {/* Quick Demo Access Button */}
-          {mode !== 'reset' && !invitationContext && (
-            <div className="mb-6">
-              <button
-                type="button"
-                onClick={handleDemoLogin}
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-200/80 text-indigo-700 text-sm font-semibold hover:bg-indigo-100/70 transition-all shadow-xs group"
-              >
-                <Sparkles className="w-4 h-4 text-indigo-600 group-hover:rotate-12 transition-transform" />
-                <span>Entrar como Demonstração (1-Clique)</span>
-                <ArrowRight className="w-3.5 h-3.5 ml-auto text-indigo-500" />
-              </button>
-
-              <div className="relative my-5 text-center">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200" />
-                </div>
-                <span className="relative px-3 bg-white text-xs text-slate-400 font-medium uppercase tracking-wider">
-                  ou com suas credenciais
-                </span>
-              </div>
             </div>
           )}
 
