@@ -1108,6 +1108,14 @@ app.post('/mcp', async (req, res) => {
   try {
     const authUser = await verifyAuthToken(req);
     if (!authUser) {
+      // RFC 6750: no error/error_description when no credentials were sent at
+      // all; only add them when a (rejected) Bearer token was actually presented.
+      res.set(
+        'WWW-Authenticate',
+        req.headers.authorization
+          ? 'Bearer realm="taskflow-mcp", error="invalid_token", error_description="The access token is invalid or expired."'
+          : 'Bearer realm="taskflow-mcp"'
+      );
       res.status(401).json({
         jsonrpc: '2.0',
         error: { code: -32001, message: 'Não autorizado. Token de autenticação inválido ou ausente.' },
@@ -1175,6 +1183,15 @@ app.use('/mcp', (err: any, _req: express.Request, res: express.Response, next: e
     error: { code: -32700, message: 'Parse error: corpo da requisição não é um JSON-RPC válido.' },
     id: null,
   });
+});
+
+// OAuth discovery metadata isn't implemented yet. Without this, these paths
+// fell through to the SPA catch-all (dist/index.html), so MCP clients probing
+// them for OAuth metadata after a 401 got a 200 HTML page instead of a clear
+// 404 — breaking their JSON parsing. Registered before the Vite/static setup
+// so it always wins over the SPA fallback, in both dev and production.
+app.use('/.well-known', (req, res) => {
+  res.status(404).json({ error: 'Not Found' });
 });
 
 // Setup Vite middleware or static serving
