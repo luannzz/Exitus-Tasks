@@ -46,7 +46,17 @@ import {
   Italic,
   Underline,
   List,
+  Flag,
+  AlertCircle,
 } from 'lucide-react';
+
+// Cores dos badges de prioridade da subtarefa, coerentes com PriorityBadge (Badge.tsx).
+const SUBTASK_PRIORITY_CHIP_STYLES: Record<PriorityLevel, string> = {
+  Baixa: 'bg-slate-100 text-slate-600 border-slate-200',
+  Média: 'bg-blue-100 text-blue-700 border-blue-200',
+  Alta: 'bg-orange-100 text-orange-700 border-orange-200',
+  Urgente: 'bg-red-100 text-red-700 border-red-200',
+};
 
 interface TaskDetailModalProps {
   taskId: string | null;
@@ -82,8 +92,17 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   // Subtasks, comments, logs
   const [subtasks, setSubtasks] = useState<Subtask[]>([]);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
+  const [newSubtaskPriority, setNewSubtaskPriority] = useState<PriorityLevel>('Média');
+  const [newSubtaskAssigneeId, setNewSubtaskAssigneeId] = useState<string>('');
+  const [newSubtaskDueDate, setNewSubtaskDueDate] = useState<string>('');
   const [editingSubtaskId, setEditingSubtaskId] = useState<string | null>(null);
   const [editingSubtaskTitle, setEditingSubtaskTitle] = useState('');
+  // Controla qual propriedade (prioridade/responsável/prazo) de qual subtarefa
+  // está em modo de edição — no estado normal, cada uma é exibida como badge.
+  const [editingSubtaskField, setEditingSubtaskField] = useState<{
+    id: string;
+    field: 'priority' | 'assigneeId' | 'dueDate';
+  } | null>(null);
   const [comments, setComments] = useState<TaskComment[]>([]);
   const [newCommentText, setNewCommentText] = useState('');
   const commentTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -152,19 +171,30 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     if (e) e.preventDefault();
     if (!newSubtaskTitle.trim()) return;
 
-    await dbService.createSubtask(
-      {
-        taskId: currentTask.id,
-        workspaceId: currentTask.workspaceId,
-        projectId: currentTask.projectId,
-        title: newSubtaskTitle.trim(),
-        status: 'Pendente',
-        priority: 'Média',
-      },
-      author
-    );
+    const assigneeMember = members.find((m) => m.userId === newSubtaskAssigneeId);
+    const newSubtaskData: Omit<Subtask, 'id' | 'createdAt'> = {
+      taskId: currentTask.id,
+      workspaceId: currentTask.workspaceId,
+      projectId: currentTask.projectId,
+      title: newSubtaskTitle.trim(),
+      status: 'Pendente',
+      priority: newSubtaskPriority,
+    };
+    // Evita gravar campos opcionais como `undefined` no Firestore.
+    if (newSubtaskAssigneeId) {
+      newSubtaskData.assigneeId = newSubtaskAssigneeId;
+      newSubtaskData.assigneeName = assigneeMember?.displayName || '';
+    }
+    if (newSubtaskDueDate) {
+      newSubtaskData.dueDate = newSubtaskDueDate;
+    }
+
+    await dbService.createSubtask(newSubtaskData, author);
 
     setNewSubtaskTitle('');
+    setNewSubtaskPriority('Média');
+    setNewSubtaskAssigneeId('');
+    setNewSubtaskDueDate('');
     loadDetails(currentTask.id);
     showToast('Subtarefa adicionada', 'success');
   };
@@ -199,6 +229,26 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     await dbService.updateSubtask(subId, { title }, author);
     loadDetails(currentTask.id);
     showToast('Subtarefa atualizada', 'success');
+  };
+
+  const handleChangeSubtaskPriority = async (subId: string, newPriority: PriorityLevel) => {
+    await dbService.updateSubtask(subId, { priority: newPriority }, author);
+    loadDetails(currentTask.id);
+  };
+
+  const handleChangeSubtaskAssignee = async (subId: string, newAssigneeId: string) => {
+    const member = members.find((m) => m.userId === newAssigneeId);
+    await dbService.updateSubtask(
+      subId,
+      { assigneeId: newAssigneeId, assigneeName: member?.displayName || '' },
+      author
+    );
+    loadDetails(currentTask.id);
+  };
+
+  const handleChangeSubtaskDueDate = async (subId: string, newDueDate: string) => {
+    await dbService.updateSubtask(subId, { dueDate: newDueDate }, author);
+    loadDetails(currentTask.id);
   };
 
   // AI Subtasks Generation
@@ -696,70 +746,195 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                       return (
                         <div
                           key={sub.id}
-                          className="group flex items-center justify-between p-2.5 rounded-lg border border-slate-200/80 hover:bg-slate-50/70 transition-colors"
+                          className="group p-2.5 rounded-lg border border-slate-200/80 hover:bg-slate-50/70 transition-colors"
                         >
-                          <div className="flex items-center gap-3 min-w-0 pr-2 flex-1">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleSubtask(sub)}
-                              className="text-slate-400 hover:text-indigo-600 transition-colors flex-shrink-0"
-                            >
-                              {sub.status === 'Concluído' ? (
-                                <CheckCircle className="w-5 h-5 text-emerald-600 fill-emerald-100" />
-                              ) : (
-                                <Circle className="w-5 h-5" />
-                              )}
-                            </button>
-                            {isEditing ? (
-                              <input
-                                type="text"
-                                autoFocus
-                                value={editingSubtaskTitle}
-                                onChange={(e) => setEditingSubtaskTitle(e.target.value)}
-                                onBlur={() => handleSaveEditSubtask(sub.id)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    handleSaveEditSubtask(sub.id);
-                                  } else if (e.key === 'Escape') {
-                                    handleCancelEditSubtask();
-                                  }
-                                }}
-                                className="flex-1 text-sm px-2 py-1 border border-indigo-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                              />
-                            ) : (
-                              <span
-                                onDoubleClick={() => handleStartEditSubtask(sub)}
-                                className={`text-sm cursor-text ${
-                                  sub.status === 'Concluído'
-                                    ? 'line-through text-slate-400'
-                                    : 'text-slate-800 font-medium'
-                                }`}
-                              >
-                                {sub.title}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2 flex-shrink-0">
-                            {sub.priority && <PriorityBadge priority={sub.priority} size="sm" />}
-                            {!isEditing && (
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3 min-w-0 pr-2 flex-1">
                               <button
                                 type="button"
-                                onClick={() => handleStartEditSubtask(sub)}
-                                className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-indigo-600 p-1 transition-opacity"
-                                title="Editar subtarefa"
+                                onClick={() => handleToggleSubtask(sub)}
+                                className="text-slate-400 hover:text-indigo-600 transition-colors flex-shrink-0"
                               >
-                                <Pencil className="w-3.5 h-3.5" />
+                                {sub.status === 'Concluído' ? (
+                                  <CheckCircle className="w-5 h-5 text-emerald-600 fill-emerald-100" />
+                                ) : (
+                                  <Circle className="w-5 h-5" />
+                                )}
+                              </button>
+                              {isEditing ? (
+                                <input
+                                  type="text"
+                                  autoFocus
+                                  value={editingSubtaskTitle}
+                                  onChange={(e) => setEditingSubtaskTitle(e.target.value)}
+                                  onBlur={() => handleSaveEditSubtask(sub.id)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleSaveEditSubtask(sub.id);
+                                    } else if (e.key === 'Escape') {
+                                      handleCancelEditSubtask();
+                                    }
+                                  }}
+                                  className="flex-1 text-sm px-2 py-1 border border-indigo-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                />
+                              ) : (
+                                <span
+                                  onDoubleClick={() => handleStartEditSubtask(sub)}
+                                  className={`text-sm cursor-text ${
+                                    sub.status === 'Concluído'
+                                      ? 'line-through text-slate-400'
+                                      : 'text-slate-800 font-medium'
+                                  }`}
+                                >
+                                  {sub.title}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              {!isEditing && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditSubtask(sub)}
+                                  className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-indigo-600 p-1 transition-opacity"
+                                  title="Editar subtarefa"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSubtask(sub.id)}
+                                className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-1 transition-opacity"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Prioridade, responsável e prazo da subtarefa: badges informativos
+                              no estado normal; clicar em um badge entra em modo de edição e
+                              troca pelo seletor/input correspondente. */}
+                          <div className="flex flex-wrap items-center gap-1.5 mt-2 pl-8">
+                            {editingSubtaskField?.id === sub.id && editingSubtaskField.field === 'priority' ? (
+                              <select
+                                autoFocus
+                                value={sub.priority || 'Média'}
+                                onChange={(e) => {
+                                  handleChangeSubtaskPriority(sub.id, e.target.value as PriorityLevel);
+                                  setEditingSubtaskField(null);
+                                }}
+                                onBlur={() => setEditingSubtaskField(null)}
+                                title="Prioridade da subtarefa"
+                                className="text-[11px] font-medium bg-white border border-slate-200 rounded-md pl-1.5 pr-1 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                              >
+                                <option value="Baixa">Baixa</option>
+                                <option value="Média">Média</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Urgente">Urgente</option>
+                              </select>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setEditingSubtaskField({ id: sub.id, field: 'priority' })}
+                                title="Clique para alterar a prioridade"
+                                className={`inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-1 rounded-md border transition-colors hover:opacity-80 ${
+                                  SUBTASK_PRIORITY_CHIP_STYLES[sub.priority || 'Média']
+                                }`}
+                              >
+                                <Flag className="w-3 h-3" />
+                                <span className="opacity-70">Prioridade:</span>
+                                <span>{sub.priority || 'Média'}</span>
                               </button>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSubtask(sub.id)}
-                              className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-1 transition-opacity"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+
+                            {editingSubtaskField?.id === sub.id && editingSubtaskField.field === 'assigneeId' ? (
+                              <select
+                                autoFocus
+                                value={sub.assigneeId || ''}
+                                onChange={(e) => {
+                                  handleChangeSubtaskAssignee(sub.id, e.target.value);
+                                  setEditingSubtaskField(null);
+                                }}
+                                onBlur={() => setEditingSubtaskField(null)}
+                                title="Responsável pela subtarefa"
+                                className="text-[11px] font-medium bg-white border border-slate-200 rounded-md pl-1.5 pr-1 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 max-w-[150px]"
+                              >
+                                <option value="">Não atribuído</option>
+                                {members.map((m) => (
+                                  <option key={m.id} value={m.userId}>
+                                    {m.displayName}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setEditingSubtaskField({ id: sub.id, field: 'assigneeId' })}
+                                title="Clique para alterar o responsável"
+                                className={`inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-1 rounded-md border transition-colors hover:opacity-80 max-w-[170px] ${
+                                  sub.assigneeId
+                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                    : 'bg-slate-50 text-slate-400 border-slate-200 border-dashed'
+                                }`}
+                              >
+                                <User className="w-3 h-3 flex-shrink-0" />
+                                <span className="opacity-70">Responsável:</span>
+                                <span className="truncate">{sub.assigneeName || 'Não atribuído'}</span>
+                              </button>
+                            )}
+
+                            {editingSubtaskField?.id === sub.id && editingSubtaskField.field === 'dueDate' ? (
+                              <input
+                                autoFocus
+                                type="date"
+                                value={sub.dueDate || ''}
+                                onChange={(e) => {
+                                  handleChangeSubtaskDueDate(sub.id, e.target.value);
+                                  setEditingSubtaskField(null);
+                                }}
+                                onBlur={() => setEditingSubtaskField(null)}
+                                title="Prazo da subtarefa"
+                                className="text-[11px] bg-white border border-slate-200 rounded-md px-1.5 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                              />
+                            ) : (
+                              (() => {
+                                const isOverdue =
+                                  !!sub.dueDate &&
+                                  sub.status !== 'Concluído' &&
+                                  new Date(sub.dueDate) < new Date(new Date().toDateString());
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingSubtaskField({ id: sub.id, field: 'dueDate' })}
+                                    title="Clique para alterar o prazo"
+                                    className={`inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-1 rounded-md border transition-colors hover:opacity-80 ${
+                                      isOverdue
+                                        ? 'bg-red-100 text-red-700 border-red-200'
+                                        : sub.dueDate
+                                        ? 'bg-slate-100 text-slate-600 border-slate-200'
+                                        : 'bg-slate-50 text-slate-400 border-slate-200 border-dashed'
+                                    }`}
+                                  >
+                                    {isOverdue ? (
+                                      <AlertCircle className="w-3 h-3" />
+                                    ) : (
+                                      <Calendar className="w-3 h-3" />
+                                    )}
+                                    <span className="opacity-70">Prazo:</span>
+                                    <span>
+                                      {sub.dueDate
+                                        ? new Date(sub.dueDate).toLocaleDateString('pt-BR', {
+                                            day: '2-digit',
+                                            month: '2-digit',
+                                          })
+                                        : 'Sem prazo'}
+                                    </span>
+                                  </button>
+                                );
+                              })()
+                            )}
                           </div>
                         </div>
                       );
@@ -767,21 +942,60 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   </div>
 
                   {/* Add New Subtask Form */}
-                  <form onSubmit={handleAddSubtask} className="flex gap-2">
-                    <input
-                      type="text"
-                      value={newSubtaskTitle}
-                      onChange={(e) => setNewSubtaskTitle(e.target.value)}
-                      placeholder="+ Adicionar nova subtarefa..."
-                      className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!newSubtaskTitle.trim()}
-                      className="px-3 py-2 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold"
-                    >
-                      Adicionar
-                    </button>
+                  <form onSubmit={handleAddSubtask} className="space-y-1.5">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={newSubtaskTitle}
+                        onChange={(e) => setNewSubtaskTitle(e.target.value)}
+                        placeholder="+ Adicionar nova subtarefa..."
+                        className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!newSubtaskTitle.trim()}
+                        className="px-3 py-2 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white rounded-lg text-xs font-semibold"
+                      >
+                        Adicionar
+                      </button>
+                    </div>
+
+                    {/* Prioridade, responsável e prazo manuais da nova subtarefa */}
+                    <div className="flex flex-wrap items-center gap-1.5 pl-1">
+                      <select
+                        value={newSubtaskPriority}
+                        onChange={(e) => setNewSubtaskPriority(e.target.value as PriorityLevel)}
+                        title="Prioridade da subtarefa"
+                        className="text-[11px] font-medium bg-white border border-slate-200 rounded-md pl-1.5 pr-1 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      >
+                        <option value="Baixa">Baixa</option>
+                        <option value="Média">Média</option>
+                        <option value="Alta">Alta</option>
+                        <option value="Urgente">Urgente</option>
+                      </select>
+
+                      <select
+                        value={newSubtaskAssigneeId}
+                        onChange={(e) => setNewSubtaskAssigneeId(e.target.value)}
+                        title="Responsável pela subtarefa"
+                        className="text-[11px] font-medium bg-white border border-slate-200 rounded-md pl-1.5 pr-1 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 max-w-[150px]"
+                      >
+                        <option value="">Não atribuído</option>
+                        {members.map((m) => (
+                          <option key={m.id} value={m.userId}>
+                            {m.displayName}
+                          </option>
+                        ))}
+                      </select>
+
+                      <input
+                        type="date"
+                        value={newSubtaskDueDate}
+                        onChange={(e) => setNewSubtaskDueDate(e.target.value)}
+                        title="Prazo da subtarefa"
+                        className="text-[11px] bg-white border border-slate-200 rounded-md px-1.5 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      />
+                    </div>
                   </form>
                 </div>
               )}
