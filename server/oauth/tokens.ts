@@ -18,8 +18,15 @@ import type { OAuthAccessTokenClaims } from './types';
 /** Access tokens são de curta duração. */
 export const ACCESS_TOKEN_TTL_SECONDS = 60 * 60; // 1 hora
 
-/** Authorization codes devem ser trocados quase imediatamente após o redirect. */
-export const AUTHORIZATION_CODE_TTL_SECONDS = 60; // 1 minuto
+/**
+ * Authorization codes devem ser trocados logo após o redirect. 60s se
+ * mostrou curto demais na prática: qualquer latência entre o redirect do
+ * navegador de volta ao cliente OAuth e a chamada servidor-a-servidor a
+ * /token (handshake TLS, processamento no backend do cliente, rede) fazia o
+ * code expirar antes da troca, retornando invalid_grant em /token logo após
+ * o usuário clicar em Autorizar (ver investigação ofid_aac7dd1ce0b64cae).
+ */
+export const AUTHORIZATION_CODE_TTL_SECONDS = 300; // 5 minutos
 
 /** Refresh tokens vivem bem mais que access tokens, mas são revogáveis a qualquer momento. */
 export const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 dias
