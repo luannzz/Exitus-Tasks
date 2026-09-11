@@ -51,3 +51,63 @@ export async function getWorkspaceRole(
 
   return null;
 }
+
+export interface ResolvedUserWorkspace {
+  workspaceId: string;
+  role: 'Owner' | 'Admin' | 'Member' | 'Viewer';
+}
+
+/**
+ * Resolve o workspace do usuário a partir apenas do firebaseUid — nenhum ID
+ * técnico precisa ser informado pelo chamador (usuário/modelo). Usado pelas
+ * tools do MCP para eliminar o parâmetro workspaceId por completo.
+ *
+ * Se o usuário pertencer a mais de um workspace, resolve para um único
+ * membership de forma estável (sem exigir desambiguação do usuário). A
+ * autorização por papel (role) continua sendo a mesma fonte de verdade de
+ * `getWorkspaceRole`: workspaceMembers.role, com fallback para workspaces.ownerId.
+ */
+export async function resolveUserWorkspace(
+  firestore: FirebaseFirestore.Firestore | null,
+  userId: string
+): Promise<ResolvedUserWorkspace | null> {
+  // Mesmo atalho autoritativo usado por getWorkspaceRole para o Owner padrão.
+  if (userId === DEFAULT_OWNER_UID) {
+    return { workspaceId: DEFAULT_WORKSPACE_ID, role: 'Owner' };
+  }
+
+  if (!firestore) {
+    return null;
+  }
+
+  try {
+    const membershipSnap = await firestore
+      .collection('workspaceMembers')
+      .where('userId', '==', userId)
+      .limit(1)
+      .get();
+
+    if (!membershipSnap.empty) {
+      const memberData = membershipSnap.docs[0].data() || {};
+      const { workspaceId, role } = memberData;
+      if (
+        typeof workspaceId === 'string' &&
+        (role === 'Owner' || role === 'Admin' || role === 'Member' || role === 'Viewer')
+      ) {
+        return { workspaceId, role };
+      }
+    }
+
+    // Fallback: workspace cujo ownerId é o usuário, mesmo sem doc em
+    // workspaceMembers (mesmo fallback usado por getWorkspaceRole).
+    const ownedSnap = await firestore.collection('workspaces').where('ownerId', '==', userId).limit(1).get();
+    if (!ownedSnap.empty) {
+      return { workspaceId: ownedSnap.docs[0].id, role: 'Owner' };
+    }
+  } catch (err: any) {
+    console.warn('[resolveUserWorkspace Error]', err?.message || err);
+    return null;
+  }
+
+  return null;
+}

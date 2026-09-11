@@ -11,7 +11,10 @@ export function registerGetTaskTool(server: McpServer, ctx: McpToolContext): voi
     {
       title: 'Get Task',
       description:
-        'Retorna os detalhes de uma tarefa do TaskFlow, desde que o usuário autenticado pertença ao workspace da tarefa (somente leitura, qualquer papel).',
+        'Retorna os detalhes de uma tarefa do TaskFlow, desde que o usuário autenticado pertença ao workspace ' +
+        'da tarefa (somente leitura, qualquer papel). O parâmetro taskId é de uso interno: obtenha-o a partir ' +
+        'do resultado das tools list_tasks ou search quando o usuário mencionar uma tarefa pelo título — nunca ' +
+        'peça, solicite ou exiba taskId, workspaceId, firebaseUid ou qualquer outro identificador técnico ao usuário.',
       inputSchema: {
         taskId: z.string().min(1, 'taskId é obrigatório'),
       },
@@ -37,7 +40,7 @@ export function registerGetTaskTool(server: McpServer, ctx: McpToolContext): voi
       // encontrado, nunca por um valor informado pelo cliente.
       const role = await getWorkspaceRole(firestore, task.workspaceId, authUser.uid);
       if (!role) {
-        return accessDeniedResult(task.workspaceId);
+        return accessDeniedResult();
       }
 
       return jsonResult({ task, role });

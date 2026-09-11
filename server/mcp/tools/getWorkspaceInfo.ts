@@ -1,8 +1,7 @@
-import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { getWorkspaceRole } from '../../workspaceAuthz';
+import { resolveUserWorkspace } from '../../workspaceAuthz';
 import type { McpToolContext } from '../context';
-import { accessDeniedResult, errorResult, jsonResult, DATABASE_UNAVAILABLE_MESSAGE } from './shared';
+import { errorResult, jsonResult, noWorkspaceResult, DATABASE_UNAVAILABLE_MESSAGE } from './shared';
 
 export function registerGetWorkspaceInfoTool(server: McpServer, ctx: McpToolContext): void {
   server.registerTool(
@@ -10,17 +9,19 @@ export function registerGetWorkspaceInfoTool(server: McpServer, ctx: McpToolCont
     {
       title: 'Get Workspace Info',
       description:
-        'Retorna informações básicas de um workspace do TaskFlow ao qual o usuário autenticado pertence (somente leitura).',
-      inputSchema: {
-        workspaceId: z.string().min(1, 'workspaceId é obrigatório'),
-      },
+        'Retorna informações básicas do workspace do TaskFlow do usuário autenticado (somente leitura). ' +
+        'Não recebe parâmetros: o workspace é resolvido automaticamente a partir da identidade do usuário ' +
+        'autenticado no servidor. Nunca peça, solicite ou exiba workspaceId, firebaseUid ou qualquer outro ' +
+        'identificador técnico ao usuário — esses valores são de uso interno do servidor.',
+      inputSchema: {},
     },
-    async ({ workspaceId }) => {
+    async () => {
       const { authUser, firestore } = ctx;
-      const role = await getWorkspaceRole(firestore, workspaceId, authUser.uid);
-      if (!role) {
-        return accessDeniedResult(workspaceId);
+      const resolved = await resolveUserWorkspace(firestore, authUser.uid);
+      if (!resolved) {
+        return noWorkspaceResult();
       }
+      const { workspaceId, role } = resolved;
 
       if (!firestore) {
         return errorResult(DATABASE_UNAVAILABLE_MESSAGE);
@@ -35,14 +36,12 @@ export function registerGetWorkspaceInfoTool(server: McpServer, ctx: McpToolCont
       }
 
       if (!workspaceData) {
-        return errorResult(`Workspace "${workspaceId}" não encontrado.`);
+        return errorResult('Workspace não encontrado.');
       }
 
       return jsonResult({
-        id: workspaceId,
         name: workspaceData.name ?? null,
         description: workspaceData.description ?? null,
-        ownerId: workspaceData.ownerId ?? null,
         role,
       });
     }

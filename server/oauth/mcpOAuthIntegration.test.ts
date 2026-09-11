@@ -68,10 +68,42 @@ class FakeDocRef {
   }
 }
 
+class FakeQuery {
+  constructor(
+    private readonly docs: Map<string, any>,
+    private readonly filters: Array<{ field: string; value: any }> = [],
+    private readonly limitCount?: number
+  ) {}
+
+  where(field: string, _op: string, value: any) {
+    return new FakeQuery(this.docs, [...this.filters, { field, value }], this.limitCount);
+  }
+
+  limit(n: number) {
+    return new FakeQuery(this.docs, this.filters, n);
+  }
+
+  async get() {
+    let matches = [...this.docs.entries()].filter(([, data]) =>
+      this.filters.every(f => data?.[f.field] === f.value)
+    );
+    if (this.limitCount !== undefined) {
+      matches = matches.slice(0, this.limitCount);
+    }
+    return {
+      empty: matches.length === 0,
+      docs: matches.map(([id, data]) => ({ id, data: () => data })),
+    };
+  }
+}
+
 class FakeCollectionRef {
   private readonly docs = new Map<string, any>();
   doc(id: string) {
     return new FakeDocRef(this.docs, id);
+  }
+  where(field: string, op: string, value: any) {
+    return new FakeQuery(this.docs).where(field, op, value);
   }
 }
 
@@ -403,16 +435,18 @@ describe('/mcp — autenticação exclusivamente via access token OAuth', () => 
     const client = new Client({ name: 'oauth-integration-test-client', version: '1.0.0' });
     await client.connect(transport);
 
-    const result = await client.callTool({ name: 'get_workspace_info', arguments: { workspaceId: WORKSPACE_ID } });
+    // get_workspace_info não recebe nenhum parâmetro: o workspace é resolvido
+    // automaticamente a partir do firebaseUid do access token (Etapa 6).
+    const result = await client.callTool({ name: 'get_workspace_info', arguments: {} });
     expect(result.isError).not.toBe(true);
     const payload = JSON.parse((result.content as any[])[0].text);
-    expect(payload.id).toBe(WORKSPACE_ID);
+    expect(payload.name).toBe('Workspace de Teste OAuth');
     expect(payload.role).toBe('Owner');
 
     await client.close();
   });
 
-  test('8. firebaseUid correto chega à tool: dono do workspace acessa, usuário de fora é negado', async () => {
+  test('8. firebaseUid correto chega à tool: dono do workspace acessa, usuário sem workspace não recebe dados de outro usuário', async () => {
     const { accessToken: outsiderToken } = await issueAccessTokenForUser(OUTSIDER_UID);
 
     const transport = new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
@@ -421,9 +455,11 @@ describe('/mcp — autenticação exclusivamente via access token OAuth', () => 
     const client = new Client({ name: 'oauth-integration-test-client-outsider', version: '1.0.0' });
     await client.connect(transport);
 
-    const result = await client.callTool({ name: 'get_workspace_info', arguments: { workspaceId: WORKSPACE_ID } });
+    // OUTSIDER_UID não pertence a nenhum workspace na fixture: o firebaseUid
+    // extraído do SEU access token é o que é resolvido, nunca o do OWNER_UID.
+    const result = await client.callTool({ name: 'get_workspace_info', arguments: {} });
     expect(result.isError).toBe(true);
-    expect((result.content as any[])[0].text).toContain('Acesso negado');
+    expect((result.content as any[])[0].text).toContain('não pertence a nenhum workspace');
 
     await client.close();
   });
