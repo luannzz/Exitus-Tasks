@@ -1,6 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { AuthenticatedUser } from '../authContext';
-import type { McpToolContext } from './context';
+import type { McpToolContext, McpAuthenticatedUser } from './context';
 import { registerGetWorkspaceInfoTool } from './tools/getWorkspaceInfo';
 import { registerListProjectsTool } from './tools/listProjects';
 import { registerListTasksTool } from './tools/listTasks';
@@ -13,7 +12,7 @@ import { registerSearchTool } from './tools/search';
  * instance is created for every /mcp request (see server.ts).
  */
 export function createMcpServer(
-  authUser: AuthenticatedUser,
+  authUser: McpAuthenticatedUser,
   firestore: FirebaseFirestore.Firestore | null
 ): McpServer {
   const server = new McpServer({

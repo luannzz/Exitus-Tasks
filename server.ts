@@ -6,9 +6,21 @@ import { initializeApp, applicationDefault, cert, getApps } from 'firebase-admin
 import { GoogleGenAI } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { clientRegistrationHandler } from '@modelcontextprotocol/sdk/server/auth/handlers/register.js';
+import { tokenHandler } from '@modelcontextprotocol/sdk/server/auth/handlers/token.js';
+import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
+import {
+  createOAuthMetadata,
+  mcpAuthMetadataRouter,
+  getOAuthProtectedResourceMetadataUrl,
+} from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { sendInvitationEmail, isEmailConfigured } from './server/emailService';
 import { verifyAuthToken, getFirestoreAdmin } from './server/authContext';
 import { createMcpServer } from './server/mcp/server';
+import { FirestoreOAuthClientsStore } from './server/oauth/clientsStore';
+import { FirestoreOAuthProvider } from './server/oauth/provider';
+import { getOAuthIssuerUrl } from './server/oauth/config';
+import { createOAuthAuthorizeDetailsHandler, createOAuthAuthorizeDecisionHandler } from './server/oauth/authorizeRoutes';
 
 dotenv.config();
 
@@ -50,6 +62,29 @@ if (!getApps().length) {
     console.warn('[Firebase Admin] Init warning:', err);
   }
 }
+
+// ==========================================
+// OAuth Provider do MCP (Etapas 2-5)
+// ==========================================
+// Instância única do provider OAuth 2.1 usada por todos os endpoints OAuth
+// deste servidor: DCR (/register, Etapa 2), emissão de tokens (Etapa 3),
+// fluxo de login/consentimento (/api/oauth/authorize/*, Etapa 4) e agora
+// também a autenticação do próprio /mcp (Etapa 5). Requer Firestore Admin;
+// se indisponível, esses endpoints respondem 503 em vez de caírem no
+// fallback da SPA.
+const oauthFirestore = getFirestoreAdmin();
+const oauthClientsStore = oauthFirestore ? new FirestoreOAuthClientsStore(oauthFirestore) : null;
+const oauthProvider =
+  oauthFirestore && oauthClientsStore ? new FirestoreOAuthProvider(oauthFirestore, oauthClientsStore) : null;
+if (!oauthProvider) {
+  console.warn(
+    '[OAuth] Firestore Admin indisponível — /register, /token, /authorize e /mcp (OAuth) não foram habilitados.'
+  );
+}
+
+// Identificador do recurso protegido (RFC 8707/9728): o próprio endpoint /mcp.
+const oauthResourceServerUrl = new URL('/mcp', getOAuthIssuerUrl());
+const oauthProtectedResourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(oauthResourceServerUrl);
 
 /**
  * Robust resolution of the public-facing URL for invitations and links.
@@ -1103,29 +1138,42 @@ Responda em português com texto limpo e bem formatado.`;
 // Stateless Streamable HTTP transport: a fresh McpServer + transport pair is
 // created for every request, bound to the authenticated caller. No session
 // state is kept between requests.
+//
+// Etapa 5: /mcp aceita EXCLUSIVAMENTE access tokens OAuth emitidos por este
+// mesmo provider (verificados via requireBearerAuth do SDK MCP, que já cuida
+// do cabeçalho WWW-Authenticate/401 — a implementação manual anterior foi
+// removida). Firebase ID Tokens não são mais aceitos aqui; as demais rotas
+// /api/* continuam usando verifyAuthToken (Firebase ID Token) normalmente.
+const mcpBearerAuth: express.RequestHandler = oauthProvider
+  ? requireBearerAuth({ verifier: oauthProvider, resourceMetadataUrl: oauthProtectedResourceMetadataUrl })
+  : (_req, res) => {
+      res.status(503).json({
+        jsonrpc: '2.0',
+        error: { code: -32001, message: 'Serviço OAuth indisponível (Firestore Admin não configurado).' },
+        id: null,
+      });
+    };
 
-app.post('/mcp', async (req, res) => {
+app.post('/mcp', mcpBearerAuth, async (req, res) => {
   try {
-    const authUser = await verifyAuthToken(req);
-    if (!authUser) {
-      // RFC 6750: no error/error_description when no credentials were sent at
-      // all; only add them when a (rejected) Bearer token was actually presented.
-      res.set(
-        'WWW-Authenticate',
-        req.headers.authorization
-          ? 'Bearer realm="taskflow-mcp", error="invalid_token", error_description="The access token is invalid or expired."'
-          : 'Bearer realm="taskflow-mcp"'
-      );
+    // req.auth é populado pelo requireBearerAuth acima. O firebaseUid vem de
+    // AuthInfo.extra.firebaseUid, definido em FirestoreOAuthProvider.verifyAccessToken
+    // (Etapa 3) a partir do claim `sub` do access token JWT — nunca de um
+    // valor informado pelo cliente. É repassado ao McpToolContext; a
+    // autorização por workspace/role dentro de cada tool (getWorkspaceRole)
+    // permanece exatamente como antes.
+    const firebaseUid = req.auth?.extra?.firebaseUid;
+    if (typeof firebaseUid !== 'string' || !firebaseUid) {
       res.status(401).json({
         jsonrpc: '2.0',
-        error: { code: -32001, message: 'Não autorizado. Token de autenticação inválido ou ausente.' },
+        error: { code: -32001, message: 'Access token OAuth inválido: firebaseUid ausente.' },
         id: null,
       });
       return;
     }
 
     const firestore = getFirestoreAdmin();
-    const mcpServer = createMcpServer(authUser, firestore);
+    const mcpServer = createMcpServer({ uid: firebaseUid }, firestore);
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
     });
@@ -1185,11 +1233,56 @@ app.use('/mcp', (err: any, _req: express.Request, res: express.Response, next: e
   });
 });
 
-// OAuth discovery metadata isn't implemented yet. Without this, these paths
-// fell through to the SPA catch-all (dist/index.html), so MCP clients probing
-// them for OAuth metadata after a 401 got a 200 HTML page instead of a clear
-// 404 — breaking their JSON parsing. Registered before the Vite/static setup
-// so it always wins over the SPA fallback, in both dev and production.
+// ==========================================
+// OAuth: DCR, /token, metadata (RFC 8414/9728) e login/consentimento
+// ==========================================
+// Etapas 2-5, sobre a mesma instância `oauthProvider` usada por /mcp acima.
+//
+// /authorize NÃO é instalado via mcpAuthRouter/authorizationHandler do SDK:
+// esse handler chama provider.authorize() e redireciona numa única
+// requisição, sem passo de consentimento — substituí-lo quebraria a Etapa 4.
+// GET /authorize (navegação do navegador vinda do cliente OAuth) por isso não
+// tem rota própria aqui: cai no fallback da SPA (Vite/static abaixo) e é a
+// própria página React (src/components/auth/OAuthAuthorizePage.tsx) quem
+// chama as duas rotas JSON abaixo, autenticada com o Firebase ID Token do
+// usuário logado — inalterado desde a Etapa 4.
+if (oauthProvider && oauthClientsStore) {
+  // Dynamic Client Registration (Etapa 2) — inalterado.
+  app.use('/register', clientRegistrationHandler({ clientsStore: oauthClientsStore }));
+
+  // Emissão de tokens (Etapa 3: authorization_code com PKCE + refresh_token).
+  // Nota: clientes confidenciais (client_secret_basic/post) não têm o
+  // client_secret validado de fato aqui, pois FirestoreOAuthClientsStore
+  // nunca expõe o segredo em texto puro (apenas o hash — ver Etapa 2); o
+  // fluxo padrão do MCP usa clientes públicos (token_endpoint_auth_method=none)
+  // com PKCE obrigatório, que não dependem de client_secret.
+  app.use('/token', tokenHandler({ provider: oauthProvider }));
+
+  // Metadata OAuth/MCP: reaproveita os helpers do módulo mcpAuthRouter do SDK
+  // (createOAuthMetadata + mcpAuthMetadataRouter), SEM instalar as rotas
+  // /authorize e /token embutidas do mcpAuthRouter completo (ver acima).
+  const oauthMetadata = createOAuthMetadata({
+    provider: oauthProvider,
+    issuerUrl: new URL(getOAuthIssuerUrl()),
+  });
+  app.use(
+    mcpAuthMetadataRouter({
+      oauthMetadata,
+      resourceServerUrl: oauthResourceServerUrl,
+      resourceName: 'TaskFlow MCP Server',
+    })
+  );
+
+  // Fluxo /authorize (Etapa 4) — inalterado.
+  app.get('/api/oauth/authorize/details', createOAuthAuthorizeDetailsHandler(oauthProvider));
+  app.post('/api/oauth/authorize/decision', createOAuthAuthorizeDecisionHandler(oauthProvider));
+}
+
+// Qualquer outro caminho .well-known não coberto pelo mcpAuthMetadataRouter
+// acima (ex.: quando o Firestore Admin está indisponível, ou paths não
+// suportados) cai aqui em vez do fallback HTML da SPA — mantido do
+// comportamento anterior à Etapa 5, apenas registrado depois do metadata
+// router para que as rotas específicas dele tenham precedência.
 app.use('/.well-known', (req, res) => {
   res.status(404).json({ error: 'Not Found' });
 });
