@@ -3,11 +3,12 @@ import path from 'path';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { initializeApp, applicationDefault, cert, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
 import { GoogleGenAI } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { sendInvitationEmail, isEmailConfigured } from './server/emailService';
+import { verifyAuthToken, getFirestoreAdmin } from './server/authContext';
+import { createMcpServer } from './server/mcp/server';
 
 dotenv.config();
 
@@ -47,15 +48,6 @@ if (!getApps().length) {
     console.log(`[Firebase Admin] Initialized for project ID: ${firebaseProjectId}`);
   } catch (err) {
     console.warn('[Firebase Admin] Init warning:', err);
-  }
-}
-
-function getFirestoreAdmin(): FirebaseFirestore.Firestore | null {
-  try {
-    return getFirestore();
-  } catch (err) {
-    console.warn('[Firestore Admin] Not available:', err);
-    return null;
   }
 }
 
@@ -102,68 +94,6 @@ const DEFAULT_OWNER_NAME = 'Luan Gaspar';
 
 // In-memory fallback stores for high resilience
 const inMemoryInvitations = new Map<string, any>();
-
-// Authenticated User Interface and Token Verification
-interface AuthenticatedUser {
-  uid: string;
-  email: string;
-  emailVerified: boolean;
-  displayName?: string;
-  photoURL?: string;
-}
-
-async function verifyAuthToken(req: express.Request): Promise<AuthenticatedUser | null> {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null;
-  }
-  const idToken = authHeader.split('Bearer ')[1].trim();
-  if (!idToken) return null;
-
-  // 1. Try Firebase Admin verifyIdToken (strict Firebase Admin Auth)
-  try {
-    const decoded = await getAuth().verifyIdToken(idToken);
-    return {
-      uid: decoded.uid,
-      email: (decoded.email || '').toLowerCase(),
-      emailVerified: Boolean(decoded.email_verified),
-      displayName: decoded.name,
-      photoURL: decoded.picture,
-    };
-  } catch (adminErr) {
-    // 2. Fallback to Google Identity Toolkit accounts:lookup REST API if running without service account in container
-    const apiKey = process.env.VITE_FIREBASE_API_KEY || '';
-    if (apiKey) {
-      try {
-        const response = await fetch(
-          `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ idToken }),
-          }
-        );
-        if (response.ok) {
-          const data = (await response.json()) as any;
-          if (data.users && data.users.length > 0) {
-            const u = data.users[0];
-            return {
-              uid: u.localId,
-              email: (u.email || '').toLowerCase(),
-              emailVerified: Boolean(u.emailVerified),
-              displayName: u.displayName,
-              photoURL: u.photoUrl,
-            };
-          }
-        }
-      } catch (fetchErr) {
-        console.error('[Auth Fallback Error]', fetchErr);
-      }
-    }
-    console.error('[verifyAuthToken Error]', adminErr);
-    return null;
-  }
-}
 
 // Cryptographic token helpers
 function generateInvitationToken(): string {
@@ -1165,6 +1095,66 @@ Responda em português com texto limpo e bem formatado.`;
     console.error('Error generating task description:', error);
     return res.status(500).json({ error: error.message });
   }
+});
+
+// ==========================================
+// MCP (Model Context Protocol) ENDPOINT
+// ==========================================
+// Stateless Streamable HTTP transport: a fresh McpServer + transport pair is
+// created for every request, bound to the authenticated caller. No session
+// state is kept between requests.
+
+app.post('/mcp', async (req, res) => {
+  try {
+    const authUser = await verifyAuthToken(req);
+    if (!authUser) {
+      res.status(401).json({
+        jsonrpc: '2.0',
+        error: { code: -32001, message: 'Não autorizado. Token de autenticação inválido ou ausente.' },
+        id: null,
+      });
+      return;
+    }
+
+    const firestore = getFirestoreAdmin();
+    const mcpServer = createMcpServer(authUser, firestore);
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+    });
+
+    await mcpServer.connect(transport);
+    await transport.handleRequest(req, res, req.body);
+
+    res.on('close', () => {
+      transport.close();
+      mcpServer.close();
+    });
+  } catch (err) {
+    console.error('[MCP Request Error]', err);
+    if (!res.headersSent) {
+      res.status(500).json({
+        jsonrpc: '2.0',
+        error: { code: -32603, message: 'Internal server error' },
+        id: null,
+      });
+    }
+  }
+});
+
+app.get('/mcp', (req, res) => {
+  res.status(405).json({
+    jsonrpc: '2.0',
+    error: { code: -32000, message: 'Method not allowed.' },
+    id: null,
+  });
+});
+
+app.delete('/mcp', (req, res) => {
+  res.status(405).json({
+    jsonrpc: '2.0',
+    error: { code: -32000, message: 'Method not allowed.' },
+    id: null,
+  });
 });
 
 // Setup Vite middleware or static serving

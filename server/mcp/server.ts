@@ -1,0 +1,33 @@
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { AuthenticatedUser } from '../authContext';
+import type { McpToolContext } from './context';
+import { registerGetWorkspaceInfoTool } from './tools/getWorkspaceInfo';
+import { registerListProjectsTool } from './tools/listProjects';
+import { registerListTasksTool } from './tools/listTasks';
+import { registerGetTaskTool } from './tools/getTask';
+import { registerSearchTool } from './tools/search';
+
+/**
+ * Builds a fresh, per-request MCP server bound to the already-authenticated
+ * user. Used with a stateless StreamableHTTPServerTransport, so a new
+ * instance is created for every /mcp request (see server.ts).
+ */
+export function createMcpServer(
+  authUser: AuthenticatedUser,
+  firestore: FirebaseFirestore.Firestore | null
+): McpServer {
+  const server = new McpServer({
+    name: 'taskflow-mcp-server',
+    version: '1.0.0',
+  });
+
+  const ctx: McpToolContext = { authUser, firestore };
+
+  registerGetWorkspaceInfoTool(server, ctx);
+  registerListProjectsTool(server, ctx);
+  registerListTasksTool(server, ctx);
+  registerGetTaskTool(server, ctx);
+  registerSearchTool(server, ctx);
+
+  return server;
+}

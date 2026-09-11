@@ -1,0 +1,46 @@
+import { z } from 'zod';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { getWorkspaceRole } from '../../workspaceAuthz';
+import { getTaskById } from '../../dataAccess';
+import type { McpToolContext } from '../context';
+import { accessDeniedResult, errorResult, jsonResult, DATABASE_UNAVAILABLE_MESSAGE } from './shared';
+
+export function registerGetTaskTool(server: McpServer, ctx: McpToolContext): void {
+  server.registerTool(
+    'get_task',
+    {
+      title: 'Get Task',
+      description:
+        'Retorna os detalhes de uma tarefa do TaskFlow, desde que o usuário autenticado pertença ao workspace da tarefa (somente leitura, qualquer papel).',
+      inputSchema: {
+        taskId: z.string().min(1, 'taskId é obrigatório'),
+      },
+    },
+    async ({ taskId }) => {
+      const { authUser, firestore } = ctx;
+      if (!firestore) {
+        return errorResult(DATABASE_UNAVAILABLE_MESSAGE);
+      }
+
+      let task;
+      try {
+        task = await getTaskById(firestore, taskId);
+      } catch (err: any) {
+        return errorResult(`Erro ao buscar tarefa: ${err?.message || err}`);
+      }
+
+      if (!task) {
+        return errorResult(`Tarefa "${taskId}" não encontrada.`);
+      }
+
+      // A permissão é validada estritamente pelo workspaceId real do documento
+      // encontrado, nunca por um valor informado pelo cliente.
+      const role = await getWorkspaceRole(firestore, task.workspaceId, authUser.uid);
+      if (!role) {
+        return accessDeniedResult(task.workspaceId);
+      }
+
+      return jsonResult({ task, role });
+    }
+  );
+}
