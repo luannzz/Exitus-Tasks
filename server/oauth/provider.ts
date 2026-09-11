@@ -122,6 +122,12 @@ export class FirestoreOAuthProvider implements OAuthServerProvider {
 
     await getOAuthAuthorizationCodesCollection(this.firestore).doc(codeHash).set(record);
 
+    // Logging temporário de investigação (ofid_ffed0064a184bfdc): nunca loga
+    // o code/hash, apenas metadados não sensíveis da criação.
+    console.log(
+      `[OAuth][provider.authorize] authorization code criado clientId=${client.client_id} userId=${authenticatedUser.uid} expiresAt=${record.expiresAt}`
+    );
+
     const redirectUrl = new URL(params.redirectUri);
     redirectUrl.searchParams.set('code', rawCode);
     if (params.state !== undefined) {
@@ -210,6 +216,12 @@ export class FirestoreOAuthProvider implements OAuthServerProvider {
     });
 
     const { token: accessToken } = signAccessTokenJwt({ sub: userId, clientId: client.client_id, scope });
+
+    // Logging temporário de investigação (ofid_ffed0064a184bfdc): nunca loga
+    // o code, o access_token nem o refresh_token, apenas o resultado da troca.
+    console.log(
+      `[OAuth][provider.exchangeAuthorizationCode] troca concluída com sucesso clientId=${client.client_id} userId=${userId}`
+    );
 
     return {
       access_token: accessToken,

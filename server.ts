@@ -1256,7 +1256,41 @@ if (oauthProvider && oauthClientsStore) {
   // nunca expõe o segredo em texto puro (apenas o hash — ver Etapa 2); o
   // fluxo padrão do MCP usa clientes públicos (token_endpoint_auth_method=none)
   // com PKCE obrigatório, que não dependem de client_secret.
-  app.use('/token', tokenHandler({ provider: oauthProvider }));
+  //
+  // --- Logging temporário de investigação (ofid_ffed0064a184bfdc) ---
+  // Loga apenas client_id, grant_type, status HTTP e o código/descrição do
+  // erro OAuth de cada requisição a /token. NUNCA loga o body bruto, o
+  // authorization code, tokens, client_secret, code_verifier ou o header
+  // Authorization. Lê req.body só dentro do res.json interceptado, depois
+  // que o próprio tokenHandler (via seu express.urlencoded interno) já o
+  // populou — não consome o stream da requisição, então não altera o
+  // comportamento funcional do endpoint. Remover após a investigação.
+  const logTokenRequestOutcome: express.RequestHandler = (req, res, next) => {
+    const startedAt = Date.now();
+    const originalJson = res.json.bind(res);
+    res.json = ((payload: any) => {
+      const clientId = typeof req.body?.client_id === 'string' ? req.body.client_id : '(desconhecido)';
+      const grantType = typeof req.body?.grant_type === 'string' ? req.body.grant_type : '(desconhecido)';
+      const status = res.statusCode;
+      const durationMs = Date.now() - startedAt;
+      if (status >= 200 && status < 300) {
+        console.log(
+          `[OAuth][/token] sucesso client_id=${clientId} grant_type=${grantType} status=${status} durationMs=${durationMs}`
+        );
+      } else {
+        const errorCode = payload && typeof payload === 'object' ? payload.error : undefined;
+        const errorDescription = payload && typeof payload === 'object' ? payload.error_description : undefined;
+        console.warn(
+          `[OAuth][/token] falha client_id=${clientId} grant_type=${grantType} status=${status} error=${errorCode ?? '(desconhecido)'} error_description=${errorDescription ?? '(vazio)'} durationMs=${durationMs}`
+        );
+      }
+      return originalJson(payload);
+    }) as typeof res.json;
+    console.log('[OAuth][/token] entrada na requisição');
+    next();
+  };
+
+  app.use('/token', logTokenRequestOutcome, tokenHandler({ provider: oauthProvider }));
 
   // Metadata OAuth/MCP: reaproveita os helpers do módulo mcpAuthRouter do SDK
   // (createOAuthMetadata + mcpAuthMetadataRouter), SEM instalar as rotas

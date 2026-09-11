@@ -147,9 +147,18 @@ export function createOAuthAuthorizeDetailsHandler(
   const verifyAuthToken = options.verifyAuthToken ?? defaultVerifyAuthToken;
 
   return async (req: Request, res: Response): Promise<void> => {
+    // --- Logging temporário de investigação (ofid_ffed0064a184bfdc) ---
+    // Não loga Authorization/Firebase ID Token, code, tokens ou secrets.
+    const logClientId = typeof req.query.client_id === 'string' ? req.query.client_id : '(vazio)';
+    const logRedirectUri = typeof req.query.redirect_uri === 'string' ? req.query.redirect_uri : '(vazio)';
+    console.log(
+      `[OAuth][GET /api/oauth/authorize/details] entrada client_id=${logClientId} redirect_uri=${logRedirectUri}`
+    );
+
     try {
       const authUser = await verifyAuthToken(req);
       if (!authUser) {
+        console.warn('[OAuth][GET /api/oauth/authorize/details] 401 access_denied (usuário não autenticado)');
         res.status(401).json({
           error: 'access_denied',
           error_description: 'Autenticação necessária para autorizar este cliente.',
@@ -164,6 +173,9 @@ export function createOAuthAuthorizeDetailsHandler(
         client = await resolveClientAndValidateRedirectUri(provider, parsed.clientId, parsed.redirectUri);
       } catch (err) {
         if (err instanceof PreRedirectAuthorizeError) {
+          console.warn(
+            `[OAuth][GET /api/oauth/authorize/details] 400 ${err.errorCode}: ${err.message} (client_id=${logClientId})`
+          );
           res.status(400).json({ error: err.errorCode, error_description: err.message });
           return;
         }
@@ -172,6 +184,9 @@ export function createOAuthAuthorizeDetailsHandler(
 
       const redirectError = validateRedirectEligible(parsed);
       if (redirectError) {
+        console.warn(
+          `[OAuth][GET /api/oauth/authorize/details] erro pré-redirect client_id=${client.client_id} error=${redirectError.errorCode}: ${redirectError.description}`
+        );
         res.json({
           redirectUrl: buildErrorRedirectUrl(
             parsed.redirectUri,
@@ -183,6 +198,7 @@ export function createOAuthAuthorizeDetailsHandler(
         return;
       }
 
+      console.log(`[OAuth][GET /api/oauth/authorize/details] 200 ok client_id=${client.client_id}`);
       res.json({
         clientId: client.client_id,
         clientName: client.client_name || client.client_id,
@@ -211,9 +227,19 @@ export function createOAuthAuthorizeDecisionHandler(
   const verifyAuthToken = options.verifyAuthToken ?? defaultVerifyAuthToken;
 
   return async (req: Request, res: Response): Promise<void> => {
+    // --- Logging temporário de investigação (ofid_ffed0064a184bfdc) ---
+    // Não loga Authorization/Firebase ID Token, code, tokens ou secrets.
+    const logClientId = typeof req.body?.client_id === 'string' ? req.body.client_id : '(vazio)';
+    const logRedirectUri = typeof req.body?.redirect_uri === 'string' ? req.body.redirect_uri : '(vazio)';
+    const logApprove = req.body?.approve === true ? 'aprovado' : req.body?.approve === false ? 'recusado' : '(vazio)';
+    console.log(
+      `[OAuth][POST /api/oauth/authorize/decision] entrada client_id=${logClientId} redirect_uri=${logRedirectUri} decisao=${logApprove}`
+    );
+
     try {
       const authUser = await verifyAuthToken(req);
       if (!authUser) {
+        console.warn('[OAuth][POST /api/oauth/authorize/decision] 401 access_denied (usuário não autenticado)');
         res.status(401).json({
           error: 'access_denied',
           error_description: 'Autenticação necessária para autorizar este cliente.',
@@ -230,6 +256,9 @@ export function createOAuthAuthorizeDecisionHandler(
         client = await resolveClientAndValidateRedirectUri(provider, parsed.clientId, parsed.redirectUri);
       } catch (err) {
         if (err instanceof PreRedirectAuthorizeError) {
+          console.warn(
+            `[OAuth][POST /api/oauth/authorize/decision] 400 ${err.errorCode}: ${err.message} (client_id=${logClientId})`
+          );
           res.status(400).json({ error: err.errorCode, error_description: err.message });
           return;
         }
@@ -238,6 +267,9 @@ export function createOAuthAuthorizeDecisionHandler(
 
       const redirectError = validateRedirectEligible(parsed);
       if (redirectError) {
+        console.warn(
+          `[OAuth][POST /api/oauth/authorize/decision] erro pré-redirect client_id=${client.client_id} error=${redirectError.errorCode}: ${redirectError.description}`
+        );
         res.json({
           redirectUrl: buildErrorRedirectUrl(
             parsed.redirectUri,
@@ -250,6 +282,9 @@ export function createOAuthAuthorizeDecisionHandler(
       }
 
       if (!approve) {
+        console.log(
+          `[OAuth][POST /api/oauth/authorize/decision] access_denied: usuário recusou client_id=${client.client_id}`
+        );
         res.json({
           redirectUrl: buildErrorRedirectUrl(
             parsed.redirectUri,
@@ -289,6 +324,9 @@ export function createOAuthAuthorizeDecisionHandler(
         );
       } catch (err) {
         if (err instanceof OAuthError) {
+          console.warn(
+            `[OAuth][POST /api/oauth/authorize/decision] provider.authorize falhou client_id=${client.client_id} error=${err.errorCode}: ${err.message}`
+          );
           res.json({
             redirectUrl: buildErrorRedirectUrl(parsed.redirectUri, err.errorCode, err.message, parsed.state),
           });
@@ -297,6 +335,10 @@ export function createOAuthAuthorizeDecisionHandler(
         throw err;
       }
 
+      // Nunca logar redirectUrl: contém o authorization code na querystring.
+      console.log(
+        `[OAuth][POST /api/oauth/authorize/decision] autorização concedida client_id=${client.client_id}, redirecionando`
+      );
       res.json({ redirectUrl });
     } catch (err) {
       console.error('[POST /api/oauth/authorize/decision Error]', err);
