@@ -157,6 +157,32 @@ export class FirestoreOAuthProvider implements OAuthServerProvider {
     authorizationCode: string,
     codeVerifier?: string,
     redirectUri?: string,
+    resource?: URL
+  ): Promise<OAuthTokens> {
+    // --- Logging temporário de investigação (ofid_ffed0064a184bfdc) ---
+    // Wrapper fino em torno da lógica original (movida, inalterada, para
+    // exchangeAuthorizationCodeInternal): captura nome/mensagem/stack de
+    // QUALQUER exceção (incluindo InvalidGrantError etc., já esperadas) e
+    // relança o MESMO objeto de erro, preservando exatamente o
+    // comportamento/status atual (400 para OAuthError, 500 para o resto,
+    // decidido pelo tokenHandler do SDK). Nunca loga o code, tokens,
+    // client_secret, code_verifier ou o header Authorization.
+    try {
+      return await this.exchangeAuthorizationCodeInternal(client, authorizationCode, codeVerifier, redirectUri, resource);
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      console.error(
+        `[OAuth][provider.exchangeAuthorizationCode] EXCEÇÃO client_id=${client?.client_id ?? '(desconhecido)'} grant_type=authorization_code name=${error.name} message=${error.message} stack=${error.stack}`
+      );
+      throw err;
+    }
+  }
+
+  private async exchangeAuthorizationCodeInternal(
+    client: OAuthClientInformationFull,
+    authorizationCode: string,
+    codeVerifier?: string,
+    redirectUri?: string,
     _resource?: URL
   ): Promise<OAuthTokens> {
     if (!codeVerifier) {
