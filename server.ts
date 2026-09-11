@@ -1157,6 +1157,26 @@ app.delete('/mcp', (req, res) => {
   });
 });
 
+// Scoped error handler for /mcp: without this, a malformed request body makes
+// express.json() throw before any /mcp route runs, and Express's default
+// error handler answers with an HTML page — which breaks JSON-RPC clients
+// (they fail parsing the leading "<" of "<!DOCTYPE html>"). Kept path-scoped
+// so every other route keeps Express's default (HTML) error behavior.
+app.use('/mcp', (err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (!err) {
+    return next();
+  }
+  if (res.headersSent) {
+    return next(err);
+  }
+  console.error('[MCP Error Handler]', err);
+  res.status(400).json({
+    jsonrpc: '2.0',
+    error: { code: -32700, message: 'Parse error: corpo da requisição não é um JSON-RPC válido.' },
+    id: null,
+  });
+});
+
 // Setup Vite middleware or static serving
 async function start() {
   if (process.env.NODE_ENV !== 'production') {
