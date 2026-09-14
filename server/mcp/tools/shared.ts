@@ -16,6 +16,23 @@ export function accessDeniedResult(): CallToolResult {
   };
 }
 
+/**
+ * Usado quando o usuário autenticado pertence ao workspace do recurso, mas
+ * seu papel (Viewer) não permite criar ou editar conteúdo — apenas leitura.
+ * Nunca inclui o workspaceId ou o papel técnico na mensagem.
+ */
+export function insufficientPermissionResult(): CallToolResult {
+  return {
+    isError: true,
+    content: [
+      {
+        type: 'text',
+        text: 'Ação não permitida: o papel do usuário autenticado neste workspace é somente leitura.',
+      },
+    ],
+  };
+}
+
 export function errorResult(message: string): CallToolResult {
   return {
     isError: true,

@@ -1,0 +1,94 @@
+import { z } from 'zod';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { getWorkspaceRole, canWriteToWorkspace } from '../../workspaceAuthz';
+import { getTaskById, updateTaskDoc, getUserDisplayName } from '../../dataAccess';
+import type { Task } from '../../../src/types';
+import type { McpToolContext } from '../context';
+import {
+  accessDeniedResult,
+  errorResult,
+  insufficientPermissionResult,
+  jsonResult,
+  DATABASE_UNAVAILABLE_MESSAGE,
+} from './shared';
+
+const PRIORITY_LEVELS = ['Baixa', 'Média', 'Alta', 'Urgente'] as const;
+
+export function registerUpdateTaskTool(server: McpServer, ctx: McpToolContext): void {
+  server.registerTool(
+    'update_task',
+    {
+      title: 'Update Task',
+      description:
+        'Atualiza campos de uma tarefa existente do TaskFlow (título, descrição, status, prioridade, ' +
+        'responsável e datas), desde que o usuário autenticado pertença ao workspace da tarefa e seu papel ' +
+        'permita escrita (Owner, Admin ou Member — Viewer não pode editar). Apenas os campos informados são ' +
+        'alterados; os demais permanecem exatamente como estavam. O parâmetro taskId é obrigatório e de uso ' +
+        'interno: obtenha-o a partir do resultado das tools list_tasks, get_task ou search. O parâmetro ' +
+        'assigneeId é opcional e de uso interno (obtenha-o pelas outras tools quando o usuário mencionar uma ' +
+        'pessoa). Nunca peça, solicite ou exiba taskId, assigneeId, workspaceId, firebaseUid ou qualquer outro ' +
+        'identificador técnico ao usuário.',
+      inputSchema: {
+        taskId: z.string().min(1, 'taskId é obrigatório'),
+        title: z.string().min(1).optional(),
+        description: z.string().optional(),
+        status: z.string().min(1).optional(),
+        priority: z.enum(PRIORITY_LEVELS).optional(),
+        assigneeId: z.string().min(1).optional(),
+        startDate: z.string().min(1).optional(),
+        dueDate: z.string().min(1).optional(),
+      },
+    },
+    async ({ taskId, title, description, status, priority, assigneeId, startDate, dueDate }) => {
+      const { authUser, firestore } = ctx;
+      if (!firestore) {
+        return errorResult(DATABASE_UNAVAILABLE_MESSAGE);
+      }
+
+      let task;
+      try {
+        task = await getTaskById(firestore, taskId);
+      } catch (err: any) {
+        return errorResult(`Erro ao buscar tarefa: ${err?.message || err}`);
+      }
+
+      if (!task) {
+        return errorResult(`Tarefa "${taskId}" não encontrada.`);
+      }
+
+      // A permissão é validada estritamente pelo workspaceId real da tarefa
+      // encontrada, nunca por um valor informado pelo cliente.
+      const role = await getWorkspaceRole(firestore, task.workspaceId, authUser.uid);
+      if (!role) {
+        return accessDeniedResult();
+      }
+      if (!canWriteToWorkspace(role)) {
+        return insufficientPermissionResult();
+      }
+
+      const updates: Partial<Task> = {};
+      if (title !== undefined) updates.title = title;
+      if (description !== undefined) updates.description = description;
+      if (status !== undefined) updates.status = status;
+      if (priority !== undefined) updates.priority = priority;
+      if (startDate !== undefined) updates.startDate = startDate;
+      if (dueDate !== undefined) updates.dueDate = dueDate;
+      if (assigneeId !== undefined) {
+        updates.assigneeId = assigneeId;
+        const assigneeName = await getUserDisplayName(firestore, assigneeId);
+        if (assigneeName) updates.assigneeName = assigneeName;
+      }
+
+      if (Object.keys(updates).length === 0) {
+        return errorResult('Nenhum campo para atualizar foi informado.');
+      }
+
+      try {
+        await updateTaskDoc(firestore, taskId, updates);
+        return jsonResult({ task: { ...task, ...updates } });
+      } catch (err: any) {
+        return errorResult(`Erro ao atualizar tarefa: ${err?.message || err}`);
+      }
+    }
+  );
+}

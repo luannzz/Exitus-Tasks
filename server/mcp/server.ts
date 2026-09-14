@@ -6,6 +6,11 @@ import { registerListTasksTool } from './tools/listTasks';
 import { registerGetTaskTool } from './tools/getTask';
 import { registerListSubtasksTool } from './tools/listSubtasks';
 import { registerSearchTool } from './tools/search';
+import { registerCreateProjectTool } from './tools/createProject';
+import { registerCreateTaskTool } from './tools/createTask';
+import { registerCreateSubtaskTool } from './tools/createSubtask';
+import { registerUpdateTaskTool } from './tools/updateTask';
+import { registerUpdateSubtaskTool } from './tools/updateSubtask';
 
 /**
  * Builds a fresh, per-request MCP server bound to the already-authenticated
@@ -29,6 +34,11 @@ export function createMcpServer(
   registerGetTaskTool(server, ctx);
   registerListSubtasksTool(server, ctx);
   registerSearchTool(server, ctx);
+  registerCreateProjectTool(server, ctx);
+  registerCreateTaskTool(server, ctx);
+  registerCreateSubtaskTool(server, ctx);
+  registerUpdateTaskTool(server, ctx);
+  registerUpdateSubtaskTool(server, ctx);
 
   return server;
 }

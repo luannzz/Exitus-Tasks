@@ -1,10 +1,14 @@
 import type { Project, Task, Subtask } from '../src/types';
 
 /**
- * Read-only Firestore Admin data access for the MCP read-only tools.
- * Deliberately independent from src/firebase/dbService.ts (client SDK,
- * used by the frontend) — this module only ever reads via firebase-admin
- * and never writes.
+ * Firestore Admin data access for the MCP tools (read-only queries plus the
+ * create_* mutation tools). Deliberately independent from
+ * src/firebase/dbService.ts (client SDK, used by the frontend) — this
+ * module only ever talks to Firestore via firebase-admin, which runs with
+ * full trust and bypasses firestore.rules entirely. Because of that, every
+ * write path here re-implements the same field shape and role checks the
+ * client SDK + firestore.rules enforce (role checks live in
+ * server/workspaceAuthz.ts) instead of relying on Admin SDK access alone.
  */
 
 export async function getProjectsByWorkspace(
@@ -28,6 +32,15 @@ export async function getTasksByWorkspace(
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Task);
 }
 
+export async function getProjectById(
+  firestore: FirebaseFirestore.Firestore,
+  projectId: string
+): Promise<Project | null> {
+  const docSnap = await firestore.collection('projects').doc(projectId).get();
+  if (!docSnap.exists) return null;
+  return { id: docSnap.id, ...docSnap.data() } as Project;
+}
+
 export async function getTaskById(
   firestore: FirebaseFirestore.Firestore,
   taskId: string
@@ -43,6 +56,126 @@ export async function getSubtasksByTask(
 ): Promise<Subtask[]> {
   const snap = await firestore.collection('subtasks').where('taskId', '==', taskId).get();
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Subtask);
+}
+
+export async function getSubtaskById(
+  firestore: FirebaseFirestore.Firestore,
+  subtaskId: string
+): Promise<Subtask | null> {
+  const docSnap = await firestore.collection('subtasks').doc(subtaskId).get();
+  if (!docSnap.exists) return null;
+  return { id: docSnap.id, ...docSnap.data() } as Subtask;
+}
+
+/**
+ * Resolve o displayName de um usuário (users/{userId}) para preencher campos
+ * de conveniência como leadName/assigneeName/creatorName — o mesmo dado que,
+ * no client SDK, vem da lista de membros já carregada em memória. Retorna
+ * undefined (nunca uma string vazia) quando o usuário não existe ou não tem
+ * displayName, para que o campo opcional seja simplesmente omitido.
+ */
+export async function getUserDisplayName(
+  firestore: FirebaseFirestore.Firestore,
+  userId: string
+): Promise<string | undefined> {
+  const docSnap = await firestore.collection('users').doc(userId).get();
+  if (!docSnap.exists) return undefined;
+  const displayName = docSnap.data()?.displayName;
+  return typeof displayName === 'string' && displayName.length > 0 ? displayName : undefined;
+}
+
+export async function createProjectDoc(
+  firestore: FirebaseFirestore.Firestore,
+  data: Omit<Project, 'id' | 'createdAt'>
+): Promise<Project> {
+  const id = 'proj_' + Date.now();
+  const newProject: Project = {
+    ...data,
+    id,
+    createdAt: new Date().toISOString(),
+  };
+  await firestore.collection('projects').doc(id).set(newProject);
+  return newProject;
+}
+
+export async function createTaskDoc(
+  firestore: FirebaseFirestore.Firestore,
+  data: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'>
+): Promise<Task> {
+  const id = 'task_' + Date.now();
+  const newTask: Task = {
+    ...data,
+    id,
+    createdAt: new Date().toISOString(),
+    subtasksCount: 0,
+    completedSubtasksCount: 0,
+    progress: 0,
+  };
+  await firestore.collection('tasks').doc(id).set(newTask);
+  return newTask;
+}
+
+export async function createSubtaskDoc(
+  firestore: FirebaseFirestore.Firestore,
+  data: Omit<Subtask, 'id' | 'createdAt'>
+): Promise<Subtask> {
+  const id = 'sub_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+  const newSubtask: Subtask = {
+    ...data,
+    id,
+    createdAt: new Date().toISOString(),
+  };
+  await firestore.collection('subtasks').doc(id).set(newSubtask);
+  await syncSubtaskStats(firestore, data.taskId);
+  return newSubtask;
+}
+
+export async function updateTaskDoc(
+  firestore: FirebaseFirestore.Firestore,
+  taskId: string,
+  updates: Partial<Task>
+): Promise<void> {
+  await firestore.collection('tasks').doc(taskId).update(updates);
+}
+
+/**
+ * Atualiza uma subtarefa e, quando a atualização inclui uma mudança de
+ * status, ressincroniza os contadores/progresso da tarefa-pai — mesmo
+ * comportamento de dbService.toggleSubtask, necessário porque essa escrita
+ * não passa pelo client SDK.
+ */
+export async function updateSubtaskDoc(
+  firestore: FirebaseFirestore.Firestore,
+  subtaskId: string,
+  taskId: string,
+  updates: Partial<Subtask>
+): Promise<void> {
+  await firestore.collection('subtasks').doc(subtaskId).update(updates);
+  if (updates.status !== undefined) {
+    await syncSubtaskStats(firestore, taskId);
+  }
+}
+
+/**
+ * Recalcula e persiste subtasksCount/completedSubtasksCount/progress da
+ * tarefa-pai, espelhando dbService._syncSubtaskStats — necessário porque a
+ * criação de subtarefas por aqui não passa pelo client SDK.
+ */
+async function syncSubtaskStats(firestore: FirebaseFirestore.Firestore, taskId: string): Promise<void> {
+  const subtasks = await getSubtasksByTask(firestore, taskId);
+  const total = subtasks.length;
+  const completed = subtasks.filter((s) => s.status === 'Concluído').length;
+
+  const taskRef = firestore.collection('tasks').doc(taskId);
+  const taskSnap = await taskRef.get();
+  const taskStatus = taskSnap.exists ? (taskSnap.data() as Task).status : undefined;
+  const progress = total > 0 ? Math.round((completed / total) * 100) : taskStatus === 'Concluído' ? 100 : 0;
+
+  await taskRef.update({
+    subtasksCount: total,
+    completedSubtasksCount: completed,
+    progress,
+  });
 }
 
 export async function searchWorkspaceContent(

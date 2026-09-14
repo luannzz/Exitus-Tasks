@@ -52,6 +52,17 @@ export async function getWorkspaceRole(
   return null;
 }
 
+/**
+ * Espelha `canWriteInWorkspace()` de firestore.rules: apenas Owner, Admin ou
+ * Member podem criar/editar conteúdo — Viewer é somente leitura. Como as
+ * tools de escrita do MCP usam Firebase Admin (que ignora as regras de
+ * segurança do Firestore), essa checagem precisa ser replicada em código
+ * para preservar a mesma política de permissão por papel.
+ */
+export function canWriteToWorkspace(role: WorkspaceRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Member';
+}
+
 export interface ResolvedUserWorkspace {
   workspaceId: string;
   role: 'Owner' | 'Admin' | 'Member' | 'Viewer';
