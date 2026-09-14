@@ -577,27 +577,15 @@ export const dbService = {
 
     if (isFirebaseConfigured() && db) {
       try {
-        // Busca os vínculos do usuário com workspaces no Firestore (membership)
-        // e, em paralelo, workspaces cujo ownerId aponta para o próprio usuário.
-        // O fallback por ownerId é necessário porque o documento de membership
-        // do Owner pode não existir (ex.: falha ao criar workspaceMembers logo
-        // após a criação do workspace) — sem ele, o workspace ficaria
-        // invisível na listagem mesmo pertencendo ao usuário, espelhando o
-        // mesmo fallback já usado nas regras de segurança (isWorkspaceMember)
-        // e no backend (server/workspaceAuthz.ts).
+        // Busca os vínculos do usuário com workspaces no Firestore (membership).
+        // Esta é a fonte primária e obrigatória: se ela falhar, a listagem
+        // inteira falha (ver catch abaixo), como sempre foi.
         const membersQuery = query(
           collection(db, 'workspaceMembers'),
           where('userId', '==', userId)
         );
-        const ownedQuery = query(
-          collection(db, 'workspaces'),
-          where('ownerId', '==', userId)
-        );
 
-        const [membersSnap, ownedSnap] = await Promise.all([
-          getDocs(membersQuery),
-          getDocs(ownedQuery),
-        ]);
+        const membersSnap = await getDocs(membersQuery);
 
         const workspaceIds = [
           ...new Set(
@@ -631,9 +619,31 @@ export const dbService = {
           (workspace): workspace is Workspace => workspace !== null
         );
 
-        const ownedWorkspaces = ownedSnap.docs.map(
-          (docSnap) => ({ id: docSnap.id, ...docSnap.data() } as Workspace)
-        );
+        // Fallback best-effort: workspaces cujo ownerId aponta para o próprio
+        // usuário, mesmo sem doc de membership (ex.: falha ao criar
+        // workspaceMembers logo após a criação do workspace). Isolado em seu
+        // próprio try/catch e tratado separadamente da busca por membership:
+        // as regras atuais bloqueiam `list` em /workspaces
+        // (allow list: if false — listagem global é intencionalmente
+        // vedada), então esta consulta sempre nega com permission-denied.
+        // Isso é esperado; uma falha aqui NUNCA deve derrubar o resultado de
+        // membership, que é a fonte de verdade e já funciona corretamente.
+        let ownedWorkspaces: Workspace[] = [];
+        try {
+          const ownedQuery = query(
+            collection(db, 'workspaces'),
+            where('ownerId', '==', userId)
+          );
+          const ownedSnap = await getDocs(ownedQuery);
+          ownedWorkspaces = ownedSnap.docs.map(
+            (docSnap) => ({ id: docSnap.id, ...docSnap.data() } as Workspace)
+          );
+        } catch (ownedErr) {
+          console.warn(
+            'TaskFlow: Firestore getWorkspaces ownerId fallback query notice (esperado enquanto "list" em /workspaces permanecer bloqueado pelas regras):',
+            ownedErr
+          );
+        }
 
         return dedupeById([...membershipWorkspaces, ...ownedWorkspaces]);
       } catch (err) {
