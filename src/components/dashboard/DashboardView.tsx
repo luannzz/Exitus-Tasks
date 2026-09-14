@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { Task, Project } from '../../types/index.ts';
+import { composeTaskStatuses } from '../../utils/statusUtils.ts';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import {
@@ -44,7 +45,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectProject,
   onOpenNewTaskModal,
 }) => {
-  const { projects, tasks, members, activityLogs, activeWorkspace, updateTask } = useWorkspace();
+  const { projects, tasks, members, activityLogs, activeWorkspace, updateTask, statuses } = useWorkspace();
   const [timeframe, setTimeframe] = useState<'weekly' | 'monthly' | 'quarterly'>('weekly');
   const [optimizing, setOptimizing] = useState(false);
   const [insightApplied, setInsightApplied] = useState(false);
@@ -83,14 +84,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     })
     .slice(0, 6);
 
-  // Status distribution
-  const statusCounts = {
-    Backlog: tasks.filter((t) => t.status === 'Backlog').length,
-    'A fazer': tasks.filter((t) => t.status === 'A fazer').length,
-    'Em andamento': tasks.filter((t) => t.status === 'Em andamento').length,
-    'Em revisão': tasks.filter((t) => t.status === 'Em revisão').length,
-    Concluído: tasks.filter((t) => t.status === 'Concluído').length,
-  };
+  // Status distribution — inclui status personalizados do workspace (composeTaskStatuses é
+  // a mesma função usada por Kanban/Lista/Minhas Tarefas), sem quebrar os status padrão.
+  const dashboardStatuses = useMemo(() => composeTaskStatuses(statuses, tasks), [statuses, tasks]);
+  const statusCounts = dashboardStatuses.map((status) => ({
+    status,
+    count: tasks.filter((t) => t.status === status).length,
+  }));
 
   // Priority distribution
   const priorityCounts = {
@@ -432,7 +432,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           <div className="space-y-2.5">
-            {Object.entries(statusCounts).map(([status, count]) => {
+            {statusCounts.map(({ status, count }) => {
               const pct = totalTasks > 0 ? Math.round((count / totalTasks) * 100) : 0;
               return (
                 <div key={status} className="space-y-1">

@@ -907,6 +907,11 @@ app.post('/api/workspaces/ensure-owner', async (req, res) => {
 // AI Endpoint: Generate Subtasks
 app.post('/api/ai/subtasks', async (req, res) => {
   try {
+    const authUser = await verifyAuthToken(req);
+    if (!authUser) {
+      return res.status(401).json({ error: 'Não autorizado. Faça login para continuar.' });
+    }
+
     const { title, description, projectName } = req.body;
     if (!title) {
       return res.status(400).json({ error: 'Título da tarefa é obrigatório' });
@@ -973,6 +978,11 @@ Retorne APENAS um objeto JSON no seguinte formato (sem markdown fences):
 // AI Endpoint: Summarize Project
 app.post('/api/ai/summarize-project', async (req, res) => {
   try {
+    const authUser = await verifyAuthToken(req);
+    if (!authUser) {
+      return res.status(401).json({ error: 'Não autorizado. Faça login para continuar.' });
+    }
+
     const { projectName, description, tasks = [] } = req.body;
     const ai = getAIClient();
 
@@ -1043,6 +1053,11 @@ Retorne APENAS um JSON no seguinte formato (sem markdown fences):
 // AI Endpoint: Suggest Priority
 app.post('/api/ai/suggest-priority', async (req, res) => {
   try {
+    const authUser = await verifyAuthToken(req);
+    if (!authUser) {
+      return res.status(401).json({ error: 'Não autorizado. Faça login para continuar.' });
+    }
+
     const { taskTitle, description, dueDate, projectContext } = req.body;
     const ai = getAIClient();
 
@@ -1095,6 +1110,11 @@ Retorne APENAS um JSON no seguinte formato:
 // AI Endpoint: Enhance/Generate Task Description
 app.post('/api/ai/task-description', async (req, res) => {
   try {
+    const authUser = await verifyAuthToken(req);
+    if (!authUser) {
+      return res.status(401).json({ error: 'Não autorizado. Faça login para continuar.' });
+    }
+
     const { title, roughNotes, projectName } = req.body;
     const ai = getAIClient();
 

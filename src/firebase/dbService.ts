@@ -2071,8 +2071,12 @@ export const dbService = {
     if (isFirebaseConfigured() && db) {
       try {
         await setDoc(doc(db, 'tags', id), newTag);
+        return newTag;
       } catch (e) {
-        console.warn(e);
+        console.error('TaskFlow: Firestore createTag error:', e);
+        if (isAuthenticatedFirestoreUser()) {
+          throw e;
+        }
       }
     }
 

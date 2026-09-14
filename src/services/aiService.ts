@@ -1,3 +1,10 @@
+import { getCurrentAuthToken } from './invitationApiService';
+
+async function buildAuthHeaders(): Promise<Record<string, string>> {
+  const token = await getCurrentAuthToken();
+  return token ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } : { 'Content-Type': 'application/json' };
+}
+
 export interface AISubtaskSuggestion {
   title: string;
   priority: 'Alta' | 'Média' | 'Baixa';
@@ -22,7 +29,7 @@ export const aiService = {
     try {
       const res = await fetch('/api/ai/subtasks', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await buildAuthHeaders(),
         body: JSON.stringify({ title, description, projectName }),
       });
       if (!res.ok) {
@@ -45,7 +52,7 @@ export const aiService = {
     try {
       const res = await fetch('/api/ai/summarize-project', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await buildAuthHeaders(),
         body: JSON.stringify({ projectName, description, tasks }),
       });
       if (!res.ok) {
@@ -77,7 +84,7 @@ export const aiService = {
     try {
       const res = await fetch('/api/ai/suggest-priority', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await buildAuthHeaders(),
         body: JSON.stringify({ taskTitle, description, dueDate, projectContext }),
       });
       if (!res.ok) throw new Error('Falha ao sugerir prioridade');
@@ -94,7 +101,7 @@ export const aiService = {
     try {
       const res = await fetch('/api/ai/task-description', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await buildAuthHeaders(),
         body: JSON.stringify({ title, roughNotes, projectName }),
       });
       if (!res.ok) throw new Error('Falha ao estruturar descrição');
