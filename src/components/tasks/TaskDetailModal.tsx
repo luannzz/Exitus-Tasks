@@ -189,14 +189,18 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
       newSubtaskData.dueDate = newSubtaskDueDate;
     }
 
-    await dbService.createSubtask(newSubtaskData, author);
+    try {
+      await dbService.createSubtask(newSubtaskData, author);
 
-    setNewSubtaskTitle('');
-    setNewSubtaskPriority('Média');
-    setNewSubtaskAssigneeId('');
-    setNewSubtaskDueDate('');
-    loadDetails(currentTask.id);
-    showToast('Subtarefa adicionada', 'success');
+      setNewSubtaskTitle('');
+      setNewSubtaskPriority('Média');
+      setNewSubtaskAssigneeId('');
+      setNewSubtaskDueDate('');
+      loadDetails(currentTask.id);
+      showToast('Subtarefa adicionada', 'success');
+    } catch (err) {
+      showToast('Erro ao adicionar subtarefa.', 'error');
+    }
   };
 
   const handleToggleSubtask = async (sub: Subtask) => {
@@ -270,39 +274,50 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   };
 
   const handleAcceptAISubtask = async (suggestion: AISubtaskSuggestion) => {
-    await dbService.createSubtask(
-      {
-        taskId: currentTask.id,
-        workspaceId: currentTask.workspaceId,
-        projectId: currentTask.projectId,
-        title: suggestion.title,
-        status: 'Pendente',
-        priority: suggestion.priority,
-      },
-      author
-    );
-    setSuggestedSubtasks((prev) => prev.filter((s) => s.title !== suggestion.title));
-    loadDetails(currentTask.id);
-    showToast(`Subtarefa "${suggestion.title}" adicionada!`, 'success');
-  };
-
-  const handleAcceptAllAISubtasks = async () => {
-    for (const sug of suggestedSubtasks) {
+    try {
       await dbService.createSubtask(
         {
           taskId: currentTask.id,
           workspaceId: currentTask.workspaceId,
           projectId: currentTask.projectId,
-          title: sug.title,
+          title: suggestion.title,
           status: 'Pendente',
-          priority: sug.priority,
+          priority: suggestion.priority,
         },
         author
       );
+      setSuggestedSubtasks((prev) => prev.filter((s) => s.title !== suggestion.title));
+      loadDetails(currentTask.id);
+      showToast(`Subtarefa "${suggestion.title}" adicionada!`, 'success');
+    } catch (err) {
+      showToast('Erro ao adicionar subtarefa.', 'error');
     }
-    setSuggestedSubtasks([]);
-    loadDetails(currentTask.id);
-    showToast('Todas as sugestões foram adicionadas!', 'success');
+  };
+
+  const handleAcceptAllAISubtasks = async () => {
+    try {
+      for (const sug of suggestedSubtasks) {
+        await dbService.createSubtask(
+          {
+            taskId: currentTask.id,
+            workspaceId: currentTask.workspaceId,
+            projectId: currentTask.projectId,
+            title: sug.title,
+            status: 'Pendente',
+            priority: sug.priority,
+          },
+          author
+        );
+      }
+      setSuggestedSubtasks([]);
+      loadDetails(currentTask.id);
+      showToast('Todas as sugestões foram adicionadas!', 'success');
+    } catch (err) {
+      // Algumas subtarefas podem já ter sido persistidas antes da falha;
+      // recarrega os detalhes para refletir o que de fato foi salvo.
+      loadDetails(currentTask.id);
+      showToast('Erro ao adicionar as subtarefas sugeridas.', 'error');
+    }
   };
 
   // AI Description Enhancement

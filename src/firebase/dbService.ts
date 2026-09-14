@@ -77,6 +77,26 @@ function saveLocalStore(store: StoreType) {
   }
 }
 
+function dedupeById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const item of items) {
+    if (!item?.id || seen.has(item.id)) continue;
+    seen.add(item.id);
+    result.push(item);
+  }
+  return result;
+}
+
+// Usuário autenticado de fato via Firebase Auth (sessão real), diferente de
+// um uid "demo"/local usado sem login. Para esses usuários, Firestore é a
+// única fonte de verdade em operações de escrita: erros de persistência
+// devem propagar para a UI em vez de degradar silenciosamente para o
+// localStorage (o que mascarava falhas, como em createWorkspace/createProject).
+function isAuthenticatedFirestoreUser(): boolean {
+  return !!(auth && auth.currentUser);
+}
+
 // Local snapshot event listeners
 type Listener = () => void;
 const localListeners = new Set<Listener>();
@@ -557,13 +577,27 @@ export const dbService = {
 
     if (isFirebaseConfigured() && db) {
       try {
-        // Busca apenas os vínculos do usuário com workspaces no Firestore
+        // Busca os vínculos do usuário com workspaces no Firestore (membership)
+        // e, em paralelo, workspaces cujo ownerId aponta para o próprio usuário.
+        // O fallback por ownerId é necessário porque o documento de membership
+        // do Owner pode não existir (ex.: falha ao criar workspaceMembers logo
+        // após a criação do workspace) — sem ele, o workspace ficaria
+        // invisível na listagem mesmo pertencendo ao usuário, espelhando o
+        // mesmo fallback já usado nas regras de segurança (isWorkspaceMember)
+        // e no backend (server/workspaceAuthz.ts).
         const membersQuery = query(
           collection(db, 'workspaceMembers'),
           where('userId', '==', userId)
         );
+        const ownedQuery = query(
+          collection(db, 'workspaces'),
+          where('ownerId', '==', userId)
+        );
 
-        const membersSnap = await getDocs(membersQuery);
+        const [membersSnap, ownedSnap] = await Promise.all([
+          getDocs(membersQuery),
+          getDocs(ownedQuery),
+        ]);
 
         const workspaceIds = [
           ...new Set(
@@ -576,12 +610,7 @@ export const dbService = {
           ),
         ];
 
-        // Se o usuário não possui nenhum membership no Firestore, retorna [] diretamente
-        if (workspaceIds.length === 0) {
-          return [];
-        }
-
-        // Busca cada workspace individualmente
+        // Busca cada workspace vinculado por membership individualmente
         const workspaceResults = await Promise.all(
           workspaceIds.map(async (workspaceId) => {
             const workspaceRef = doc(db, 'workspaces', workspaceId);
@@ -598,11 +627,15 @@ export const dbService = {
           })
         );
 
-        const workspaces = workspaceResults.filter(
+        const membershipWorkspaces = workspaceResults.filter(
           (workspace): workspace is Workspace => workspace !== null
         );
 
-        return workspaces;
+        const ownedWorkspaces = ownedSnap.docs.map(
+          (docSnap) => ({ id: docSnap.id, ...docSnap.data() } as Workspace)
+        );
+
+        return dedupeById([...membershipWorkspaces, ...ownedWorkspaces]);
       } catch (err) {
         console.warn('TaskFlow: Firestore getWorkspaces query notice:', err);
         // Firestore é a fonte de verdade para usuários autenticados.
@@ -764,7 +797,14 @@ export const dbService = {
         await setDoc(doc(db, 'workspaceMembers', memberId), newMember);
         return newWs;
       } catch (e) {
-        console.warn('Firestore create workspace fallback', e);
+        console.error('TaskFlow: Firestore createWorkspace error:', e);
+        // Para usuários autenticados, Firestore é a fonte de verdade: um erro
+        // real de persistência deve chegar à UI, em vez de cair silenciosamente
+        // para o localStorage (o que fazia a UI exibir "sucesso" para um
+        // workspace que, na prática, nunca ficou visível/consistente).
+        if (isAuthenticatedFirestoreUser()) {
+          throw e;
+        }
       }
     }
 
@@ -1141,7 +1181,10 @@ export const dbService = {
         await setDoc(doc(db, 'projects', id), newProj);
         return newProj;
       } catch (e) {
-        console.warn(e);
+        console.error('TaskFlow: Firestore createProject error:', e);
+        if (isAuthenticatedFirestoreUser()) {
+          throw e;
+        }
       }
     }
 
@@ -1248,7 +1291,10 @@ export const dbService = {
         notifyLocalListeners();
         return newTask;
       } catch (e) {
-        console.warn(e);
+        console.error('TaskFlow: Firestore createTask error:', e);
+        if (isAuthenticatedFirestoreUser()) {
+          throw e;
+        }
       }
     }
 
@@ -1561,7 +1607,10 @@ export const dbService = {
         notifyLocalListeners();
         return newSub;
       } catch (e) {
-        console.warn('TaskFlow: Firestore createSubtask error:', e);
+        console.error('TaskFlow: Firestore createSubtask error:', e);
+        if (isAuthenticatedFirestoreUser()) {
+          throw e;
+        }
       }
     }
 

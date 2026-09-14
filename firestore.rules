@@ -88,7 +88,9 @@ service cloud.firestore {
 
     // 3. Membros do Workspace (/workspaceMembers/{memberDocId})
     // - Leitura: membros do workspace ou o próprio usuário.
-    // - Criação: BLOQUEADA PARA O CLIENTE. Apenas o backend pode criar membros via aceite de convite.
+    // - Criação: BLOQUEADA PARA O CLIENTE, exceto o auto-bootstrap do Owner
+    //   (ver abaixo). Adicionar outros membros é feito exclusivamente pelo
+    //   backend via aceite de convite.
     // - Atualização: apenas Admin/Owner; restrita a displayName, photoURL e role (proibido promover a Owner ou alterar o Owner existente).
     // - Imutabilidade: userId, workspaceId, joinedAt e email não podem ser alterados.
     // - Exclusão: Admin/Owner podem remover membros (Owner nunca pode ser removido); membros podem sair voluntariamente (exceto Owner).
@@ -97,9 +99,24 @@ service cloud.firestore {
         resource.data.userId == request.auth.uid ||
         isWorkspaceMember(resource.data.workspaceId)
       );
-      
-      // Criação direta bloqueada para o frontend
-      allow create: if false;
+
+      // Criação direta é bloqueada para o cliente, com uma única exceção:
+      // o próprio criador do workspace pode fazer o bootstrap de sua
+      // membership como Owner logo após criar o workspace (mesma operação
+      // atômica lógica de createWorkspace()). Isso exige que:
+      //  - o memberDocId siga estritamente o padrão `${workspaceId}_${uid}`;
+      //  - o usuário autenticado seja o próprio `userId` do documento;
+      //  - o papel declarado seja exatamente 'Owner';
+      //  - o workspace já exista e seu `ownerId` seja o usuário autenticado.
+      // Isso impede a criação arbitrária de memberships (para si com outro
+      // papel, ou para workspaces de terceiros): qualquer outra adição de
+      // membro continua exclusiva do backend via aceite de convite.
+      allow create: if isAuthenticated() &&
+                       memberDocId == request.resource.data.workspaceId + '_' + request.auth.uid &&
+                       request.resource.data.userId == request.auth.uid &&
+                       request.resource.data.role == 'Owner' &&
+                       exists(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)) &&
+                       get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.ownerId == request.auth.uid;
 
       // Atualização estrita e controlada
       allow update: if isAuthenticated() &&
