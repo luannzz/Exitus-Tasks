@@ -1,4 +1,4 @@
-import type { Project, Task } from '../src/types';
+import type { Project, Task, Subtask } from '../src/types';
 
 /**
  * Read-only Firestore Admin data access for the MCP read-only tools.
@@ -35,6 +35,14 @@ export async function getTaskById(
   const docSnap = await firestore.collection('tasks').doc(taskId).get();
   if (!docSnap.exists) return null;
   return { id: docSnap.id, ...docSnap.data() } as Task;
+}
+
+export async function getSubtasksByTask(
+  firestore: FirebaseFirestore.Firestore,
+  taskId: string
+): Promise<Subtask[]> {
+  const snap = await firestore.collection('subtasks').where('taskId', '==', taskId).get();
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Subtask);
 }
 
 export async function searchWorkspaceContent(

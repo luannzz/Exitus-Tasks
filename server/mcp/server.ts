@@ -4,6 +4,7 @@ import { registerGetWorkspaceInfoTool } from './tools/getWorkspaceInfo';
 import { registerListProjectsTool } from './tools/listProjects';
 import { registerListTasksTool } from './tools/listTasks';
 import { registerGetTaskTool } from './tools/getTask';
+import { registerListSubtasksTool } from './tools/listSubtasks';
 import { registerSearchTool } from './tools/search';
 
 /**
@@ -26,6 +27,7 @@ export function createMcpServer(
   registerListProjectsTool(server, ctx);
   registerListTasksTool(server, ctx);
   registerGetTaskTool(server, ctx);
+  registerListSubtasksTool(server, ctx);
   registerSearchTool(server, ctx);
 
   return server;
