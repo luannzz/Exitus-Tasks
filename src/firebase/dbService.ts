@@ -77,6 +77,53 @@ function saveLocalStore(store: StoreType) {
   }
 }
 
+// Verdadeiro apenas para um objeto "plano" (literal `{}` ou `Object.create(null)`),
+// nunca para instâncias de classe. Isso é o que permite ao stripUndefined()
+// recursar com segurança em objetos de dados comuns, ao mesmo tempo em que
+// preserva intocados valores especiais do Firestore que também são `object`
+// mas têm outro protótipo — Timestamp, GeoPoint, DocumentReference e os
+// sentinels de FieldValue (serverTimestamp(), arrayUnion(), deleteField()...).
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+// Remove recursivamente apenas as propriedades com valor `undefined` (nunca
+// `null`) de objetos simples e arrays, antes de gravar no Firestore.
+//
+// O SDK do Firestore rejeita `undefined` em setDoc()/updateDoc() com
+// "Unsupported field value: undefined" — mas campos opcionais vindos de
+// formulários (ex.: `startDate: startDate || undefined`) ou de authService
+// (ex.: `photoURL: user.photoURL || undefined`) frequentemente chegam com
+// esse valor. Diferente de "excluir" um campo (que exige o sentinel
+// deleteField() em updateDoc), aqui o campo é apenas omitido do payload —
+// equivalente a nunca tê-lo definido, o comportamento correto para create().
+//
+// `null`, arrays, Timestamps, GeoPoints, DocumentReferences e sentinels de
+// FieldValue (incluindo deleteField()) são preservados como estão: não são
+// objetos "planos" (ou, no caso de `null`, nem passam pela recursão), então
+// nunca são percorridos nem alterados.
+export function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefined(item)) as unknown as T;
+  }
+
+  if (isPlainObject(value)) {
+    const result: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value)) {
+      if (val === undefined) continue;
+      result[key] = stripUndefined(val);
+    }
+    return result as T;
+  }
+
+  return value;
+}
+
 function dedupeById<T extends { id: string }>(items: T[]): T[] {
   const seen = new Set<string>();
   const result: T[] = [];
@@ -792,7 +839,7 @@ export const dbService = {
 
     if (isFirebaseConfigured() && db) {
       try {
-        await setDoc(doc(db, 'workspaces', wsId), newWs);
+        await setDoc(doc(db, 'workspaces', wsId), stripUndefined(newWs));
         const memberId = `${wsId}_${user.uid}`;
         const newMember: WorkspaceMember = {
           id: memberId,
@@ -804,7 +851,7 @@ export const dbService = {
           photoURL: user.photoURL,
           joinedAt: new Date().toISOString(),
         };
-        await setDoc(doc(db, 'workspaceMembers', memberId), newMember);
+        await setDoc(doc(db, 'workspaceMembers', memberId), stripUndefined(newMember));
         return newWs;
       } catch (e) {
         console.error('TaskFlow: Firestore createWorkspace error:', e);
@@ -838,7 +885,10 @@ export const dbService = {
   async updateWorkspace(workspaceId: string, data: Partial<Workspace>): Promise<void> {
     if (isFirebaseConfigured() && db) {
       try {
-        await updateDoc(doc(db, 'workspaces', workspaceId), { ...data, updatedAt: new Date().toISOString() });
+        await updateDoc(
+          doc(db, 'workspaces', workspaceId),
+          stripUndefined({ ...data, updatedAt: new Date().toISOString() })
+        );
         return;
       } catch (e) {
         console.warn(e);
@@ -948,7 +998,7 @@ export const dbService = {
 
     if (isFirebaseConfigured() && db) {
       try {
-        await setDoc(doc(db, 'workspaceMembers', member.id), member);
+        await setDoc(doc(db, 'workspaceMembers', member.id), stripUndefined(member));
         return member;
       } catch (e) {
         console.warn(e);
@@ -964,7 +1014,7 @@ export const dbService = {
   async updateMemberRole(memberId: string, role: WorkspaceRole): Promise<void> {
     if (isFirebaseConfigured() && db) {
       try {
-        await updateDoc(doc(db, 'workspaceMembers', memberId), { role });
+        await updateDoc(doc(db, 'workspaceMembers', memberId), stripUndefined({ role }));
         return;
       } catch (e) {
         console.warn(e);
@@ -1188,7 +1238,7 @@ export const dbService = {
 
     if (isFirebaseConfigured() && db) {
       try {
-        await setDoc(doc(db, 'projects', id), newProj);
+        await setDoc(doc(db, 'projects', id), stripUndefined(newProj));
         return newProj;
       } catch (e) {
         console.error('TaskFlow: Firestore createProject error:', e);
@@ -1207,7 +1257,10 @@ export const dbService = {
   async updateProject(projectId: string, data: Partial<Project>): Promise<void> {
     if (isFirebaseConfigured() && db) {
       try {
-        await updateDoc(doc(db, 'projects', projectId), { ...data, updatedAt: new Date().toISOString() });
+        await updateDoc(
+          doc(db, 'projects', projectId),
+          stripUndefined({ ...data, updatedAt: new Date().toISOString() })
+        );
         return;
       } catch (e) {
         console.warn(e);
@@ -1289,7 +1342,7 @@ export const dbService = {
 
     if (isFirebaseConfigured() && db) {
       try {
-        await setDoc(doc(db, 'tasks', id), newTask);
+        await setDoc(doc(db, 'tasks', id), stripUndefined(newTask));
         await this._logActivity({
           taskId: id,
           workspaceId: taskData.workspaceId,
@@ -1353,7 +1406,7 @@ export const dbService = {
           if (prevSnap.exists()) prev = { id: prevSnap.id, ...prevSnap.data() } as Task;
         }
 
-        await updateDoc(taskRef, data);
+        await updateDoc(taskRef, stripUndefined(data));
 
         if (author && prev) {
           const changes = this._describeTaskChanges(prev, data);
@@ -1602,7 +1655,7 @@ export const dbService = {
 
     if (isFirebaseConfigured() && db) {
       try {
-        await setDoc(doc(db, 'subtasks', id), newSub);
+        await setDoc(doc(db, 'subtasks', id), stripUndefined(newSub));
         await this._syncSubtaskStats(data.taskId);
         if (author) {
           await this._logActivity({
@@ -1659,7 +1712,7 @@ export const dbService = {
           if (prevSnap.exists()) prev = { id: prevSnap.id, ...prevSnap.data() } as Subtask;
         }
 
-        await updateDoc(subRef, data);
+        await updateDoc(subRef, stripUndefined(data));
 
         if (author && prev && data.title !== undefined && data.title !== prev.title) {
           await this._logActivity({
