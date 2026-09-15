@@ -134,6 +134,35 @@ const AppContent: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // Abre a tarefa relacionada a uma notificação (ex.: menção em comentário
+  // abre direto na aba Comentários), trocando de workspace se necessário.
+  const handleOpenNotification = (notification: AppNotification) => {
+    if (!notification.taskId) return;
+
+    if (notification.workspaceId && notification.workspaceId !== activeWorkspace?.id) {
+      setActiveWorkspaceId(notification.workspaceId);
+    }
+    setSelectedProjectId(null);
+
+    const initialTab = notification.type === 'mention' || notification.type === 'comment'
+      ? 'comments'
+      : 'subtasks';
+    setTaskDetailInitialTab(initialTab);
+    setSelectedTaskId(notification.taskId);
+    setIsTaskDetailOpen(true);
+  };
+
+  // Permite que um clique em uma notificação nativa do navegador (disparada
+  // pelo NotificationContext quando a aba está em segundo plano) traga esta
+  // aba para o foco e abra a mesma tarefa que um clique na Caixa de Entrada abriria.
+  // Precisa ficar ANTES dos returns condicionais abaixo (loading / não
+  // autenticado): um Hook posicionado depois deles seria pulado nessas
+  // renderizações e chamado nas demais, violando as Regras de Hooks (React
+  // exige o mesmo número de Hooks, na mesma ordem, em toda renderização).
+  useEffect(() => {
+    registerOpenHandler(handleOpenNotification);
+  });
+
   // Show loading spinner during initial boot
   if (authLoading || (user && wsLoading)) {
     return (
@@ -171,31 +200,6 @@ const AppContent: React.FC = () => {
     setSelectedTaskId(task.id);
     setIsTaskDetailOpen(true);
   };
-
-  // Abre a tarefa relacionada a uma notificação (ex.: menção em comentário
-  // abre direto na aba Comentários), trocando de workspace se necessário.
-  const handleOpenNotification = (notification: AppNotification) => {
-    if (!notification.taskId) return;
-
-    if (notification.workspaceId && notification.workspaceId !== activeWorkspace?.id) {
-      setActiveWorkspaceId(notification.workspaceId);
-    }
-    setSelectedProjectId(null);
-
-    const initialTab = notification.type === 'mention' || notification.type === 'comment'
-      ? 'comments'
-      : 'subtasks';
-    setTaskDetailInitialTab(initialTab);
-    setSelectedTaskId(notification.taskId);
-    setIsTaskDetailOpen(true);
-  };
-
-  // Permite que um clique em uma notificação nativa do navegador (disparada
-  // pelo NotificationContext quando a aba está em segundo plano) traga esta
-  // aba para o foco e abra a mesma tarefa que um clique na Caixa de Entrada abriria.
-  useEffect(() => {
-    registerOpenHandler(handleOpenNotification);
-  });
 
   const handleOpenNewTask = (projectId?: string, status?: TaskStatus) => {
     setTaskModalDefaultProject(projectId || selectedProjectId || undefined);
