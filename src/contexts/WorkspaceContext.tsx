@@ -65,7 +65,7 @@ const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefin
 
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
-  const { showToast } = useNotifications();
+  const { showToast, syncAccessibleWorkspaces } = useNotifications();
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(null);
@@ -173,6 +173,16 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   useEffect(() => {
     loadWorkspaces();
   }, [loadWorkspaces]);
+
+  // Informa o NotificationContext de quais workspaces o usuário acessa hoje,
+  // para que ele filtre notificações órfãs (ex.: de um workspace já excluído
+  // ou de onde o usuário foi removido). Só sincroniza após a carga inicial
+  // (loading === false) para não zerar a lista de workspaces momentaneamente
+  // vazia e esconder notificações válidas antes do primeiro fetch terminar.
+  useEffect(() => {
+    if (loading) return;
+    syncAccessibleWorkspaces(workspaces.map((w) => w.id));
+  }, [workspaces, loading, syncAccessibleWorkspaces]);
 
   useEffect(() => {
     loadWorkspaceDetails();

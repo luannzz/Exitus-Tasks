@@ -902,10 +902,60 @@ export const dbService = {
     }
   },
 
+  // Exclui o workspace e tudo que pertence a ele. Só apagar o doc do
+  // workspace (como era feito antes) deixava projetos/tarefas/subtarefas/
+  // comentários/tags/status/membros e notificações órfãos no Firestore —
+  // por exemplo, notificações de workspaces de teste já excluídos
+  // continuavam aparecendo indefinidamente na Caixa de Entrada de quem as
+  // recebeu. A ordem importa: tudo que depende do workspace ainda existir
+  // (ou da membership do Owner) é apagado ANTES do próprio workspace.
+  //
+  // Limite conhecido das regras de segurança: `notifications` só pode ser
+  // apagada pelo próprio destinatário (resource.data.userId == auth.uid),
+  // então só conseguimos limpar aqui as notificações de quem está excluindo
+  // o workspace — as de outros membros ficam órfãs no Firestore e por isso
+  // também são filtradas na leitura (ver accessibleWorkspaceIds em
+  // NotificationContext), que é a defesa real contra notificações órfãs já
+  // existentes (inclusive as de deleções feitas fora do app, ex.: console).
+  // `workspaceInvitations` e `activityLogs` são geridos pelo backend / são
+  // propositalmente imutáveis e por isso não são apagados pelo cliente.
   async deleteWorkspace(workspaceId: string): Promise<void> {
     if (isFirebaseConfigured() && db) {
       try {
+        const deleteByWorkspace = async (
+          collectionName: string,
+          extraConstraints: ReturnType<typeof where>[] = []
+        ) => {
+          try {
+            const q = query(
+              collection(db!, collectionName),
+              where('workspaceId', '==', workspaceId),
+              ...extraConstraints
+            );
+            const snap = await getDocs(q);
+            await Promise.allSettled(snap.docs.map((d) => deleteDoc(d.ref)));
+          } catch (err) {
+            console.warn(`TaskFlow: Falha ao limpar "${collectionName}" do workspace ${workspaceId}:`, err);
+          }
+        };
+
+        const currentUid = auth?.currentUser?.uid;
+
+        await Promise.all([
+          deleteByWorkspace('tasks'),
+          deleteByWorkspace('subtasks'),
+          deleteByWorkspace('comments'),
+          deleteByWorkspace('projects'),
+          deleteByWorkspace('tags'),
+          deleteByWorkspace('statuses'),
+          deleteByWorkspace('workspaceMembers'),
+          currentUid
+            ? deleteByWorkspace('notifications', [where('userId', '==', currentUid)])
+            : Promise.resolve(),
+        ]);
+
         await deleteDoc(doc(db, 'workspaces', workspaceId));
+        notifyLocalListeners();
         return;
       } catch (e) {
         console.warn(e);
@@ -917,6 +967,11 @@ export const dbService = {
     store.projects = store.projects.filter((p) => p.workspaceId !== workspaceId);
     store.tasks = store.tasks.filter((t) => t.workspaceId !== workspaceId);
     store.subtasks = store.subtasks.filter((s) => s.workspaceId !== workspaceId);
+    store.comments = store.comments.filter((c) => c.workspaceId !== workspaceId);
+    store.tags = store.tags.filter((t) => t.workspaceId !== workspaceId);
+    store.statuses = store.statuses.filter((s) => s.workspaceId !== workspaceId);
+    store.notifications = store.notifications.filter((n) => n.workspaceId !== workspaceId);
+    store.activityLogs = store.activityLogs.filter((l) => l.workspaceId !== workspaceId);
     saveLocalStore(store);
   },
 
@@ -2165,8 +2220,12 @@ export const dbService = {
     if (isFirebaseConfigured() && db) {
       try {
         await setDoc(doc(db, 'notifications', id), newNotif);
+        return newNotif;
       } catch (e) {
         console.warn('TaskFlow: Firestore createNotification error:', e);
+        if (isAuthenticatedFirestoreUser()) {
+          throw e;
+        }
       }
     }
 
@@ -2199,6 +2258,7 @@ export const dbService = {
     if (isFirebaseConfigured() && db) {
       try {
         await updateDoc(doc(db, 'notifications', id), { read: true });
+        return;
       } catch (e) {
         console.warn(e);
       }
@@ -2221,6 +2281,7 @@ export const dbService = {
         );
         const snap = await getDocs(q);
         await Promise.all(snap.docs.map((d) => updateDoc(d.ref, { read: true })));
+        return;
       } catch (e) {
         console.warn('TaskFlow: Firestore markAllNotificationsAsRead error:', e);
       }
@@ -2264,9 +2325,37 @@ export const dbService = {
     saveLocalStore(store);
   },
 
-  // Ouve em tempo real as notificações do usuário (Firestore onSnapshot) e,
-  // no modo local, reage a qualquer escrita no store (ver notifyLocalListeners).
+  // Ouve em tempo real as notificações do usuário. Quando o Firestore está
+  // configurado ele é a ÚNICA fonte de verdade (onSnapshot) — diferente de
+  // dbService.subscribe() (usado por tarefas/projetos), aqui o handler local
+  // lê diretamente de getLocalStore() em vez de re-buscar do Firestore, então
+  // ele nunca reflete notificações criadas por OUTRO usuário/sessão. Manter os
+  // dois listeners ativos ao mesmo tempo criava uma corrida: qualquer escrita
+  // local do próprio usuário em qualquer parte do app (ex.: criar uma tarefa)
+  // dispara notifyLocalListeners() e o localHandler sobrescrevia o estado com
+  // a lista (incompleta) do localStorage, apagando menções recém-recebidas em
+  // tempo real até a próxima recarga da página. Por isso o fallback local só
+  // é usado quando o Firestore de fato não está disponível.
   subscribeToNotifications(userId: string, onChange: (list: AppNotification[]) => void): () => void {
+    if (isFirebaseConfigured() && db && userId) {
+      try {
+        const q = query(collection(db, 'notifications'), where('userId', '==', userId));
+        const unsubFs = onSnapshot(
+          q,
+          (snap) => {
+            const list: AppNotification[] = [];
+            snap.forEach((d) => list.push({ id: d.id, ...d.data() } as AppNotification));
+            list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+            onChange(list);
+          },
+          (err) => console.warn('TaskFlow: Firestore notifications snapshot error:', err)
+        );
+        return () => unsubFs();
+      } catch (err) {
+        console.warn('TaskFlow: Could not attach Firestore notifications listener:', err);
+      }
+    }
+
     const localHandler = () => {
       const store = getLocalStore();
       const list = store.notifications
@@ -2277,28 +2366,8 @@ export const dbService = {
     localListeners.add(localHandler);
     localHandler();
 
-    let unsubFs: (() => void) | null = null;
-    if (isFirebaseConfigured() && db && userId) {
-      try {
-        const q = query(collection(db, 'notifications'), where('userId', '==', userId));
-        unsubFs = onSnapshot(
-          q,
-          (snap) => {
-            const list: AppNotification[] = [];
-            snap.forEach((d) => list.push({ id: d.id, ...d.data() } as AppNotification));
-            list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-            onChange(list);
-          },
-          (err) => console.warn('TaskFlow: Firestore notifications snapshot error:', err)
-        );
-      } catch (err) {
-        console.warn('TaskFlow: Could not attach Firestore notifications listener:', err);
-      }
-    }
-
     return () => {
       localListeners.delete(localHandler);
-      if (unsubFs) unsubFs();
     };
   },
 

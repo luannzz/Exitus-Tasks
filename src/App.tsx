@@ -34,7 +34,7 @@ const AppContent: React.FC = () => {
     refreshData,
     setActiveWorkspaceId,
   } = useWorkspace();
-  const { showToast } = useNotifications();
+  const { showToast, registerOpenHandler } = useNotifications();
 
   // Invite Token Handling
   const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(null);
@@ -189,6 +189,13 @@ const AppContent: React.FC = () => {
     setSelectedTaskId(notification.taskId);
     setIsTaskDetailOpen(true);
   };
+
+  // Permite que um clique em uma notificação nativa do navegador (disparada
+  // pelo NotificationContext quando a aba está em segundo plano) traga esta
+  // aba para o foco e abra a mesma tarefa que um clique na Caixa de Entrada abriria.
+  useEffect(() => {
+    registerOpenHandler(handleOpenNotification);
+  });
 
   const handleOpenNewTask = (projectId?: string, status?: TaskStatus) => {
     setTaskModalDefaultProject(projectId || selectedProjectId || undefined);

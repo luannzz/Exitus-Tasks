@@ -15,6 +15,7 @@ import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { dbService } from '../../firebase/dbService.ts';
 import { aiService, AISubtaskSuggestion } from '../../services/aiService.ts';
+import { formatCalendarDate, isCalendarDateBefore } from '../../utils/dateUtils.ts';
 import { Modal } from '../ui/Modal.tsx';
 import { StatusSelect } from './StatusSelect.tsx';
 import { TagPicker } from './TagPicker.tsx';
@@ -918,7 +919,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                                 const isOverdue =
                                   !!sub.dueDate &&
                                   sub.status !== 'Concluído' &&
-                                  new Date(sub.dueDate) < new Date(new Date().toDateString());
+                                  isCalendarDateBefore(sub.dueDate);
                                 return (
                                   <button
                                     type="button"
@@ -939,12 +940,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                                     )}
                                     <span className="opacity-70">Prazo:</span>
                                     <span>
-                                      {sub.dueDate
-                                        ? new Date(sub.dueDate).toLocaleDateString('pt-BR', {
-                                            day: '2-digit',
-                                            month: '2-digit',
-                                          })
-                                        : 'Sem prazo'}
+                                      {sub.dueDate ? formatCalendarDate(sub.dueDate) : 'Sem prazo'}
                                     </span>
                                   </button>
                                 );
