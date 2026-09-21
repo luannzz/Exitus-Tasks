@@ -50,14 +50,14 @@ function parseInline(line: string, members: WorkspaceMember[]): React.ReactNode[
           href={link}
           target="_blank"
           rel="noreferrer"
-          className="text-indigo-600 underline hover:text-indigo-700 break-all"
+          className="text-brand-600 underline hover:text-brand-700 break-all"
         >
           {link}
         </a>
       );
     } else if (mention) {
       nodes.push(
-        <span key={keyIdx++} className="font-semibold text-indigo-600 bg-indigo-50 rounded px-1">
+        <span key={keyIdx++} className="font-semibold text-brand-600 bg-brand-50 rounded px-1">
           {mention}
         </span>
       );

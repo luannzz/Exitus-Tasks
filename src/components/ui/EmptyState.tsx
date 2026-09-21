@@ -22,7 +22,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center max-w-md mx-auto">
-      <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100/80 flex items-center justify-center text-indigo-600 mb-4 shadow-xs">
+      <div className="w-14 h-14 rounded-2xl bg-brand-50 border border-brand-100/80 flex items-center justify-center text-brand-600 mb-4 shadow-xs">
         <Icon className="w-7 h-7 stroke-[1.75]" />
       </div>
       <h3 className="text-base font-semibold text-slate-900 tracking-tight">{title}</h3>
@@ -32,7 +32,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           {actionText && onAction && (
             <button
               onClick={onAction}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-xs transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg shadow-xs transition-colors"
             >
               {actionText}
             </button>

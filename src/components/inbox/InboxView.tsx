@@ -22,7 +22,7 @@ const TYPE_META: Record<
   string,
   { icon: React.ComponentType<{ className?: string }>; iconBg: string; label: string }
 > = {
-  mention: { icon: AtSign, iconBg: 'bg-indigo-600', label: 'Menção' },
+  mention: { icon: AtSign, iconBg: 'bg-brand-600', label: 'Menção' },
   comment: { icon: MessageSquare, iconBg: 'bg-blue-500', label: 'Comentário' },
   assignment: { icon: UserPlus, iconBg: 'bg-emerald-500', label: 'Atribuição' },
   project_added: { icon: UserPlus, iconBg: 'bg-emerald-500', label: 'Projeto' },
@@ -52,7 +52,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
         }}
         className={`group flex items-start gap-3 p-4 rounded-xl border transition-colors cursor-pointer ${
           isMention
-            ? 'border-indigo-200 bg-indigo-50/60 hover:bg-indigo-50'
+            ? 'border-brand-200 bg-brand-50/60 hover:bg-brand-50'
             : !n.read
             ? 'border-slate-200 bg-white hover:bg-slate-50'
             : 'border-slate-100 bg-slate-50/60 hover:bg-slate-50'
@@ -74,11 +74,11 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
               {n.title}
             </p>
             {isMention && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 flex-shrink-0">
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-brand-100 text-brand-700 flex-shrink-0">
                 Menção
               </span>
             )}
-            {!n.read && <span className="w-2 h-2 rounded-full bg-indigo-600 flex-shrink-0" />}
+            {!n.read && <span className="w-2 h-2 rounded-full bg-brand-600 flex-shrink-0" />}
           </div>
           <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{n.message}</p>
           <span className="text-[11px] text-slate-400 mt-1.5 block font-mono">
@@ -95,7 +95,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
                 markAsRead(n.id);
               }}
               title="Marcar como lida"
-              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-100/60 rounded-lg transition-colors"
+              className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-100/60 rounded-lg transition-colors"
             >
               <Check className="w-3.5 h-3.5" />
             </button>
@@ -122,10 +122,10 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <InboxIcon className="w-6 h-6 text-indigo-600" />
+            <InboxIcon className="w-6 h-6 text-brand-600" />
             Caixa de Entrada
             {unreadCount > 0 && (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-brand-100 text-brand-700">
                 {unreadCount} não {unreadCount === 1 ? 'lida' : 'lidas'}
               </span>
             )}
@@ -140,7 +140,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
             <button
               type="button"
               onClick={markAllAsRead}
-              className="font-semibold text-indigo-600 hover:underline"
+              className="font-semibold text-brand-600 hover:underline"
             >
               Marcar todas como lidas
             </button>
@@ -173,7 +173,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
               <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                 Não lidas
               </h2>
-              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-700">
+              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-brand-100 text-brand-700">
                 {unread.length}
               </span>
             </div>

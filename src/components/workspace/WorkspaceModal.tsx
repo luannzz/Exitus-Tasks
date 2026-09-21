@@ -46,7 +46,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose 
       onClose={onClose}
       title={
         <div className="flex items-center gap-2">
-          <Building2 className="w-5 h-5 text-indigo-600" />
+          <Building2 className="w-5 h-5 text-brand-600" />
           <span>Criar Novo Espaço de Trabalho (Workspace)</span>
         </div>
       }
@@ -64,7 +64,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose 
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ex: Tech Solutions Inc, Agência Digital..."
-            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
         </div>
 
@@ -77,7 +77,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose 
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Finalidade deste espaço, equipe responsável..."
-            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
         </div>
 
@@ -92,7 +92,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose 
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm"
+            className="px-5 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm"
           >
             {loading ? 'Criando...' : 'Criar Workspace'}
           </button>

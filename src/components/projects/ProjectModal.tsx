@@ -141,7 +141,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ex: Refatoração do Aplicativo Móvel"
-            className="w-full text-sm font-medium border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+            className="w-full text-sm font-medium border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
           />
         </div>
 
@@ -153,7 +153,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Objetivo principal, metas e escopo do projeto..."
-            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
         </div>
 
@@ -169,7 +169,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 type="button"
                 onClick={() => setColor(c)}
                 className={`w-6 h-6 rounded-full transition-transform ${
-                  color === c ? 'scale-125 ring-2 ring-offset-2 ring-indigo-500' : 'hover:scale-110'
+                  color === c ? 'scale-125 ring-2 ring-offset-2 ring-brand-500' : 'hover:scale-110'
                 }`}
                 style={{ backgroundColor: c }}
               />
@@ -185,7 +185,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               >
                 <option value="Planejamento">Planejamento</option>
                 <option value="Em andamento">Em andamento</option>
@@ -200,7 +200,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-                className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               >
                 <option value="Baixa">Baixa</option>
                 <option value="Média">Média</option>
@@ -217,7 +217,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           <select
             value={leadId}
             onChange={(e) => setLeadId(e.target.value)}
-            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
             <option value="">Selecione o responsável</option>
             {members.map((m) => (
@@ -267,13 +267,13 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   onClick={() => toggleMember(m.userId)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1.5 ${
                     isSelected
-                      ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
+                      ? 'bg-brand-50 border-brand-300 text-brand-700'
                       : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      isSelected ? 'bg-indigo-600' : 'bg-slate-300'
+                      isSelected ? 'bg-brand-600' : 'bg-slate-300'
                     }`}
                   />
                   <span>{m.displayName}</span>
@@ -295,7 +295,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-colors"
+            className="px-5 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm transition-colors"
           >
             {loading ? 'Salvando...' : projectToEdit ? 'Salvar Alterações' : 'Criar Projeto'}
           </button>

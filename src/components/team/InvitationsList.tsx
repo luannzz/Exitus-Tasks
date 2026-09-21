@@ -37,7 +37,7 @@ export const InvitationsList: React.FC<InvitationsListProps> = ({
     return (
       <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center shadow-2xs">
         <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500">
-          <RotateCw className="w-4 h-4 animate-spin text-indigo-600" />
+          <RotateCw className="w-4 h-4 animate-spin text-brand-600" />
           <span>Carregando convites da equipe...</span>
         </div>
       </div>
@@ -158,7 +158,7 @@ export const InvitationsList: React.FC<InvitationsListProps> = ({
                             type="button"
                             disabled={Boolean(actionLoadingId)}
                             onClick={() => onResend(inv)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 rounded-lg transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 disabled:opacity-50 rounded-lg transition-colors"
                             title="Reenviar convite com novo token seguro"
                           >
                             <RotateCw

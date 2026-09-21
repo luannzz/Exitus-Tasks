@@ -74,7 +74,7 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({ value, onChange, cla
             }
           }}
           placeholder="Nome do novo status..."
-          className="flex-1 text-xs border border-indigo-300 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          className="flex-1 text-xs border border-brand-300 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
         />
         <button
           type="button"
@@ -104,7 +104,7 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({ value, onChange, cla
     <select
       value={value}
       onChange={handleSelectChange}
-      className={`w-full text-xs font-medium border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${className}`}
+      className={`w-full text-xs font-medium border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
     >
       {options.map((s) => (
         <option key={s} value={s}>

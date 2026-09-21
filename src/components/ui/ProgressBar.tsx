@@ -4,14 +4,14 @@ interface ProgressBarProps {
   progress: number;
   showText?: boolean;
   size?: 'xs' | 'sm' | 'md';
-  color?: 'blue' | 'emerald' | 'amber' | 'indigo';
+  color?: 'blue' | 'emerald' | 'amber' | 'brand';
 }
 
 export const ProgressBar: React.FC<ProgressBarProps> = ({
   progress,
   showText = false,
   size = 'sm',
-  color = 'indigo',
+  color = 'brand',
 }) => {
   const safeProgress = Math.max(0, Math.min(100, Math.round(progress || 0)));
 
@@ -27,7 +27,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
         blue: 'bg-blue-600',
         emerald: 'bg-emerald-500',
         amber: 'bg-amber-500',
-        indigo: 'bg-indigo-600',
+        brand: 'bg-brand-600',
       }[color];
 
   return (

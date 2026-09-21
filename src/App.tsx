@@ -19,9 +19,10 @@ import { GlobalSearchModal } from './components/search/GlobalSearchModal.tsx';
 import { AuthModal, InvitationContextInfo } from './components/auth/AuthModal.tsx';
 import { AcceptInviteModal } from './components/team/AcceptInviteModal.tsx';
 import { EmptyState } from './components/ui/EmptyState.tsx';
+import { LogoMark } from './components/ui/Logo.tsx';
 import { AppNotification, Project, Task, TaskStatus } from './types/index.ts';
 import { invitationApiService } from './services/invitationApiService.ts';
-import { Building2, CheckCircle2, Plus, Sparkles } from 'lucide-react';
+import { Building2, Plus, Sparkles } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
@@ -167,12 +168,10 @@ const AppContent: React.FC = () => {
   if (authLoading || (user && wsLoading)) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center">
-        <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-200 animate-pulse mb-4">
-          <CheckCircle2 className="w-7 h-7" />
-        </div>
-        <div className="w-8 h-8 rounded-full border-3 border-indigo-200 border-t-indigo-600 animate-spin" />
+        <LogoMark size="lg" rounded="2xl" className="shadow-lg shadow-brand-200 animate-pulse mb-4" />
+        <div className="w-8 h-8 rounded-full border-3 border-brand-200 border-t-brand-600 animate-spin" />
         <p className="text-xs text-slate-500 font-semibold mt-3 tracking-wide">
-          Carregando o TaskFlow...
+          Carregando o Prisma...
         </p>
       </div>
     );
@@ -181,7 +180,7 @@ const AppContent: React.FC = () => {
   // Not authenticated -> show login modal
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-100 via-indigo-50/40 to-slate-100 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-slate-100 via-brand-50/40 to-slate-100 flex items-center justify-center p-4">
         <AuthModal isOpen={true} invitationContext={invitationContext} />
       </div>
     );

@@ -141,7 +141,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
         {/* LOADING STATE */}
         {loading && (
           <div className="p-8 text-center space-y-4">
-            <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto shadow-xs">
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
             <div>
@@ -215,7 +215,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Cargo atribuído:</span>
-                  <span className="font-semibold text-indigo-600">{ROLE_LABELS[invitation.role] || invitation.role}</span>
+                  <span className="font-semibold text-brand-600">{ROLE_LABELS[invitation.role] || invitation.role}</span>
                 </div>
               </div>
 
@@ -224,7 +224,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                   type="button"
                   id="btn-switch-account-invite"
                   onClick={handleSwitchAccount}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl transition-colors shadow-xs"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-xl transition-colors shadow-xs"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>Trocar de Conta</span>
@@ -245,13 +245,13 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
         {/* SUCCESS/READY TO ACCEPT STATE */}
         {!loading && !validationError && invitation && !isEmailMismatch && (
           <div>
-            <div className="p-6 border-b border-slate-100 bg-gradient-to-br from-indigo-50/70 to-slate-50">
+            <div className="p-6 border-b border-slate-100 bg-gradient-to-br from-brand-50/70 to-slate-50">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-200 shrink-0">
                   <Building2 className="w-6 h-6" />
                 </div>
                 <div>
-                  <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-700 mb-0.5">
+                  <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-brand-100 text-brand-700 mb-0.5">
                     Convite Recebido
                   </span>
                   <h3 className="text-base font-bold text-slate-900 leading-tight">
@@ -264,8 +264,8 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
             <div className="p-6 space-y-4">
               <p className="text-sm text-slate-600 leading-relaxed">
                 Você foi convidado para entrar no workspace{' '}
-                <strong className="text-slate-900 font-semibold">{invitation.workspaceName || 'TaskFlow'}</strong>{' '}
-                como <strong className="text-indigo-600 font-semibold">{ROLE_LABELS[invitation.role] || invitation.role || ROLE_LABELS.Member}</strong>.
+                <strong className="text-slate-900 font-semibold">{invitation.workspaceName || 'Prisma'}</strong>{' '}
+                como <strong className="text-brand-600 font-semibold">{ROLE_LABELS[invitation.role] || invitation.role || ROLE_LABELS.Member}</strong>.
               </p>
 
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-xs space-y-2 text-slate-600">
@@ -277,7 +277,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                 )}
                 <div className="flex justify-between items-center">
                   <span className="text-slate-400">Cargo atribuído:</span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
+                  <span className="inline-flex items-center gap-1 font-semibold text-brand-700 bg-brand-50 px-2 py-0.5 rounded border border-brand-100">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     {ROLE_LABELS[invitation.role] || invitation.role}
                   </span>
@@ -304,7 +304,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                   id="btn-confirm-accept-invite"
                   onClick={handleAccept}
                   disabled={accepting}
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-semibold text-sm rounded-xl transition-all shadow-md shadow-indigo-200 active:scale-[0.99]"
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white font-semibold text-sm rounded-xl transition-all shadow-md shadow-brand-200 active:scale-[0.99]"
                 >
                   {accepting ? (
                     <>

@@ -120,16 +120,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             <button
               type="button"
               onClick={() => setShowAISummary(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-200/70 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand-50 border border-brand-200/70 text-brand-700 hover:bg-brand-100 transition-colors shadow-2xs"
             >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Resumo Task Flow IA</span>
+              <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+              <span>Resumo Prisma IA</span>
             </button>
 
             <button
               type="button"
               onClick={() => onOpenNewTaskModal(project.id)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Nova Tarefa</span>
@@ -207,9 +207,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Progresso
               </span>
-              <span className="font-bold text-indigo-600">{progressPercent}%</span>
+              <span className="font-bold text-brand-600">{progressPercent}%</span>
             </div>
-            <ProgressBar progress={progressPercent} size="sm" color="indigo" />
+            <ProgressBar progress={progressPercent} size="sm" color="brand" />
           </div>
         </div>
       </div>
@@ -222,7 +222,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveView('kanban')}
             className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors ${
               activeView === 'kanban'
-                ? 'bg-indigo-600 text-white shadow-xs'
+                ? 'bg-brand-600 text-white shadow-xs'
                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
@@ -235,7 +235,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveView('list')}
             className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors ${
               activeView === 'list'
-                ? 'bg-indigo-600 text-white shadow-xs'
+                ? 'bg-brand-600 text-white shadow-xs'
                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
@@ -248,7 +248,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveView('calendar')}
             className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors ${
               activeView === 'calendar'
-                ? 'bg-indigo-600 text-white shadow-xs'
+                ? 'bg-brand-600 text-white shadow-xs'
                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >

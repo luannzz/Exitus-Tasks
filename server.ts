@@ -1358,7 +1358,7 @@ async function start() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`TaskFlow server running on http://0.0.0.0:${PORT}`);
+    console.log(`PRISMA server running on http://0.0.0.0:${PORT}`);
     const firestore = getFirestoreAdmin();
     ensureDefaultWorkspaceAndOwner(firestore).catch(() => {});
   });

@@ -106,7 +106,7 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
       {/* Calendar Header Navigation */}
       <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
         <div className="flex items-center gap-2">
-          <CalendarIcon className="w-5 h-5 text-indigo-600" />
+          <CalendarIcon className="w-5 h-5 text-brand-600" />
           <h3 className="text-base font-bold text-slate-900 capitalize">
             {monthNames[month]} {year}
           </h3>
@@ -161,7 +161,7 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
                 !cell.isCurrentMonth
                   ? 'bg-slate-50/50 text-slate-300'
                   : isToday
-                  ? 'bg-indigo-50/20'
+                  ? 'bg-brand-50/20'
                   : 'bg-white hover:bg-slate-50/30'
               }`}
             >
@@ -169,7 +169,7 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
                 <span
                   className={`text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full ${
                     isToday
-                      ? 'bg-indigo-600 text-white shadow-xs'
+                      ? 'bg-brand-600 text-white shadow-xs'
                       : cell.isCurrentMonth
                       ? 'text-slate-800'
                       : 'text-slate-400'
@@ -196,13 +196,13 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
                       key={task.id}
                       type="button"
                       onClick={() => onSelectTask(task)}
-                      className="w-full text-left p-1 rounded-md text-[11px] font-medium border border-slate-200/70 bg-white hover:border-indigo-400 shadow-2xs transition-all flex items-center gap-1.5 truncate group"
+                      className="w-full text-left p-1 rounded-md text-[11px] font-medium border border-slate-200/70 bg-white hover:border-brand-400 shadow-2xs transition-all flex items-center gap-1.5 truncate group"
                     >
                       <span
                         className="w-2 h-2 rounded-full flex-shrink-0"
                         style={{ backgroundColor: projColor }}
                       />
-                      <span className="truncate text-slate-800 group-hover:text-indigo-600">
+                      <span className="truncate text-slate-800 group-hover:text-brand-600">
                         {task.title}
                       </span>
                       {isDueDate && (
@@ -215,7 +215,7 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
                 })}
 
                 {dayTasks.length > 3 && (
-                  <span className="text-[10px] text-indigo-600 font-semibold pl-1 block">
+                  <span className="text-[10px] text-brand-600 font-semibold pl-1 block">
                     +{dayTasks.length - 3} mais
                   </span>
                 )}

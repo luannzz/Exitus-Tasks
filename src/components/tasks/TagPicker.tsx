@@ -82,7 +82,7 @@ export const TagPicker: React.FC<TagPickerProps> = ({ selectedTags, onChange, cl
           <button
             type="button"
             onClick={() => setCreating(true)}
-            className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors"
+            className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-600 hover:bg-brand-100 transition-colors"
           >
             <Plus className="w-3 h-3" />
             <span>Nova tag</span>
@@ -107,7 +107,7 @@ export const TagPicker: React.FC<TagPickerProps> = ({ selectedTags, onChange, cl
               }
             }}
             placeholder="Nome da nova tag..."
-            className="flex-1 text-xs border border-indigo-300 rounded-lg p-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="flex-1 text-xs border border-brand-300 rounded-lg p-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
           <button
             type="button"

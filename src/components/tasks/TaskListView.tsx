@@ -181,7 +181,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Pesquisar tarefas..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
           />
         </div>
 
@@ -191,14 +191,14 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
             onClick={() => setShowFilterBar(!showFilterBar)}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
               hasActiveFilters || showFilterBar
-                ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                ? 'bg-brand-50 border-brand-200 text-brand-700'
                 : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
             <Filter className="w-3.5 h-3.5" />
             <span>Filtros</span>
             {hasActiveFilters && (
-              <span className="w-2 h-2 rounded-full bg-indigo-600" />
+              <span className="w-2 h-2 rounded-full bg-brand-600" />
             )}
           </button>
 
@@ -352,7 +352,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                 <th className="py-3 px-4 w-44 font-black">Projeto</th>
                 <th
                   onClick={() => toggleSort('title')}
-                  className="py-3 px-4 cursor-pointer hover:text-indigo-600 font-black"
+                  className="py-3 px-4 cursor-pointer hover:text-brand-600 font-black"
                 >
                   <div className="flex items-center gap-1">
                     <span>Tarefa</span>
@@ -362,7 +362,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                 <th className="py-3 px-4 w-40 font-black">Responsável</th>
                 <th
                   onClick={() => toggleSort('priority')}
-                  className="py-3 px-4 w-32 cursor-pointer hover:text-indigo-600 font-black"
+                  className="py-3 px-4 w-32 cursor-pointer hover:text-brand-600 font-black"
                 >
                   <div className="flex items-center gap-1">
                     <span>Prioridade</span>
@@ -372,7 +372,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                 <th className="py-3 px-4 w-36 font-black">Status</th>
                 <th
                   onClick={() => toggleSort('dueDate')}
-                  className="py-3 px-4 w-32 cursor-pointer hover:text-indigo-600 font-black"
+                  className="py-3 px-4 w-32 cursor-pointer hover:text-brand-600 font-black"
                 >
                   <div className="flex items-center gap-1">
                     <span>Prazo</span>
@@ -381,7 +381,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                 </th>
                 <th
                   onClick={() => toggleSort('progress')}
-                  className="py-3 px-4 w-32 cursor-pointer hover:text-indigo-600 font-black"
+                  className="py-3 px-4 w-32 cursor-pointer hover:text-brand-600 font-black"
                 >
                   <div className="flex items-center gap-1">
                     <span>Progresso</span>
@@ -421,7 +421,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                       </td>
 
                       {/* Title & tags */}
-                      <td className="py-3 px-4 font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                      <td className="py-3 px-4 font-semibold text-slate-900 group-hover:text-brand-600 transition-colors">
                         <div className="space-y-1">
                           <p className="line-clamp-1">{task.title}</p>
                           {task.tags && task.tags.length > 0 && (
@@ -506,7 +506,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
 
                       {/* Progress */}
                       <td className="py-3 px-4">
-                        <ProgressBar progress={task.progress} showText size="xs" color="indigo" />
+                        <ProgressBar progress={task.progress} showText size="xs" color="brand" />
                       </td>
                     </tr>
                   );

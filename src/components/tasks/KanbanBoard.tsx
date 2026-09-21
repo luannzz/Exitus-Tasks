@@ -22,7 +22,7 @@ const COLUMN_STYLES: Record<string, { headerColor: string; dotColor: string }> =
   'Em revisão': { headerColor: 'text-purple-700', dotColor: 'bg-purple-500' },
   Concluído: { headerColor: 'text-emerald-700', dotColor: 'bg-emerald-500' },
 };
-const DEFAULT_COLUMN_STYLE = { headerColor: 'text-indigo-700', dotColor: 'bg-indigo-500' };
+const DEFAULT_COLUMN_STYLE = { headerColor: 'text-brand-700', dotColor: 'bg-brand-500' };
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   tasks,
@@ -92,7 +92,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             onDrop={(e) => handleDrop(e, col.id)}
             className={`flex-shrink-0 w-80 rounded-xl flex flex-col transition-colors ${
               isColumnOver
-                ? 'bg-indigo-50/50 border-2 border-dashed border-indigo-400'
+                ? 'bg-brand-50/50 border-2 border-dashed border-brand-400'
                 : 'bg-slate-100/70 border border-slate-200/70'
             }`}
           >
@@ -112,7 +112,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   type="button"
                   onClick={() => onQuickAddTask(col.id)}
                   title={`Adicionar tarefa em ${col.label}`}
-                  className="text-slate-400 hover:text-indigo-600 hover:bg-white/80 p-1 rounded-md transition-colors"
+                  className="text-slate-400 hover:text-brand-600 hover:bg-white/80 p-1 rounded-md transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -130,7 +130,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     draggable
                     onDragStart={(e) => handleDragStart(e, task.id)}
                     onClick={() => onSelectTask(task)}
-                    className="group bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer active:cursor-grabbing relative"
+                    className="group bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-md hover:border-brand-300 transition-all cursor-pointer active:cursor-grabbing relative"
                   >
                     {/* Tags */}
                     {task.tags && task.tags.length > 0 && (
@@ -152,7 +152,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     )}
 
                     {/* Title */}
-                    <h4 className="text-sm font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug line-clamp-2">
+                    <h4 className="text-sm font-semibold text-slate-900 group-hover:text-brand-600 transition-colors leading-snug line-clamp-2">
                       {task.title}
                     </h4>
 
@@ -168,7 +168,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                           </span>
                           <span className="font-semibold text-slate-600">{task.progress}%</span>
                         </div>
-                        <ProgressBar progress={task.progress} size="xs" color="indigo" />
+                        <ProgressBar progress={task.progress} size="xs" color="brand" />
                       </div>
                     )}
 

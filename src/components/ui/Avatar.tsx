@@ -42,7 +42,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   // Generate pleasant deterministic background color from name
   const colors = [
     'bg-blue-600 text-white',
-    'bg-indigo-600 text-white',
+    'bg-brand-600 text-white',
     'bg-purple-600 text-white',
     'bg-emerald-600 text-white',
     'bg-amber-600 text-white',

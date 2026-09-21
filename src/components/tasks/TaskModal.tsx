@@ -124,7 +124,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
             required
-            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -145,7 +145,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Ex: Desenvolver fluxo de checkout"
-            className="w-full text-sm font-medium border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+            className="w-full text-sm font-medium border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
           />
         </div>
 
@@ -157,7 +157,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Detalhes adicionais, critérios de aceitação..."
-            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
         </div>
 
@@ -175,7 +175,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 type="button"
                 onClick={handleSuggestPriority}
                 disabled={aiSuggestingPriority}
-                className="text-[10px] text-indigo-600 font-bold hover:underline flex items-center gap-0.5"
+                className="text-[10px] text-brand-600 font-bold hover:underline flex items-center gap-0.5"
               >
                 <Sparkles className="w-2.5 h-2.5" />
                 <span>{aiSuggestingPriority ? 'Analisando...' : 'IA Sugerir'}</span>
@@ -184,7 +184,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-              className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             >
               <option value="Baixa">Baixa</option>
               <option value="Média">Média</option>
@@ -200,7 +200,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           <select
             value={assigneeId}
             onChange={(e) => setAssigneeId(e.target.value)}
-            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
             <option value="">Não atribuído</option>
             {members.map((m) => (
@@ -248,7 +248,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-colors"
+            className="px-5 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm transition-colors"
           >
             {loading ? 'Criando...' : 'Criar Tarefa'}
           </button>

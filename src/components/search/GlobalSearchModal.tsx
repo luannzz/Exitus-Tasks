@@ -68,7 +68,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Pesquisar projetos, tarefas, membros ou tags..."
-            className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
           />
         </div>
 
@@ -88,7 +88,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               {filteredResults && filteredResults.projects.length > 0 && (
                 <div className="py-3">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1.5 flex items-center gap-1.5">
-                    <FolderKanban className="w-3.5 h-3.5 text-indigo-500" />
+                    <FolderKanban className="w-3.5 h-3.5 text-brand-500" />
                     Projetos ({filteredResults.projects.length})
                   </span>
                   <div className="space-y-1 mt-1">
@@ -99,7 +99,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                           onSelectProject(proj);
                           onClose();
                         }}
-                        className="w-full flex items-center justify-between p-2.5 rounded-lg hover:bg-indigo-50/60 text-left transition-colors group"
+                        className="w-full flex items-center justify-between p-2.5 rounded-lg hover:bg-brand-50/60 text-left transition-colors group"
                       >
                         <div className="flex items-center gap-3">
                           <span
@@ -107,7 +107,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                             style={{ backgroundColor: proj.color || '#6366f1' }}
                           />
                           <div>
-                            <p className="text-sm font-medium text-slate-900 group-hover:text-indigo-600">
+                            <p className="text-sm font-medium text-slate-900 group-hover:text-brand-600">
                               {proj.name}
                             </p>
                             <p className="text-xs text-slate-500 line-clamp-1">
@@ -115,7 +115,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                             </p>
                           </div>
                         </div>
-                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 opacity-0 group-hover:opacity-100 transition-all" />
+                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-brand-600 opacity-0 group-hover:opacity-100 transition-all" />
                       </button>
                     ))}
                   </div>
@@ -137,11 +137,11 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                           onSelectTask(task);
                           onClose();
                         }}
-                        className="w-full flex items-center justify-between p-2.5 rounded-lg hover:bg-indigo-50/60 text-left transition-colors group"
+                        className="w-full flex items-center justify-between p-2.5 rounded-lg hover:bg-brand-50/60 text-left transition-colors group"
                       >
                         <div className="flex items-center gap-3 min-w-0 pr-2">
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-slate-900 group-hover:text-indigo-600 truncate">
+                            <p className="text-sm font-medium text-slate-900 group-hover:text-brand-600 truncate">
                               {task.title}
                             </p>
                             <div className="flex items-center gap-2 mt-1">
@@ -155,7 +155,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                             </div>
                           </div>
                         </div>
-                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 opacity-0 group-hover:opacity-100 transition-all flex-shrink-0" />
+                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-brand-600 opacity-0 group-hover:opacity-100 transition-all flex-shrink-0" />
                       </button>
                     ))}
                   </div>

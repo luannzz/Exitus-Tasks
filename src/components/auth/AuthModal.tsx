@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { ROLE_LABELS, WorkspaceRole } from '../../types/index.ts';
+import { LogoMark } from '../ui/Logo.tsx';
 import {
   CheckCircle2,
   Lock,
@@ -149,10 +150,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden relative">
         {/* Top Header */}
         <div className="p-8 pb-6 text-center border-b border-slate-100 bg-slate-50/50">
-          <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center mx-auto mb-3 shadow-md shadow-indigo-200">
-            <CheckCircle2 className="w-7 h-7" />
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">TaskFlow</h2>
+          <LogoMark size="lg" rounded="xl" className="mx-auto mb-3 shadow-md shadow-brand-200" />
+          <h2 className="text-xl font-bold text-slate-900 tracking-tight">Prisma</h2>
           <p className="text-xs text-slate-500 mt-1">
             {mode === 'login' && 'Acesse seu espaço de trabalho e gerencie projetos.'}
             {mode === 'register' && 'Crie sua conta e comece a organizar sua equipe.'}
@@ -163,20 +162,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className="p-8 pt-6">
           {/* Invitation Contextual Banner if present */}
           {invitationContext && (
-            <div className="mb-6 p-4 rounded-xl bg-indigo-50/90 border border-indigo-200/80 text-slate-800 shadow-xs">
+            <div className="mb-6 p-4 rounded-xl bg-brand-50/90 border border-brand-200/80 text-slate-800 shadow-xs">
               <div className="flex items-center gap-2 mb-2">
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-600 text-white">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-brand-600 text-white">
                   Convite
                 </span>
-                <span className="text-xs font-semibold text-indigo-900 truncate">
-                  {invitationContext.workspaceName || 'TaskFlow HQ'}
+                <span className="text-xs font-semibold text-brand-900 truncate">
+                  {invitationContext.workspaceName || 'Prisma'}
                 </span>
               </div>
               <h3 className="text-sm font-bold text-slate-900 mb-2 leading-snug">
                 Você foi convidado para participar do workspace{' '}
-                <span className="text-indigo-600">{invitationContext.workspaceName || 'TaskFlow HQ'}</span>
+                <span className="text-brand-600">{invitationContext.workspaceName || 'Prisma'}</span>
               </h3>
-              <div className="text-xs space-y-1 bg-white/90 p-3 rounded-lg border border-indigo-100 mb-3 text-slate-600">
+              <div className="text-xs space-y-1 bg-white/90 p-3 rounded-lg border border-brand-100 mb-3 text-slate-600">
                 {invitationContext.inviterName && (
                   <div className="flex justify-between items-center py-0.5">
                     <span className="text-slate-400">Quem convidou:</span>
@@ -194,11 +193,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 {invitationContext.email && (
                   <div className="flex justify-between items-center py-0.5">
                     <span className="text-slate-400">E-mail:</span>
-                    <strong className="text-indigo-700 font-mono text-[11px]">{invitationContext.email}</strong>
+                    <strong className="text-brand-700 font-mono text-[11px]">{invitationContext.email}</strong>
                   </div>
                 )}
               </div>
-              <p className="text-xs text-indigo-950 font-medium leading-relaxed">
+              <p className="text-xs text-brand-950 font-medium leading-relaxed">
                 Faça login ou crie sua conta com o e-mail do convite para continuar.
               </p>
             </div>
@@ -248,7 +247,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   onClick={handleContinueWithDemoGoogle}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-medium text-xs transition-colors shadow-xs"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                  <Sparkles className="w-3.5 h-3.5 text-brand-600" />
                   <span>Entrar com Perfil Google</span>
                 </button>
               </div>
@@ -276,7 +275,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   setResetSent(false);
                   setMode('login');
                 }}
-                className="mt-5 text-xs text-indigo-600 font-semibold hover:underline"
+                className="mt-5 text-xs text-brand-600 font-semibold hover:underline"
               >
                 Voltar para o Login
               </button>
@@ -294,7 +293,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ex: Ana Paula Ribeiro"
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
                     />
                   </div>
                 </div>
@@ -310,7 +309,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="seu.email@empresa.com"
-                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
                   />
                 </div>
               </div>
@@ -326,7 +325,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           setError(null);
                           setMode('reset');
                         }}
-                        className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
+                        className="text-xs text-brand-600 hover:text-brand-700 font-medium"
                       >
                         Esqueceu a senha?
                       </button>
@@ -340,7 +339,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
                     />
                   </div>
                 </div>
@@ -349,12 +348,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-lg shadow-sm transition-colors mt-2"
+                className="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-lg shadow-sm transition-colors mt-2"
               >
                 {loading ? (
                   'Processando...'
                 ) : mode === 'login' ? (
-                  'Entrar no TaskFlow'
+                  'Entrar no Prisma'
                 ) : mode === 'register' ? (
                   'Criar minha conta'
                 ) : (
@@ -372,7 +371,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   className="w-full py-2 px-4 border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium text-xs rounded-lg transition-colors flex items-center justify-center gap-2 mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {loadingGoogle ? (
-                    <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-brand-600 border-t-transparent rounded-full animate-spin" />
                   ) : (
                     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                       <path
@@ -410,7 +409,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     setError(null);
                     setMode('register');
                   }}
-                  className="text-indigo-600 font-semibold hover:underline"
+                  className="text-brand-600 font-semibold hover:underline"
                 >
                   Cadastre-se grátis
                 </button>
@@ -425,7 +424,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     setError(null);
                     setMode('login');
                   }}
-                  className="text-indigo-600 font-semibold hover:underline"
+                  className="text-brand-600 font-semibold hover:underline"
                 >
                   Fazer login
                 </button>
@@ -438,7 +437,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   setError(null);
                   setMode('login');
                 }}
-                className="text-indigo-600 font-semibold hover:underline"
+                className="text-brand-600 font-semibold hover:underline"
               >
                 Voltar para o Login
               </button>

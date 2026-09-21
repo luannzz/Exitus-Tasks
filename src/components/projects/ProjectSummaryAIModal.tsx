@@ -64,8 +64,8 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
       isOpen={isOpen}
       onClose={onClose}
       title={
-        <div className="flex items-center gap-2 text-indigo-700">
-          <Sparkles className="w-5 h-5 text-indigo-600" />
+        <div className="flex items-center gap-2 text-brand-700">
+          <Sparkles className="w-5 h-5 text-brand-600" />
           <span>Resumo Inteligente Gemini — {project.name}</span>
         </div>
       }
@@ -74,7 +74,7 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
       <div className="space-y-6">
         {loading ? (
           <div className="py-16 text-center space-y-4">
-            <div className="w-12 h-12 rounded-full border-4 border-indigo-200 border-t-indigo-600 animate-spin mx-auto" />
+            <div className="w-12 h-12 rounded-full border-4 border-brand-200 border-t-brand-600 animate-spin mx-auto" />
             <div>
               <h4 className="text-sm font-semibold text-slate-800">
                 O Gemini está analisando o status de todas as tarefas...
@@ -87,9 +87,9 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
         ) : summary ? (
           <div className="space-y-6">
             {/* Health & Progress Overview Header Card */}
-            <div className="p-4 rounded-xl bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-100/90 flex flex-wrap items-center justify-between gap-4">
+            <div className="p-4 rounded-xl bg-gradient-to-r from-brand-50 to-blue-50 border border-brand-100/90 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
                   Diagnóstico Atual
                 </span>
                 <h4 className="text-base font-bold text-slate-900 mt-0.5">
@@ -104,16 +104,16 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
             {/* Grid of Key Insights */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Key Priorities */}
-              <div className="p-4 rounded-xl border border-indigo-100 bg-indigo-50/40 space-y-2">
-                <h5 className="text-xs font-bold text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-indigo-600" />
+              <div className="p-4 rounded-xl border border-brand-100 bg-brand-50/40 space-y-2">
+                <h5 className="text-xs font-bold text-brand-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-brand-600" />
                   <span>Prioridades do Ciclo</span>
                 </h5>
                 <ul className="space-y-1.5 text-xs text-slate-700">
                   {summary.keyPriorities && summary.keyPriorities.length > 0 ? (
                     summary.keyPriorities.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-1.5">
-                        <span className="text-indigo-500 font-bold">•</span>
+                        <span className="text-brand-500 font-bold">•</span>
                         <span>{item}</span>
                       </li>
                     ))
@@ -141,9 +141,9 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
             </div>
 
             {/* Strategic Recommendations */}
-            <div className="p-4 rounded-xl border border-indigo-100 bg-white shadow-2xs space-y-2">
-              <h5 className="text-xs font-bold text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
-                <Lightbulb className="w-4 h-4 text-indigo-600" />
+            <div className="p-4 rounded-xl border border-brand-100 bg-white shadow-2xs space-y-2">
+              <h5 className="text-xs font-bold text-brand-900 uppercase tracking-wider flex items-center gap-1.5">
+                <Lightbulb className="w-4 h-4 text-brand-600" />
                 <span>Recomendações Práticas da IA</span>
               </h5>
               <div className="space-y-2 text-xs text-slate-700">
@@ -163,7 +163,7 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
               <button
                 type="button"
                 onClick={generate}
-                className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-indigo-600 font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-brand-600 font-semibold transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Regerar Análise</span>
@@ -181,7 +181,7 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+                  className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-colors"
                 >
                   Fechar
                 </button>

@@ -1,1 +1,16 @@
 @import "tailwindcss";
+
+@theme {
+  /* PRISMA brand palette — original cobalt-blue scale, distinct from Tailwind's stock blues */
+  --color-brand-50: #f0f5ff;
+  --color-brand-100: #dfeaff;
+  --color-brand-200: #c0d6ff;
+  --color-brand-300: #94b8ff;
+  --color-brand-400: #6294ff;
+  --color-brand-500: #3d72fa;
+  --color-brand-600: #2955e8;
+  --color-brand-700: #1e40c4;
+  --color-brand-800: #1c379e;
+  --color-brand-900: #1b3280;
+  --color-brand-950: #11204f;
+}

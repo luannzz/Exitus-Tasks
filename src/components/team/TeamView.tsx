@@ -223,7 +223,7 @@ export const TeamView: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowInviteModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
           >
             <UserPlus className="w-4 h-4" />
             <span>Convidar Membro</span>
@@ -234,7 +234,7 @@ export const TeamView: React.FC = () => {
       {/* Permissions Guide Card */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs space-y-1">
-          <div className="flex items-center gap-2 text-indigo-700 font-bold text-xs uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-brand-700 font-bold text-xs uppercase tracking-wider">
             <Shield className="w-3.5 h-3.5" />
             <span>Admin</span>
           </div>
@@ -312,7 +312,7 @@ export const TeamView: React.FC = () => {
                             <p className="font-semibold text-slate-900 text-xs flex items-center gap-1.5">
                               {member.displayName}
                               {isCurrentUser && (
-                                <span className="text-[10px] bg-indigo-100 text-indigo-700 px-1.5 py-0.2 rounded font-bold">
+                                <span className="text-[10px] bg-brand-100 text-brand-700 px-1.5 py-0.2 rounded font-bold">
                                   Você
                                 </span>
                               )}
@@ -332,7 +332,7 @@ export const TeamView: React.FC = () => {
                             onChange={(e) =>
                               handleRoleChange(member.id, e.target.value as WorkspaceRole)
                             }
-                            className="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg p-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                            className="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg p-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                           >
                             <option value="Admin">Admin</option>
                             <option value="Member">Membro</option>
@@ -342,7 +342,7 @@ export const TeamView: React.FC = () => {
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
                               member.role === 'Owner'
-                                ? 'bg-indigo-100 text-indigo-700'
+                                ? 'bg-brand-100 text-brand-700'
                                 : member.role === 'Admin'
                                 ? 'bg-blue-100 text-blue-700'
                                 : member.role === 'Member'
@@ -427,7 +427,7 @@ export const TeamView: React.FC = () => {
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   placeholder="colaborador@empresa.com"
-                  className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg text-slate-900 disabled:bg-slate-50 disabled:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg text-slate-900 disabled:bg-slate-50 disabled:text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
@@ -444,7 +444,7 @@ export const TeamView: React.FC = () => {
                 value={inviteRole}
                 disabled={Boolean(generatedInviteUrl) || loading}
                 onChange={(e) => setInviteRole(e.target.value as 'Admin' | 'Member' | 'Viewer')}
-                className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 disabled:bg-slate-50 disabled:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 disabled:bg-slate-50 disabled:text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               >
                 <option value="Admin">Admin (Acesso total às configurações do workspace)</option>
                 <option value="Member">Membro (Cria, edita e conclui tarefas)</option>
@@ -454,13 +454,13 @@ export const TeamView: React.FC = () => {
 
             {/* Generated Link Section */}
             {generatedInviteUrl ? (
-              <div className="p-4 bg-indigo-50/60 border border-indigo-200 rounded-xl space-y-3 animate-in fade-in duration-200">
+              <div className="p-4 bg-brand-50/60 border border-brand-200 rounded-xl space-y-3 animate-in fade-in duration-200">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-brand-950 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>Link gerado com sucesso</span>
                   </span>
-                  <span className="text-[10px] font-semibold text-indigo-700 bg-white px-2 py-0.5 rounded-full border border-indigo-100 shadow-2xs">
+                  <span className="text-[10px] font-semibold text-brand-700 bg-white px-2 py-0.5 rounded-full border border-brand-100 shadow-2xs">
                     Válido por 7 dias
                   </span>
                 </div>
@@ -473,7 +473,7 @@ export const TeamView: React.FC = () => {
                       readOnly
                       value={generatedInviteUrl}
                       onFocus={(e) => e.target.select()}
-                      className="w-full pl-8 pr-2.5 py-2 text-xs font-mono bg-white border border-indigo-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 select-all"
+                      className="w-full pl-8 pr-2.5 py-2 text-xs font-mono bg-white border border-brand-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 select-all"
                     />
                   </div>
                   <button
@@ -482,7 +482,7 @@ export const TeamView: React.FC = () => {
                     className={`px-3.5 py-2 text-xs font-semibold rounded-lg shadow-xs transition-all inline-flex items-center gap-1.5 shrink-0 ${
                       copiedLink
                         ? 'bg-emerald-600 hover:bg-emerald-700 text-white ring-2 ring-emerald-500/20'
-                        : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                        : 'bg-brand-600 hover:bg-brand-700 text-white'
                     }`}
                   >
                     {copiedLink ? (
@@ -499,8 +499,8 @@ export const TeamView: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="flex items-start gap-2 pt-1 text-[11px] text-indigo-900/90 leading-relaxed">
-                  <ShieldAlert className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2 pt-1 text-[11px] text-brand-900/90 leading-relaxed">
+                  <ShieldAlert className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5" />
                   <span>
                     Envie este link para <strong>{inviteEmail}</strong>. Por segurança, o sistema exigirá que a conta autenticada corresponda exatamente a este e-mail para aceitar o convite.
                   </span>
@@ -508,7 +508,7 @@ export const TeamView: React.FC = () => {
               </div>
             ) : (
               <div className="p-3 bg-slate-50 rounded-lg border border-slate-100 text-[11px] text-slate-600 flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                <ShieldAlert className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
                 <span>
                   O link é gerado com criptografia segura no servidor e vinculado exclusivamente ao e-mail informado. O convidado precisará confirmar a conta correspondente antes de ingressar.
                 </span>
@@ -527,7 +527,7 @@ export const TeamView: React.FC = () => {
                       setInviteEmail('');
                       setInviteRole('Member');
                     }}
-                    className="px-3.5 py-2 text-xs font-medium text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                    className="px-3.5 py-2 text-xs font-medium text-brand-600 hover:bg-brand-50 rounded-lg transition-colors"
                   >
                     Convidar outro colaborador
                   </button>
@@ -569,7 +569,7 @@ export const TeamView: React.FC = () => {
                       type="button"
                       disabled={loading}
                       onClick={handleGenerateInviteLink}
-                      className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors"
+                      className="px-4 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors"
                     >
                       {loading ? (
                         <>

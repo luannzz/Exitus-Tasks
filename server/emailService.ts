@@ -40,7 +40,7 @@ export function getSenderEmail(): string {
     return customSender.trim();
   }
   // Resend default test sender
-  return 'Exitus Tasks <onboarding@resend.dev>';
+  return 'Prisma <onboarding@resend.dev>';
 }
 
 /**
@@ -109,7 +109,7 @@ export async function sendInvitationEmail(
               <table width="100%" border="0" cellspacing="0" cellpadding="0">
                 <tr>
                   <td>
-                    <span style="font-size: 20px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px;">Exitus Tasks</span>
+                    <span style="font-size: 20px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px;">Prisma</span>
                   </td>
                 </tr>
               </table>
@@ -130,7 +130,7 @@ export async function sendInvitationEmail(
               <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 28px 0;">
                 <tr>
                   <td align="center">
-                    <a href="${params.inviteUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #2563eb; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 12px 28px; border-radius: 8px; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);">
+                    <a href="${params.inviteUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #2955e8; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 12px 28px; border-radius: 8px; box-shadow: 0 2px 4px rgba(41, 85, 232, 0.2);">
                       Aceitar Convite
                     </a>
                   </td>
@@ -139,7 +139,7 @@ export async function sendInvitationEmail(
 
               <p style="margin: 0 0 12px 0; font-size: 13px; line-height: 1.5; color: #64748b;">
                 Ou copie e cole este link diretamente no seu navegador:<br>
-                <a href="${params.inviteUrl}" target="_blank" rel="noopener noreferrer" style="color: #2563eb; word-break: break-all; font-size: 12px;">
+                <a href="${params.inviteUrl}" target="_blank" rel="noopener noreferrer" style="color: #2955e8; word-break: break-all; font-size: 12px;">
                   ${params.inviteUrl}
                 </a>
               </p>
@@ -160,7 +160,7 @@ export async function sendInvitationEmail(
           <tr>
             <td style="padding: 20px 32px; background-color: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center;">
               <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-                Exitus Tasks • Gestão Segura de Workspaces e Projetos
+                Prisma • Gestão Segura de Workspaces e Projetos
               </p>
             </td>
           </tr>
@@ -173,7 +173,7 @@ export async function sendInvitationEmail(
 `;
 
   const textContent = `
-Você foi convidado para colaborar no Exitus Tasks!
+Você foi convidado para colaborar no Prisma!
 
 ${params.inviterName} convidou você para participar do workspace "${params.workspaceName}" como ${params.role}.
 
@@ -189,7 +189,7 @@ Se você não esperava este convite, pode ignorar esta mensagem com segurança.
     const response = await resend.emails.send({
       from: fromAddress,
       to: [params.toEmail],
-      subject: `Convite para colaborar no workspace ${params.workspaceName} - Exitus Tasks`,
+      subject: `Convite para colaborar no workspace ${params.workspaceName} - Prisma`,
       html: htmlContent,
       text: textContent,
     });
