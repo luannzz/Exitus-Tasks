@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -41,6 +41,24 @@ export const Header: React.FC<HeaderProps> = ({
 
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const notificationsRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showNotifications && !showUserMenu) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (showNotifications && !notificationsRef.current?.contains(e.target as Node)) {
+        setShowNotifications(false);
+      }
+      if (showUserMenu && !userMenuRef.current?.contains(e.target as Node)) {
+        setShowUserMenu(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showNotifications, showUserMenu]);
 
   return (
     <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 shrink-0 sticky top-0 z-30">
@@ -63,7 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
             readOnly
             onClick={onOpenGlobalSearch}
             placeholder="Buscar projetos, tarefas ou membros..."
-            className="w-full bg-slate-100 border-none rounded-full py-2 pl-10 pr-12 text-sm text-slate-800 focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer placeholder:text-slate-400"
+            className="w-full bg-slate-100 border-none rounded-full py-2 pl-10 pr-12 text-sm text-slate-800 focus:ring-2 focus:ring-brand-500 transition-all cursor-pointer placeholder:text-slate-400"
           />
           <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-white rounded border border-slate-200">
             Ctrl K
@@ -77,14 +95,14 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={onOpenNewTaskModal}
-          className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-1.5"
+          className="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" />
           <span>Nova Tarefa</span>
         </button>
 
         {/* Notifications Popover Trigger */}
-        <div className="relative">
+        <div className="relative" ref={notificationsRef}>
           <button
             type="button"
             onClick={() => {
@@ -106,7 +124,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="flex items-center gap-2">
                   <h4 className="text-xs font-bold text-slate-900 tracking-tight">Notificações</h4>
                   {unreadCount > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-brand-100 text-brand-700">
                       {unreadCount} novas
                     </span>
                   )}
@@ -117,7 +135,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <button
                       type="button"
                       onClick={markAllAsRead}
-                      className="text-[11px] text-indigo-600 font-semibold hover:underline"
+                      className="text-[11px] text-brand-600 font-semibold hover:underline"
                     >
                       Marcar lidas
                     </button>
@@ -149,12 +167,12 @@ export const Header: React.FC<HeaderProps> = ({
                         onOpenNotification(n);
                       }}
                       className={`group p-3.5 flex items-start gap-3 transition-colors cursor-pointer hover:bg-slate-50 ${
-                        !n.read ? 'bg-indigo-50/30' : 'bg-white'
+                        !n.read ? 'bg-brand-50/30' : 'bg-white'
                       }`}
                     >
                       <div
                         className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
-                          !n.read ? 'bg-indigo-600' : 'bg-transparent'
+                          !n.read ? 'bg-brand-600' : 'bg-transparent'
                         }`}
                       />
                       <div className="flex-1 min-w-0">
@@ -191,7 +209,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* User Avatar & Dropdown */}
-        <div className="relative border-l pl-4 border-slate-200 flex items-center gap-3">
+        <div className="relative border-l pl-4 border-slate-200 flex items-center gap-3" ref={userMenuRef}>
           <button
             type="button"
             onClick={() => {
@@ -220,7 +238,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50 p-1.5">
               <div className="px-3 py-2 border-b border-slate-100">
                 <p className="text-xs font-bold text-slate-900 truncate">
-                  {user?.displayName || 'Usuário TaskFlow'}
+                  {user?.displayName || 'Usuário Prisma'}
                 </p>
                 <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
               </div>
