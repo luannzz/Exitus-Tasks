@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
-  TrendingUp,
   Sparkles,
   Users,
   Check,
@@ -46,7 +45,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenNewTaskModal,
 }) => {
   const { projects, tasks, members, activityLogs, activeWorkspace, updateTask, statuses } = useWorkspace();
-  const [timeframe, setTimeframe] = useState<'weekly' | 'monthly' | 'quarterly'>('weekly');
   const [optimizing, setOptimizing] = useState(false);
   const [insightApplied, setInsightApplied] = useState(false);
 
@@ -61,7 +59,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const totalProjects = uniqueProjects.filter((p) => !p.isArchived).length;
   const totalTasks = tasks.length;
-  const completedTasks = tasks.filter((t) => t.status === 'Concluído').length;
   const pendingTasks = tasks.filter((t) => t.status !== 'Concluído').length;
 
   const today = new Date();
@@ -71,8 +68,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     if (t.status === 'Concluído' || !t.dueDate) return false;
     return new Date(t.dueDate) < today;
   });
-
-  const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   // Active tasks for the table (uncompleted first, sorted by due date)
   const activeTasksList = tasks
@@ -147,46 +142,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </span>
           </p>
         </div>
-
-        <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-slate-200 shadow-xs">
-          <button
-            type="button"
-            onClick={() => setTimeframe('weekly')}
-            className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all ${
-              timeframe === 'weekly'
-                ? 'text-indigo-600 bg-indigo-50'
-                : 'text-slate-500 hover:bg-slate-50'
-            }`}
-          >
-            Semanal
-          </button>
-          <button
-            type="button"
-            onClick={() => setTimeframe('monthly')}
-            className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all ${
-              timeframe === 'monthly'
-                ? 'text-indigo-600 bg-indigo-50'
-                : 'text-slate-500 hover:bg-slate-50'
-            }`}
-          >
-            Mensal
-          </button>
-          <button
-            type="button"
-            onClick={() => setTimeframe('quarterly')}
-            className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all ${
-              timeframe === 'quarterly'
-                ? 'text-indigo-600 bg-indigo-50'
-                : 'text-slate-500 hover:bg-slate-50'
-            }`}
-          >
-            Trimestral
-          </button>
-        </div>
       </div>
 
-      {/* 4 Stat Metric Cards (High Density) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 shrink-0">
+      {/* 3 Stat Metric Cards (High Density) */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 shrink-0">
         {/* Card 1: Active Projects */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
@@ -217,23 +176,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </p>
         </div>
 
-        {/* Card 3: Avg. Velocity / Delivery Rate */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-tight">
-              Velocidade Média
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-slate-900">
-            {completionRate > 0 ? `${completionRate}%` : '94%'}
-          </p>
-          <p className="text-[10px] text-emerald-600 font-bold mt-1">+5,2% de eficiência</p>
-        </div>
-
-        {/* Card 4: Overdue */}
+        {/* Card 3: Overdue */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-tight">
@@ -263,7 +206,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={onOpenNewTaskModal}
-              className="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1"
+              className="text-xs font-bold text-brand-600 hover:underline flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Nova Tarefa</span>
@@ -299,15 +242,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             onClick={(e) => handleToggleTask(e, task)}
                             className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${
                               isDone
-                                ? 'bg-indigo-600 border-indigo-600 text-white'
-                                : 'border-slate-300 hover:border-indigo-500 bg-white'
+                                ? 'bg-brand-600 border-brand-600 text-white'
+                                : 'border-slate-300 hover:border-brand-500 bg-white'
                             }`}
                           >
                             {isDone && <Check className="w-3 h-3" />}
                           </button>
                           <div className="min-w-0">
                             <p
-                              className={`text-sm font-bold text-slate-800 group-hover:text-indigo-600 transition-colors truncate ${
+                              className={`text-sm font-bold text-slate-800 group-hover:text-brand-600 transition-colors truncate ${
                                 isDone ? 'line-through text-slate-400' : ''
                               }`}
                             >
@@ -334,7 +277,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <td className="py-3 px-4">
                         <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-indigo-500 transition-all duration-300"
+                            className="h-full bg-brand-500 transition-all duration-300"
                             style={{ width: `${taskProgress}%` }}
                           />
                         </div>
@@ -359,14 +302,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <aside className="w-full lg:w-80 flex flex-col gap-6 shrink-0">
           {/* Gemini AI Insight Card */}
           <div className="bg-slate-900 text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
-            <div className="absolute -right-4 -top-4 w-24 h-24 bg-indigo-500/20 rounded-full blur-2xl pointer-events-none" />
+            <div className="absolute -right-4 -top-4 w-24 h-24 bg-brand-500/20 rounded-full blur-2xl pointer-events-none" />
             <div className="relative z-10">
               <div className="flex items-center gap-2 mb-3">
-                <div className="w-6 h-6 bg-indigo-500 rounded flex items-center justify-center text-white">
+                <div className="w-6 h-6 bg-brand-500 rounded flex items-center justify-center text-white">
                   <Sparkles className="w-3.5 h-3.5" />
                 </div>
-                <span className="text-xs font-bold tracking-widest uppercase text-indigo-300">
-                  Insight de Task Flow IA
+                <span className="text-xs font-bold tracking-widest uppercase text-brand-300">
+                  Insight de Prisma IA
                 </span>
               </div>
               <h4 className="text-sm font-bold mb-2">Otimização Inteligente de Tarefas</h4>
@@ -381,7 +324,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 type="button"
                 onClick={handleApplyAI}
                 disabled={optimizing || insightApplied}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2 rounded-lg transition-all disabled:opacity-60"
+                className="w-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold py-2 rounded-lg transition-all disabled:opacity-60"
               >
                 {optimizing
                   ? 'Analisando...'
@@ -444,7 +387,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-indigo-500 rounded-full transition-all"
+                      className="h-full bg-brand-500 rounded-full transition-all"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -503,7 +446,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <FolderKanban className="w-4 h-4 text-indigo-600" />
+            <FolderKanban className="w-4 h-4 text-brand-600" />
             <span>Projetos do Workspace</span>
           </h3>
           <span className="text-xs text-slate-400 font-medium">
@@ -522,7 +465,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div
                 key={proj.id}
                 onClick={() => onSelectProject(proj)}
-                className="p-4 rounded-xl border border-slate-200 hover:border-indigo-300 hover:shadow-xs transition-all cursor-pointer bg-slate-50/50 group"
+                className="p-4 rounded-xl border border-slate-200 hover:border-brand-300 hover:shadow-xs transition-all cursor-pointer bg-slate-50/50 group"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -530,7 +473,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       className="w-3 h-3 rounded-full flex-shrink-0"
                       style={{ backgroundColor: proj.color || '#6366f1' }}
                     />
-                    <h4 className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors truncate">
+                    <h4 className="text-sm font-bold text-slate-900 group-hover:text-brand-600 transition-colors truncate">
                       {proj.name}
                     </h4>
                   </div>
@@ -547,7 +490,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </span>
                   <div className="w-24 h-1.5 bg-slate-200 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-indigo-600 transition-all"
+                      className="h-full bg-brand-600 transition-all"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
