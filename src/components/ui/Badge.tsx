@@ -56,10 +56,26 @@ export const PriorityBadge: React.FC<{ priority: PriorityLevel; size?: 'sm' | 'm
   );
 };
 
-export const StatusBadge: React.FC<{ status: TaskStatus; size?: 'sm' | 'md' }> = ({
+// `color` (cor do StatusItem do workspace) tem prioridade: é assim que status de
+// tarefa renomeados/personalizados mantêm sua cor. Sem ela, usa o mapa abaixo
+// (também usado para status de projeto).
+export const StatusBadge: React.FC<{ status: TaskStatus; size?: 'sm' | 'md'; color?: string }> = ({
   status,
   size = 'sm',
+  color,
 }) => {
+  if (color) {
+    const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs';
+    return (
+      <span
+        className={`inline-flex items-center gap-1 font-black uppercase rounded tracking-wider whitespace-nowrap bg-slate-100 text-slate-700 ${sizeClasses}`}
+      >
+        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+        {status}
+      </span>
+    );
+  }
+
   const map: Record<string, { variant: 'slate' | 'blue' | 'purple' | 'amber' | 'emerald'; label: string }> = {
     Backlog: { variant: 'slate', label: 'Backlog' },
     'A fazer': { variant: 'blue', label: 'A Fazer' },

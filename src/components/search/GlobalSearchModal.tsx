@@ -4,6 +4,7 @@ import { Modal } from '../ui/Modal.tsx';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { Task, Project, ROLE_LABELS } from '../../types/index.ts';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
+import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   onSelectProject,
 }) => {
   const { projects, tasks, members, tags } = useWorkspace();
+  const { colorOf } = useTaskStatuses();
   const [query, setQuery] = useState('');
 
   const filteredResults = useMemo(() => {
@@ -145,7 +147,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                               {task.title}
                             </p>
                             <div className="flex items-center gap-2 mt-1">
-                              <StatusBadge status={task.status} size="sm" />
+                              <StatusBadge status={task.status} color={colorOf(task.status)} size="sm" />
                               <PriorityBadge priority={task.priority} size="sm" />
                               {task.assigneeName && (
                                 <span className="text-xs text-slate-400">

@@ -10,6 +10,7 @@ import {
   WorkspaceMember,
   ROLE_LABELS,
 } from '../../types/index.ts';
+import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
@@ -73,6 +74,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   onClose,
 }) => {
   const { tasks, projects, members, updateTask, deleteTask, duplicateTask } = useWorkspace();
+  const { isDone: isDoneStatus, initialStatus } = useTaskStatuses();
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
@@ -82,7 +84,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   // Local editable states
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [status, setStatus] = useState<TaskStatus>('A fazer');
+  const [status, setStatus] = useState<TaskStatus>('');
   const [priority, setPriority] = useState<PriorityLevel>('Média');
   const [assigneeId, setAssigneeId] = useState<string>('');
   const [startDate, setStartDate] = useState<string>('');
@@ -125,7 +127,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     if (currentTask) {
       setTitle(currentTask.title || '');
       setDescription(currentTask.description || '');
-      setStatus(currentTask.status || 'A fazer');
+      setStatus(currentTask.status || initialStatus || '');
       setPriority(currentTask.priority || 'Média');
       setAssigneeId(currentTask.assigneeId || '');
       setStartDate(currentTask.startDate || '');
@@ -502,7 +504,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   const calculatedProgress =
     totalSubtasks > 0
       ? Math.round((completedSubtasks / totalSubtasks) * 100)
-      : status === 'Concluído'
+      : isDoneStatus(status)
       ? 100
       : 0;
 

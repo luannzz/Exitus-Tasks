@@ -48,7 +48,13 @@ export const aiService = {
     }
   },
 
-  async summarizeProject(projectName: string, description: string, tasks: any[]): Promise<AIProjectSummary> {
+  // `isDone` identifica o status de conclusão do workspace (marcador isDone), usado no resumo local de fallback.
+  async summarizeProject(
+    projectName: string,
+    description: string,
+    tasks: any[],
+    isDone: (status: string) => boolean = () => false
+  ): Promise<AIProjectSummary> {
     try {
       const res = await fetch('/api/ai/summarize-project', {
         method: 'POST',
@@ -62,7 +68,7 @@ export const aiService = {
     } catch (err) {
       console.warn('AI summarize fallback:', err);
       const total = tasks.length;
-      const completed = tasks.filter((t) => t.status === 'Concluído').length;
+      const completed = tasks.filter((t) => isDone(t.status)).length;
       const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
       return {
         summary: `Projeto "${projectName}" com ${total} tarefas no total, sendo ${completed} já entregues (${pct}% concluído).`,
@@ -76,8 +82,12 @@ export const aiService = {
     }
   },
 
-  async generateProjectSummary(project: { name: string; description?: string }, tasks: any[]): Promise<AIProjectSummary> {
-    return this.summarizeProject(project.name, project.description || '', tasks);
+  async generateProjectSummary(
+    project: { name: string; description?: string },
+    tasks: any[],
+    isDone?: (status: string) => boolean
+  ): Promise<AIProjectSummary> {
+    return this.summarizeProject(project.name, project.description || '', tasks, isDone);
   },
 
   async suggestPriority(taskTitle: string, description?: string, dueDate?: string, projectContext?: string): Promise<AIPrioritySuggestion> {

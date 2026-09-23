@@ -10,6 +10,7 @@ import {
   query,
   where,
   onSnapshot,
+  writeBatch,
 } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from './config.ts';
 import {
@@ -26,11 +27,19 @@ import {
   AppNotification,
   ActivityLog,
   TaskStatus,
-  DEFAULT_TASK_STATUSES,
   PriorityLevel,
   WorkspaceRole,
   UserProfile,
 } from '../types/index.ts';
+import {
+  DEFAULT_STATUS_COLOR,
+  findStatus,
+  getInitialStatus,
+  getPendingStatusWrites,
+  isDoneStatus,
+  resolveTaskStatuses,
+  statusKey,
+} from '../utils/statusUtils.ts';
 
 // Local storage persistent keys
 const LOCAL_DB_PREFIX = 'taskflow_data_';
@@ -852,6 +861,7 @@ export const dbService = {
           joinedAt: new Date().toISOString(),
         };
         await setDoc(doc(db, 'workspaceMembers', memberId), stripUndefined(newMember));
+        await this._initWorkspaceStatusesSafely(wsId);
         return newWs;
       } catch (e) {
         console.error('TaskFlow: Firestore createWorkspace error:', e);
@@ -879,7 +889,18 @@ export const dbService = {
     };
     store.workspaceMembers.push(newMember);
     saveLocalStore(store);
+    await this._initWorkspaceStatusesSafely(wsId);
     return newWs;
+  },
+
+  // Inicializa os status de um workspace recém-criado. Uma falha aqui não impede
+  // a criação do workspace: a inicialização é repetida ao carregá-lo.
+  async _initWorkspaceStatusesSafely(workspaceId: string): Promise<void> {
+    try {
+      await this.ensureWorkspaceStatuses(workspaceId);
+    } catch (e) {
+      console.warn('TaskFlow: não foi possível inicializar os status do workspace:', e);
+    }
   },
 
   async updateWorkspace(workspaceId: string, data: Partial<Workspace>): Promise<void> {
@@ -1507,7 +1528,18 @@ export const dbService = {
         });
 
         // If completed notification
-        if (data.status === 'Concluído' && prev.status !== 'Concluído' && prev.creatorId && prev.creatorId !== author.uid) {
+        const wsStatuses = resolveTaskStatuses(
+          store.statuses.filter((s) => s.workspaceId === prev.workspaceId),
+          store.tasks.filter((t) => t.workspaceId === prev.workspaceId),
+          prev.workspaceId
+        );
+        if (
+          data.status !== undefined &&
+          isDoneStatus(wsStatuses, data.status) &&
+          !isDoneStatus(wsStatuses, prev.status) &&
+          prev.creatorId &&
+          prev.creatorId !== author.uid
+        ) {
           store.notifications.unshift({
             id: 'notif_' + Date.now(),
             userId: prev.creatorId,
@@ -1639,6 +1671,14 @@ export const dbService = {
     if (!orig) return null;
 
     const newId = 'task_' + Date.now();
+    const initialStatus =
+      getInitialStatus(
+        resolveTaskStatuses(
+          store.statuses.filter((s) => s.workspaceId === orig.workspaceId),
+          store.tasks.filter((t) => t.workspaceId === orig.workspaceId),
+          orig.workspaceId
+        )
+      ) || orig.status;
     const duplicatedTask: Task = {
       ...orig,
       id: newId,
@@ -1646,7 +1686,7 @@ export const dbService = {
       creatorId: user.uid,
       creatorName: user.displayName,
       createdAt: new Date().toISOString(),
-      status: 'A fazer',
+      status: initialStatus,
       progress: 0,
       subtasksCount: 0,
       completedSubtasksCount: 0,
@@ -1929,8 +1969,13 @@ export const dbService = {
 
         const taskRef = doc(db, 'tasks', taskId);
         const taskSnap = await getDoc(taskRef);
-        const taskStatus = taskSnap.exists() ? (taskSnap.data() as Task).status : undefined;
-        const progress = total > 0 ? Math.round((completed / total) * 100) : taskStatus === 'Concluído' ? 100 : 0;
+        const taskData = taskSnap.exists() ? (taskSnap.data() as Task) : undefined;
+        let taskIsDone = false;
+        if (total === 0 && taskData) {
+          const wsStatuses = resolveTaskStatuses(await this.getStatuses(taskData.workspaceId), [], taskData.workspaceId);
+          taskIsDone = isDoneStatus(wsStatuses, taskData.status);
+        }
+        const progress = total > 0 ? Math.round((completed / total) * 100) : taskIsDone ? 100 : 0;
 
         await updateDoc(taskRef, {
           subtasksCount: total,
@@ -1958,7 +2003,13 @@ export const dbService = {
 
     parent.subtasksCount = total;
     parent.completedSubtasksCount = completed;
-    parent.progress = total > 0 ? Math.round((completed / total) * 100) : (parent.status === 'Concluído' ? 100 : 0);
+    const wsStatuses = resolveTaskStatuses(
+      store.statuses.filter((s) => s.workspaceId === parent.workspaceId),
+      [],
+      parent.workspaceId
+    );
+    parent.progress =
+      total > 0 ? Math.round((completed / total) * 100) : isDoneStatus(wsStatuses, parent.status) ? 100 : 0;
   },
 
   // COMMENTS
@@ -2154,7 +2205,11 @@ export const dbService = {
     saveLocalStore(store);
   },
 
-  // STATUSES (personalizados por workspace, além dos status padrão em DEFAULT_TASK_STATUSES)
+  // STATUSES
+  // Todos os status do workspace (inclusive os criados a partir do modelo
+  // inicial) são documentos comuns em /statuses. task.status continua guardando
+  // o NOME do status (compatível com MCP/busca/IA), por isso renomear/excluir
+  // migra as tarefas afetadas na mesma operação.
   async getStatuses(workspaceId: string): Promise<StatusItem[]> {
     if (isFirebaseConfigured() && db) {
       try {
@@ -2172,37 +2227,191 @@ export const dbService = {
     return store.statuses.filter((s) => s.workspaceId === workspaceId);
   },
 
-  async createStatus(workspaceId: string, name: string, color: string = '#6366F1'): Promise<StatusItem> {
-    const trimmed = name.trim();
-    if (!trimmed) throw new Error('Nome do status é obrigatório.');
-
-    // Já existe como status padrão do sistema: não cria duplicado, retorna referência ao padrão
-    const defaultMatch = DEFAULT_TASK_STATUSES.find(
-      (s) => s.toLowerCase() === trimmed.toLowerCase()
-    );
-    if (defaultMatch) {
-      return { id: `default_${defaultMatch}`, workspaceId, name: defaultMatch, color };
-    }
-
-    // Evita duplicados (case-insensitive) entre os status personalizados do workspace
-    const existing = await this.getStatuses(workspaceId);
-    const dup = existing.find((s) => s.name.trim().toLowerCase() === trimmed.toLowerCase());
-    if (dup) return dup;
-
-    const id = 'status_' + Date.now();
-    const newStatus: StatusItem = { id, workspaceId, name: trimmed, color };
-
+  // Lê status + tarefas do workspace direto da fonte de verdade. Diferente de
+  // getStatuses()/getTasks(), propaga erros: uma contagem de tarefas "zerada"
+  // por falha de leitura não pode liberar a exclusão de um status em uso.
+  async _loadStatusState(workspaceId: string): Promise<{ docs: StatusItem[]; tasks: Task[] }> {
     if (isFirebaseConfigured() && db) {
-      // getStatuses() só lê do Firestore quando configurado (nunca do localStorage), então
-      // a criação precisa realmente persistir lá — não pode depender apenas do estado local.
-      await setDoc(doc(db, 'statuses', id), newStatus);
-      return newStatus;
+      const [statusSnap, taskSnap] = await Promise.all([
+        getDocs(query(collection(db, 'statuses'), where('workspaceId', '==', workspaceId))),
+        getDocs(query(collection(db, 'tasks'), where('workspaceId', '==', workspaceId))),
+      ]);
+      const docs: StatusItem[] = [];
+      statusSnap.forEach((d) => docs.push({ id: d.id, ...d.data() } as StatusItem));
+      const tasks: Task[] = [];
+      taskSnap.forEach((d) => tasks.push({ id: d.id, ...d.data() } as Task));
+      return { docs, tasks };
+    }
+    const store = getLocalStore();
+    return {
+      docs: store.statuses.filter((s) => s.workspaceId === workspaceId),
+      tasks: store.tasks.filter((t) => t.workspaceId === workspaceId),
+    };
+  },
+
+  // Aplica, em lotes do Firestore (limite de 500 operações), as alterações de
+  // tarefas e de status. As escritas de status vão sempre no ÚLTIMO lote, junto
+  // com as últimas tarefas: até ~450 tarefas afetadas tudo é atômico; acima
+  // disso, uma falha parcial deixa tarefas com o nome antigo, que continuam
+  // visíveis (coluna de fallback) e são migradas ao repetir a ação.
+  async _commitStatusChanges(
+    workspaceId: string,
+    taskUpdates: { id: string; status: TaskStatus }[],
+    statusSets: StatusItem[],
+    statusDeletes: string[] = []
+  ): Promise<void> {
+    if (isFirebaseConfigured() && db) {
+      const firestore = db;
+      const CHUNK = 450;
+      const taskChunks: { id: string; status: TaskStatus }[][] = [];
+      for (let i = 0; i < taskUpdates.length; i += CHUNK) taskChunks.push(taskUpdates.slice(i, i + CHUNK));
+      if (taskChunks.length === 0) taskChunks.push([]);
+
+      for (let i = 0; i < taskChunks.length; i++) {
+        const batch = writeBatch(firestore);
+        taskChunks[i].forEach((t) => batch.update(doc(firestore, 'tasks', t.id), { status: t.status }));
+        if (i === taskChunks.length - 1) {
+          statusSets.forEach((st) =>
+            batch.set(doc(firestore, 'statuses', st.id), stripUndefined({ ...st, workspaceId }), { merge: true })
+          );
+          statusDeletes.forEach((id) => batch.delete(doc(firestore, 'statuses', id)));
+        }
+        await batch.commit();
+      }
+      notifyLocalListeners();
+      return;
     }
 
     const store = getLocalStore();
-    store.statuses.push(newStatus);
+    const newStatusById = new Map(taskUpdates.map((t) => [t.id, t.status]));
+    store.tasks = store.tasks.map((t) => (newStatusById.has(t.id) ? { ...t, status: newStatusById.get(t.id)! } : t));
+    statusSets.forEach((st) => {
+      const idx = store.statuses.findIndex((s) => s.id === st.id);
+      const merged = { ...(idx >= 0 ? store.statuses[idx] : {}), ...st, workspaceId } as StatusItem;
+      if (idx >= 0) store.statuses[idx] = merged;
+      else store.statuses.push(merged);
+    });
+    store.statuses = store.statuses.filter((s) => !statusDeletes.includes(s.id));
     saveLocalStore(store);
+  },
+
+  // Garante que todos os status exibidos existam como documentos com `order`:
+  // na primeira vez inicializa o workspace a partir de INITIAL_STATUS_TEMPLATE
+  // (+ status personalizados legados e status em uso nas tarefas); depois disso
+  // apenas registra status usados em tarefas que ainda não têm documento (ex.:
+  // criados via MCP). Nunca recria um status excluído que não esteja em uso.
+  async ensureWorkspaceStatuses(workspaceId: string): Promise<StatusItem[]> {
+    const { docs, tasks } = await this._loadStatusState(workspaceId);
+    const pending = getPendingStatusWrites(docs, tasks, workspaceId);
+    if (pending.length === 0) return docs;
+    await this._commitStatusChanges(workspaceId, [], pending);
+    const byId = new Map<string, StatusItem>(docs.map((d) => [d.id, d]));
+    pending.forEach((p) => byId.set(p.id, { ...byId.get(p.id), ...p }));
+    return Array.from(byId.values());
+  },
+
+  // Estado já inicializado (todos os itens persistidos) para as operações de gerenciamento.
+  async _loadResolvedStatuses(workspaceId: string): Promise<{ list: StatusItem[]; tasks: Task[] }> {
+    await this.ensureWorkspaceStatuses(workspaceId);
+    const { docs, tasks } = await this._loadStatusState(workspaceId);
+    return { list: resolveTaskStatuses(docs, tasks, workspaceId), tasks };
+  },
+
+  async createStatus(workspaceId: string, name: string, color: string = DEFAULT_STATUS_COLOR): Promise<StatusItem> {
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error('Nome do status é obrigatório.');
+
+    const { list } = await this._loadResolvedStatuses(workspaceId);
+    // Evita duplicados (case-insensitive): retorna o status já existente
+    const dup = findStatus(list, trimmed);
+    if (dup) return dup;
+
+    const order = list.reduce((max, s) => Math.max(max, s.order ?? -1), -1) + 1;
+    const newStatus: StatusItem = { id: 'status_' + Date.now(), workspaceId, name: trimmed, color, order };
+    await this._commitStatusChanges(workspaceId, [], [newStatus]);
     return newStatus;
+  },
+
+  async renameStatus(workspaceId: string, statusId: string, newName: string): Promise<void> {
+    const trimmed = newName.trim();
+    if (!trimmed) throw new Error('Nome do status é obrigatório.');
+
+    const { list, tasks } = await this._loadResolvedStatuses(workspaceId);
+    const target = list.find((s) => s.id === statusId);
+    if (!target) throw new Error('Status não encontrado.');
+    const conflict = findStatus(list, trimmed);
+    if (conflict && conflict.id !== statusId) throw new Error(`Já existe um status chamado "${conflict.name}".`);
+    if (target.name === trimmed) return;
+
+    const affected = tasks
+      .filter((t) => statusKey(t.status) === statusKey(target.name))
+      .map((t) => ({ id: t.id, status: trimmed }));
+    await this._commitStatusChanges(workspaceId, affected, [{ ...target, name: trimmed }]);
+  },
+
+  async deleteStatus(
+    workspaceId: string,
+    statusId: string,
+    options: { moveTasksToId?: string; newDoneStatusId?: string | null; newDefaultStatusId?: string } = {}
+  ): Promise<void> {
+    const { list, tasks } = await this._loadResolvedStatuses(workspaceId);
+    const target = list.find((s) => s.id === statusId);
+    if (!target) throw new Error('Status não encontrado.');
+    if (list.length <= 1) throw new Error('É necessário manter ao menos um status no workspace.');
+
+    const others = list.filter((s) => s.id !== statusId);
+    const pick = (id?: string | null) => (id ? others.find((s) => s.id === id) : undefined);
+
+    const affectedTasks = tasks.filter((t) => statusKey(t.status) === statusKey(target.name));
+    const destination = pick(options.moveTasksToId);
+    if (affectedTasks.length > 0 && !destination) {
+      throw new Error('Escolha um status de destino para as tarefas deste status.');
+    }
+
+    const statusSets: StatusItem[] = [];
+    if (target.isDefault) {
+      const newDefault = pick(options.newDefaultStatusId);
+      if (!newDefault) throw new Error('Escolha o novo status inicial.');
+      statusSets.push({ ...newDefault, isDefault: true });
+    }
+    if (target.isDone && options.newDoneStatusId) {
+      const newDone = pick(options.newDoneStatusId);
+      if (!newDone) throw new Error('Status de conclusão inválido.');
+      const existing = statusSets.find((s) => s.id === newDone.id);
+      if (existing) existing.isDone = true;
+      else statusSets.push({ ...newDone, isDone: true });
+    }
+
+    const taskUpdates = destination ? affectedTasks.map((t) => ({ id: t.id, status: destination.name })) : [];
+    await this._commitStatusChanges(workspaceId, taskUpdates, statusSets, [statusId]);
+  },
+
+  async reorderStatuses(workspaceId: string, orderedIds: string[]): Promise<void> {
+    const { list } = await this._loadResolvedStatuses(workspaceId);
+    const byId = new Map<string, StatusItem>(list.map((s) => [s.id, s]));
+    // Ids desconhecidos são ignorados e status ausentes da lista recebida
+    // (ex.: criados por outro usuário nesse meio tempo) vão para o fim.
+    const ordered = [
+      ...orderedIds.filter((id) => byId.has(id)),
+      ...list.filter((s) => !orderedIds.includes(s.id)).map((s) => s.id),
+    ];
+    const changed = ordered
+      .map((id, index) => ({ ...byId.get(id)!, order: index }))
+      .filter((s) => byId.get(s.id)!.order !== s.order);
+    if (changed.length === 0) return;
+    await this._commitStatusChanges(workspaceId, [], changed);
+  },
+
+  // Define qual status exerce um papel especial (conclusão ou inicial). O papel
+  // é exclusivo: os demais status perdem o marcador.
+  async setStatusRole(workspaceId: string, statusId: string, role: 'isDone' | 'isDefault'): Promise<void> {
+    const { list } = await this._loadResolvedStatuses(workspaceId);
+    if (!list.some((s) => s.id === statusId)) throw new Error('Status não encontrado.');
+    const changed = list
+      .filter((s) => (s.id === statusId) !== !!s[role])
+      .map((s) => ({ ...s, [role]: s.id === statusId }));
+    if (changed.length === 0) return;
+    await this._commitStatusChanges(workspaceId, [], changed);
   },
 
   // NOTIFICATIONS
@@ -2426,6 +2635,7 @@ subscribe(workspaceId: string, onChange: () => void): () => void {
 
   let unsubFsProjects: (() => void) | null = null;
   let unsubFsTasks: (() => void) | null = null;
+  let unsubFsStatuses: (() => void) | null = null;
 
   if (isFirebaseConfigured() && db && workspaceId) {
     try {
@@ -2456,6 +2666,20 @@ subscribe(workspaceId: string, onChange: () => void): () => void {
         },
         (err) => console.warn('Firestore tasks snapshot error:', err)
       );
+
+      // Ouve os status do workspace (nome, ordem e papéis das colunas do Kanban)
+      const statusesQuery = query(
+        collection(db, 'statuses'),
+        where('workspaceId', '==', workspaceId)
+      );
+
+      unsubFsStatuses = onSnapshot(
+        statusesQuery,
+        () => {
+          onChange();
+        },
+        (err) => console.warn('Firestore statuses snapshot error:', err)
+      );
     } catch (err) {
       console.warn(
         'Could not attach Firestore onSnapshot listeners:',
@@ -2469,6 +2693,7 @@ subscribe(workspaceId: string, onChange: () => void): () => void {
 
     if (unsubFsProjects) unsubFsProjects();
     if (unsubFsTasks) unsubFsTasks();
+    if (unsubFsStatuses) unsubFsStatuses();
   };
 },
 };

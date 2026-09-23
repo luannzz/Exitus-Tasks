@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
-import { composeTaskStatuses } from '../../utils/statusUtils.ts';
+import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
+import { statusKey } from '../../utils/statusUtils.ts';
 import { Check, X } from 'lucide-react';
 
 const CREATE_NEW_VALUE = '__create_new__';
@@ -13,23 +14,23 @@ interface StatusSelectProps {
 }
 
 export const StatusSelect: React.FC<StatusSelectProps> = ({ value, onChange, className = '' }) => {
-  const { statuses, tasks, createStatus } = useWorkspace();
+  const { createStatus } = useWorkspace();
+  const { names } = useTaskStatuses();
   const { showToast } = useNotifications();
 
   const [creating, setCreating] = useState(false);
   const [newStatusName, setNewStatusName] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Combina status padrão + personalizados do workspace + status em uso nas tarefas (fallback)
+  // Status do workspace na ordem das colunas do Kanban
   const options = useMemo(() => {
-    const combined = composeTaskStatuses(statuses, tasks);
-    // Garante que o valor atual sempre apareça (ex.: tarefa ainda não salva no workspace),
-    // inserindo antes de "Concluído" para preservá-lo como a última opção.
-    if (value && !combined.some((c) => c.toLowerCase() === value.trim().toLowerCase())) {
-      combined.splice(combined.length - 1, 0, value);
+    const combined = [...names];
+    // Garante que o valor atual sempre apareça (ex.: tarefa ainda não salva no workspace)
+    if (value && !combined.some((c) => statusKey(c) === statusKey(value))) {
+      combined.push(value);
     }
     return combined;
-  }, [statuses, tasks, value]);
+  }, [names, value]);
 
   const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     if (e.target.value === CREATE_NEW_VALUE) {

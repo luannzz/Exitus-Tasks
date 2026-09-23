@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { getWorkspaceRole, canWriteToWorkspace } from '../../workspaceAuthz';
-import { getProjectById, createTaskDoc, getUserDisplayName } from '../../dataAccess';
+import { getProjectById, createTaskDoc, getUserDisplayName, getStatusByRole } from '../../dataAccess';
 import type { Task } from '../../../src/types';
 import type { McpToolContext } from '../context';
 import {
@@ -13,7 +13,10 @@ import {
 } from './shared';
 
 const PRIORITY_LEVELS = ['Baixa', 'Média', 'Alta', 'Urgente'] as const;
-const DEFAULT_TASK_STATUS = 'Backlog';
+
+export const MISSING_DEFAULT_STATUS_MESSAGE =
+  'O workspace não possui um status inicial definido para novas tarefas. Informe o status desejado ' +
+  'ou defina um status inicial no Kanban do Prisma e tente novamente.';
 
 export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): void {
   server.registerTool(
@@ -66,6 +69,21 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         return insufficientPermissionResult();
       }
 
+      // Sem status explícito, usa o nome ATUAL do status marcado como isDefault no
+      // workspace. Não há nome fixo de fallback: sem status inicial, nada é criado
+      // (evita recriar implicitamente um status que o usuário renomeou ou excluiu).
+      let taskStatus = status;
+      if (!taskStatus) {
+        try {
+          taskStatus = (await getStatusByRole(firestore, project.workspaceId, 'isDefault'))?.name.trim();
+        } catch (err: any) {
+          return errorResult(`Erro ao buscar o status inicial do workspace: ${err?.message || err}`);
+        }
+        if (!taskStatus) {
+          return errorResult(MISSING_DEFAULT_STATUS_MESSAGE);
+        }
+      }
+
       const creatorName = (await getUserDisplayName(firestore, authUser.uid)) ?? 'Usuário';
       const assigneeName = assigneeId ? await getUserDisplayName(firestore, assigneeId) : undefined;
 
@@ -77,7 +95,7 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         creatorId: authUser.uid,
         creatorName,
         collaboratorIds: [],
-        status: status ?? DEFAULT_TASK_STATUS,
+        status: taskStatus,
         priority: priority ?? 'Média',
         tags: tags ?? [],
         ...(assigneeId ? { assigneeId, ...(assigneeName ? { assigneeName } : {}) } : {}),

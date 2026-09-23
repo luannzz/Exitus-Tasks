@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
@@ -20,16 +21,18 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   isOpen,
   onClose,
   defaultProjectId,
-  defaultStatus = 'A fazer',
+  defaultStatus,
 }) => {
   const { activeWorkspace, projects, members, createTask } = useWorkspace();
+  // Sem status explícito (ex.: "+" de uma coluna), usa o status inicial (isDefault)
+  const { initialStatus } = useTaskStatuses();
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [projectId, setProjectId] = useState(defaultProjectId || (projects[0]?.id || ''));
-  const [status, setStatus] = useState<TaskStatus>(defaultStatus);
+  const [status, setStatus] = useState<TaskStatus>(defaultStatus || initialStatus || '');
   const [priority, setPriority] = useState<PriorityLevel>('Média');
   const [assigneeId, setAssigneeId] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -46,6 +49,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setProjectId(projects[0].id);
     }
   }, [defaultProjectId, projects]);
+
+  // A cada abertura, aplica o status recebido ou o status inicial atual do workspace
+  React.useEffect(() => {
+    if (isOpen) setStatus(defaultStatus || initialStatus || '');
+  }, [isOpen, defaultStatus]);
 
   if (!isOpen) return null;
 
@@ -93,7 +101,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         creatorId: user?.uid || 'user_1',
         creatorName: user?.displayName || 'Usuário',
         collaboratorIds: [],
-        status,
+        status: status || initialStatus || '',
         priority,
         startDate: startDate || undefined,
         dueDate: dueDate || undefined,

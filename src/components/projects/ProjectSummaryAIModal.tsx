@@ -4,6 +4,7 @@ import { aiService, AIProjectSummary } from '../../services/aiService.ts';
 import { Modal } from '../ui/Modal.tsx';
 import { Sparkles, CheckCircle2, AlertTriangle, Lightbulb, RefreshCw, Copy } from 'lucide-react';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
+import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 
 interface ProjectSummaryAIModalProps {
   isOpen: boolean;
@@ -19,13 +20,14 @@ export const ProjectSummaryAIModal: React.FC<ProjectSummaryAIModalProps> = ({
   tasks,
 }) => {
   const { showToast } = useNotifications();
+  const { isDone } = useTaskStatuses();
   const [summary, setSummary] = useState<AIProjectSummary | null>(null);
   const [loading, setLoading] = useState(false);
 
   const generate = async () => {
     setLoading(true);
     try {
-      const res = await aiService.generateProjectSummary(project, tasks);
+      const res = await aiService.generateProjectSummary(project, tasks, isDone);
       setSummary(res);
       showToast('Resumo executivo gerado pela IA!', 'success');
     } catch (err) {

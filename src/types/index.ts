@@ -60,12 +60,22 @@ export interface Project {
 
 export type TaskStatus = string;
 
-export const DEFAULT_TASK_STATUSES: readonly TaskStatus[] = [
-  'Backlog',
-  'A fazer',
-  'Em andamento',
-  'Em revisão',
-  'Concluído',
+// Modelo usado UMA vez para inicializar os status de um workspace (ver
+// dbService.ensureWorkspaceStatuses). Depois de criados, esses status são
+// documentos comuns em /statuses: podem ser renomeados, excluídos e
+// reordenados. Nenhum nome é regra de negócio — os papéis especiais vêm
+// apenas dos marcadores `isDone` e `isDefault` do StatusItem.
+export const INITIAL_STATUS_TEMPLATE: readonly {
+  name: TaskStatus;
+  color: string;
+  isDone?: boolean;
+  isDefault?: boolean;
+}[] = [
+  { name: 'Backlog', color: '#94A3B8' },
+  { name: 'A fazer', color: '#3B82F6', isDefault: true },
+  { name: 'Em andamento', color: '#F59E0B' },
+  { name: 'Em revisão', color: '#A855F7' },
+  { name: 'Concluído', color: '#10B981', isDone: true },
 ];
 
 export interface TaskAttachment {
@@ -138,6 +148,13 @@ export interface StatusItem {
   workspaceId: string;
   name: string;
   color: string;
+  // Posição da coluna no Kanban (0..n). Ausente apenas em workspaces ainda não
+  // inicializados (formato legado) — ver dbService.ensureWorkspaceStatuses.
+  order?: number;
+  // Status que representa "tarefa concluída" (progresso, atraso, dashboard...).
+  isDone?: boolean;
+  // Status atribuído às novas tarefas criadas sem status explícito.
+  isDefault?: boolean;
 }
 
 export type NotificationType =

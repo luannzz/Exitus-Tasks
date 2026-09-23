@@ -15,6 +15,7 @@ import {
 import { dbService } from '../firebase/dbService.ts';
 import { useAuth } from './AuthContext.tsx';
 import { useNotifications } from './NotificationContext.tsx';
+import { getPendingStatusWrites, resolveTaskStatuses } from '../utils/statusUtils.ts';
 
 function dedupeById<T extends { id: string }>(items: T[]): T[] {
   const seen = new Set<string>();
@@ -58,6 +59,13 @@ interface WorkspaceContextType {
   createTag: (name: string, color: string) => Promise<TagItem>;
   deleteTag: (id: string) => Promise<void>;
   createStatus: (name: string, color?: string) => Promise<StatusItem>;
+  renameStatus: (statusId: string, newName: string) => Promise<void>;
+  deleteStatus: (
+    statusId: string,
+    options?: { moveTasksToId?: string; newDoneStatusId?: string | null; newDefaultStatusId?: string }
+  ) => Promise<void>;
+  reorderStatuses: (orderedIds: string[]) => Promise<void>;
+  setStatusRole: (statusId: string, role: 'isDone' | 'isDefault') => Promise<void>;
   refreshData: (preferredWorkspaceId?: string) => Promise<void>;
 }
 
@@ -157,6 +165,22 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setTasks(dedupeById(tasksData));
       setTags(dedupeById(tagsData));
       setStatuses(dedupeById(statusesData));
+
+      // Inicializa/registra no Firestore os status ainda não persistidos (workspace
+      // legado ou status usados em tarefas sem documento, ex.: criados via MCP).
+      // Só quem pode escrever no workspace (Owner/Admin/Member) grava; para os
+      // demais a lista é composta em memória a partir dos mesmos dados.
+      const myRole =
+        activeWorkspace.ownerId === user?.uid
+          ? 'Owner'
+          : membersData.find((m) => m.userId === user?.uid)?.role;
+      const canWrite = myRole === 'Owner' || myRole === 'Admin' || myRole === 'Member';
+      if (canWrite && getPendingStatusWrites(statusesData, tasksData, activeWorkspace.id).length > 0) {
+        dbService
+          .ensureWorkspaceStatuses(activeWorkspace.id)
+          .then((list) => setStatuses(dedupeById(list)))
+          .catch((err) => console.warn('Não foi possível inicializar os status do workspace:', err));
+      }
       setActivityLogs(dedupeById(activityLogsData));
 
       // Keep active project updated if it still exists
@@ -168,7 +192,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } catch (e) {
       console.error('Error loading workspace details', e);
     }
-  }, [activeWorkspace]);
+  }, [activeWorkspace, user?.uid]);
 
   useEffect(() => {
     loadWorkspaces();
@@ -357,13 +381,83 @@ useEffect(() => {
 
   const createStatus = async (name: string, color?: string) => {
     if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
+    const existed = findResolvedStatus((s) => s.name.trim().toLowerCase() === name.trim().toLowerCase());
     const status = await dbService.createStatus(activeWorkspace.id, name, color);
-    // Não duplica na lista caso já exista (padrão do sistema ou já criado antes)
-    setStatuses((prev) => (prev.some((s) => s.id === status.id) ? prev : dedupeById([...prev, status])));
-    if (!status.id.startsWith('default_')) {
+    await reloadStatuses();
+    // Não avisa criação quando o status já existia (retornado sem duplicar)
+    if (!existed) {
       showToast(`Status "${status.name}" criado!`, 'success');
     }
     return status;
+  };
+
+  // Busca na lista efetiva (inclui status ainda não materializados em documento).
+  const findResolvedStatus = (predicate: (s: StatusItem) => boolean) =>
+    resolveTaskStatuses(statuses, tasks, activeWorkspace?.id || '').find(predicate);
+
+  const reloadStatuses = async () => {
+    if (!activeWorkspace) return;
+    // getStatuses() retorna [] em caso de erro de leitura; após a inicialização
+    // o workspace nunca fica sem status, então uma lista vazia não substitui a atual.
+    const list = await dbService.getStatuses(activeWorkspace.id);
+    if (list.length > 0) setStatuses(dedupeById(list));
+  };
+
+  // Aplica localmente a migração de tarefas feita no rename/exclusão de um status,
+  // para refletir de imediato sem esperar o onSnapshot.
+  const migrateLocalTaskStatus = (from: string, to: string) => {
+    const key = from.trim().toLowerCase();
+    setTasks((prev) => prev.map((t) => ((t.status || '').trim().toLowerCase() === key ? { ...t, status: to } : t)));
+  };
+
+  const renameStatus = async (statusId: string, newName: string) => {
+    if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
+    const previous = findResolvedStatus((s) => s.id === statusId)?.name;
+    await dbService.renameStatus(activeWorkspace.id, statusId, newName);
+    if (previous) migrateLocalTaskStatus(previous, newName.trim());
+    await reloadStatuses();
+    showToast(`Status renomeado para "${newName.trim()}".`, 'success');
+  };
+
+  const deleteStatus = async (
+    statusId: string,
+    options?: { moveTasksToId?: string; newDoneStatusId?: string | null; newDefaultStatusId?: string }
+  ) => {
+    if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
+    const target = findResolvedStatus((s) => s.id === statusId);
+    const destination = options?.moveTasksToId
+      ? findResolvedStatus((s) => s.id === options.moveTasksToId)
+      : undefined;
+    await dbService.deleteStatus(activeWorkspace.id, statusId, options);
+    if (target && destination) migrateLocalTaskStatus(target.name, destination.name);
+    await reloadStatuses();
+    showToast(`Status "${target?.name ?? ''}" excluído.`, 'info');
+  };
+
+  const reorderStatuses = async (orderedIds: string[]) => {
+    if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
+    // Atualização otimista: a coluna já aparece na nova posição enquanto grava.
+    const snapshot = statuses;
+    const position = new Map(orderedIds.map((id, i) => [id, i]));
+    setStatuses((prev) => prev.map((s) => (position.has(s.id) ? { ...s, order: position.get(s.id) } : s)));
+    try {
+      await dbService.reorderStatuses(activeWorkspace.id, orderedIds);
+      await reloadStatuses();
+    } catch (err) {
+      setStatuses(snapshot);
+      throw err;
+    }
+  };
+
+  const setStatusRole = async (statusId: string, role: 'isDone' | 'isDefault') => {
+    if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
+    await dbService.setStatusRole(activeWorkspace.id, statusId, role);
+    await reloadStatuses();
+    const name = findResolvedStatus((s) => s.id === statusId)?.name ?? '';
+    showToast(
+      role === 'isDone' ? `"${name}" agora é o status de conclusão.` : `"${name}" agora é o status inicial.`,
+      'success'
+    );
   };
 
   const refreshData = async (preferredWorkspaceId?: string) => {
@@ -406,6 +500,10 @@ useEffect(() => {
         createTag,
         deleteTag,
         createStatus,
+        renameStatus,
+        deleteStatus,
+        reorderStatuses,
+        setStatusRole,
         refreshData,
       }}
     >

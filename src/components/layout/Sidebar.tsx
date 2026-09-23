@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
@@ -43,12 +44,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const { workspaces, activeWorkspace, setActiveWorkspaceId, projects, tasks } = useWorkspace();
+  const { isDone } = useTaskStatuses();
   const { user } = useAuth();
   const { unreadCount } = useNotifications();
   const [showWorkspaceDropdown, setShowWorkspaceDropdown] = useState(false);
 
   const myTasksCount = tasks.filter(
-    (t) => t.assigneeId === user?.uid && t.status !== 'Concluído'
+    (t) => t.assigneeId === user?.uid && !isDone(t.status)
   ).length;
 
   const activeProjects = useMemo(() => {

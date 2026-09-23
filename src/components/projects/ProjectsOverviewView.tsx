@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Project, ProjectStatus } from '../../types/index.ts';
+import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { StatusBadge, PriorityBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
@@ -15,6 +16,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
   onOpenNewProjectModal,
 }) => {
   const { projects, tasks } = useWorkspace();
+  const { isDone } = useTaskStatuses();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [showArchived, setShowArchived] = useState(false);
@@ -112,7 +114,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredProjects.map((project) => {
           const projectTasks = tasks.filter((t) => t.projectId === project.id);
-          const completedTasks = projectTasks.filter((t) => t.status === 'Concluído').length;
+          const completedTasks = projectTasks.filter((t) => isDone(t.status)).length;
           const pct =
             projectTasks.length > 0
               ? Math.round((completedTasks / projectTasks.length) * 100)

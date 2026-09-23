@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Task, TaskStatus, PriorityLevel, Project } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
-import { composeTaskStatuses } from '../../utils/statusUtils.ts';
+import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
+import { statusKey } from '../../utils/statusUtils.ts';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -30,11 +31,10 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
   onUpdateTaskStatus,
   onUpdateTaskPriority,
 }) => {
-  const { projects, members, tags, statuses } = useWorkspace();
+  const { projects, members, tags } = useWorkspace();
 
-  // Combina status padrão + personalizados do workspace + status em uso nas tarefas
-  // (fallback), sem duplicados. "Concluído" é sempre a última opção.
-  const availableStatuses = useMemo(() => composeTaskStatuses(statuses, tasks), [statuses, tasks]);
+  // Status do workspace na ordem das colunas do Kanban
+  const { names: availableStatuses, isDone } = useTaskStatuses();
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -51,6 +51,13 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   const [showFilterBar, setShowFilterBar] = useState(false);
+
+  // Se o status filtrado for renomeado/excluído, volta para "Todos"
+  useEffect(() => {
+    if (filterStatus !== 'ALL' && !availableStatuses.some((s) => statusKey(s) === statusKey(filterStatus))) {
+      setFilterStatus('ALL');
+    }
+  }, [availableStatuses, filterStatus]);
 
   const priorityWeights: Record<PriorityLevel, number> = {
     Urgente: 4,
@@ -70,7 +77,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
         return false;
       }
       // Status
-      if (filterStatus !== 'ALL' && t.status !== filterStatus) return false;
+      if (filterStatus !== 'ALL' && statusKey(t.status) !== statusKey(filterStatus)) return false;
       // Priority
       if (filterPriority !== 'ALL' && t.priority !== filterPriority) return false;
       // Assignee
@@ -82,7 +89,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
 
       // Overdue
       if (onlyOverdue) {
-        if (t.status === 'Concluído' || !t.dueDate) return false;
+        if (isDone(t.status) || !t.dueDate) return false;
         const due = new Date(t.dueDate);
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -90,7 +97,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
       }
 
       // Completed
-      if (onlyCompleted && t.status !== 'Concluído') return false;
+      if (onlyCompleted && !isDone(t.status)) return false;
 
       return true;
     });
@@ -104,6 +111,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
     filterTag,
     onlyOverdue,
     onlyCompleted,
+    isDone,
   ]);
 
   const sortedTasks = useMemo(() => {
@@ -163,7 +171,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
   };
 
   const isOverdue = (dateString?: string, status?: TaskStatus) => {
-    if (!dateString || status === 'Concluído') return false;
+    if (!dateString || isDone(status)) return false;
     const due = new Date(dateString);
     const today = new Date();
     today.setHours(0, 0, 0, 0);

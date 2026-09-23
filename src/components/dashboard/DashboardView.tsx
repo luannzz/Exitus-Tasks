@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { Task, Project } from '../../types/index.ts';
-import { composeTaskStatuses } from '../../utils/statusUtils.ts';
+import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
+import { statusKey } from '../../utils/statusUtils.ts';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import {
@@ -44,7 +45,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectProject,
   onOpenNewTaskModal,
 }) => {
-  const { projects, tasks, members, activityLogs, activeWorkspace, updateTask, statuses } = useWorkspace();
+  const { projects, tasks, members, activityLogs, activeWorkspace, updateTask } = useWorkspace();
+  const { names: dashboardStatuses, isDone: isDoneStatus, doneStatus, initialStatus } = useTaskStatuses();
   const [optimizing, setOptimizing] = useState(false);
   const [insightApplied, setInsightApplied] = useState(false);
 
@@ -59,19 +61,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const totalProjects = uniqueProjects.filter((p) => !p.isArchived).length;
   const totalTasks = tasks.length;
-  const pendingTasks = tasks.filter((t) => t.status !== 'Concluído').length;
+  const pendingTasks = tasks.filter((t) => !isDoneStatus(t.status)).length;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   const overdueTasks = tasks.filter((t) => {
-    if (t.status === 'Concluído' || !t.dueDate) return false;
+    if (isDoneStatus(t.status) || !t.dueDate) return false;
     return new Date(t.dueDate) < today;
   });
 
   // Active tasks for the table (uncompleted first, sorted by due date)
   const activeTasksList = tasks
-    .filter((t) => t.status !== 'Concluído')
+    .filter((t) => !isDoneStatus(t.status))
     .sort((a, b) => {
       if (!a.dueDate) return 1;
       if (!b.dueDate) return -1;
@@ -79,12 +81,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     })
     .slice(0, 6);
 
-  // Status distribution — inclui status personalizados do workspace (composeTaskStatuses é
-  // a mesma função usada por Kanban/Lista/Minhas Tarefas), sem quebrar os status padrão.
-  const dashboardStatuses = useMemo(() => composeTaskStatuses(statuses, tasks), [statuses, tasks]);
+  // Status distribution — mesma lista/ordem usada por Kanban/Lista/Minhas Tarefas (useTaskStatuses).
   const statusCounts = dashboardStatuses.map((status) => ({
     status,
-    count: tasks.filter((t) => t.status === status).length,
+    count: tasks.filter((t) => statusKey(t.status) === statusKey(status)).length,
   }));
 
   // Priority distribution
@@ -97,10 +97,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const handleToggleTask = async (e: React.MouseEvent, task: Task) => {
     e.stopPropagation();
-    const newStatus = task.status === 'Concluído' ? 'A fazer' : 'Concluído';
+    const wasDone = isDoneStatus(task.status);
+    const newStatus = wasDone ? initialStatus : doneStatus;
+    if (!newStatus) return;
     await updateTask(task.id, {
       status: newStatus,
-      completedAt: newStatus === 'Concluído' ? new Date().toISOString() : undefined,
+      completedAt: !wasDone ? new Date().toISOString() : undefined,
     });
   };
 
@@ -226,7 +228,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <tbody>
                 {activeTasksList.map((task) => {
                   const proj = projects.find((p) => p.id === task.projectId);
-                  const isDone = task.status === 'Concluído';
+                  const isDone = isDoneStatus(task.status);
                   const taskProgress = task.progress || (isDone ? 100 : task.subtasksCount ? Math.round(((task.completedSubtasksCount || 0) / task.subtasksCount) * 100) : 40);
 
                   return (
@@ -457,7 +459,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {uniqueProjects.map((proj) => {
             const projTasks = tasks.filter((t) => t.projectId === proj.id);
-            const projDone = projTasks.filter((t) => t.status === 'Concluído').length;
+            const projDone = projTasks.filter((t) => isDoneStatus(t.status)).length;
             const pct =
               projTasks.length > 0 ? Math.round((projDone / projTasks.length) * 100) : 0;
 

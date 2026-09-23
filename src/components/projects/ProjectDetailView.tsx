@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Project, Task, TaskStatus, PriorityLevel } from '../../types/index.ts';
+import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
+import { statusKey } from '../../utils/statusUtils.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { KanbanBoard } from '../tasks/KanbanBoard.tsx';
@@ -39,6 +41,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 }) => {
   const { tasks, updateTask, updateTaskStatus, updateTaskPriority, deleteProject, updateProject } =
     useWorkspace();
+  const { isDone, initialStatus } = useTaskStatuses();
   const { showToast } = useNotifications();
 
   const [activeView, setActiveView] = useState<'kanban' | 'list' | 'calendar'>('kanban');
@@ -50,15 +53,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
   // Calculate real metrics
   const totalTasks = projectTasks.length;
-  const completedTasks = projectTasks.filter((t) => t.status === 'Concluído').length;
+  const completedTasks = projectTasks.filter((t) => isDone(t.status)).length;
+  // Em andamento: não concluída e fora do status inicial (papéis isDone/isDefault)
   const inProgressTasks = projectTasks.filter(
-    (t) => t.status === 'Em andamento' || t.status === 'Em revisão'
+    (t) => !isDone(t.status) && statusKey(t.status) !== statusKey(initialStatus)
   ).length;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const overdueTasks = projectTasks.filter((t) => {
-    if (t.status === 'Concluído' || !t.dueDate) return false;
+    if (isDone(t.status) || !t.dueDate) return false;
     return new Date(t.dueDate) < today;
   }).length;
 

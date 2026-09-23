@@ -110,7 +110,8 @@ const AppContent: React.FC = () => {
   // Modals state
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [taskModalDefaultProject, setTaskModalDefaultProject] = useState<string | undefined>();
-  const [taskModalDefaultStatus, setTaskModalDefaultStatus] = useState<TaskStatus>('A fazer');
+  // undefined = TaskModal usa o status inicial (isDefault) do workspace
+  const [taskModalDefaultStatus, setTaskModalDefaultStatus] = useState<TaskStatus | undefined>(undefined);
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
@@ -202,7 +203,7 @@ const AppContent: React.FC = () => {
 
   const handleOpenNewTask = (projectId?: string, status?: TaskStatus) => {
     setTaskModalDefaultProject(projectId || selectedProjectId || undefined);
-    setTaskModalDefaultStatus(status || 'A fazer');
+    setTaskModalDefaultStatus(status || undefined);
     setIsTaskModalOpen(true);
   };
 

@@ -1,4 +1,5 @@
-import type { Project, Task, Subtask } from '../src/types';
+import type { Project, Task, Subtask, StatusItem } from '../src/types';
+import { statusKey } from '../src/utils/statusUtils';
 
 /**
  * Firestore Admin data access for the MCP tools (read-only queries plus the
@@ -30,6 +31,32 @@ export async function getTasksByWorkspace(
   }
   const snap = await q.get();
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Task);
+}
+
+export async function getStatusesByWorkspace(
+  firestore: FirebaseFirestore.Firestore,
+  workspaceId: string
+): Promise<StatusItem[]> {
+  const snap = await firestore.collection('statuses').where('workspaceId', '==', workspaceId).get();
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as StatusItem);
+}
+
+/**
+ * Status do workspace que exerce um papel especial (isDefault = status das
+ * novas tarefas; isDone = status de conclusão), lido apenas dos documentos em
+ * /statuses — nunca de um nome fixo. Havendo mais de um marcado (ex.: gravação
+ * concorrente), vale o de menor `order`, a mesma coluna exibida primeiro no Kanban.
+ * Retorna undefined quando nenhum status possui o marcador.
+ */
+export async function getStatusByRole(
+  firestore: FirebaseFirestore.Firestore,
+  workspaceId: string,
+  role: 'isDefault' | 'isDone'
+): Promise<StatusItem | undefined> {
+  const statuses = await getStatusesByWorkspace(firestore, workspaceId);
+  return statuses
+    .filter((s) => s[role] === true && typeof s.name === 'string' && s.name.trim().length > 0)
+    .sort((a, b) => (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY))[0];
 }
 
 export async function getProjectById(
@@ -161,15 +188,24 @@ export async function updateSubtaskDoc(
  * tarefa-pai, espelhando dbService._syncSubtaskStats — necessário porque a
  * criação de subtarefas por aqui não passa pelo client SDK.
  */
-async function syncSubtaskStats(firestore: FirebaseFirestore.Firestore, taskId: string): Promise<void> {
+export async function syncSubtaskStats(firestore: FirebaseFirestore.Firestore, taskId: string): Promise<void> {
   const subtasks = await getSubtasksByTask(firestore, taskId);
   const total = subtasks.length;
   const completed = subtasks.filter((s) => s.status === 'Concluído').length;
 
   const taskRef = firestore.collection('tasks').doc(taskId);
   const taskSnap = await taskRef.get();
-  const taskStatus = taskSnap.exists ? (taskSnap.data() as Task).status : undefined;
-  const progress = total > 0 ? Math.round((completed / total) * 100) : taskStatus === 'Concluído' ? 100 : 0;
+  const task = taskSnap.exists ? (taskSnap.data() as Task) : undefined;
+
+  // Sem subtarefas, o progresso reflete se a tarefa está no status de conclusão
+  // do workspace (marcador isDone) — o nome do status não é regra de negócio.
+  // ('Concluído' acima é o status de SUBTAREFA, que é fixo: 'Pendente' | 'Concluído'.)
+  let taskIsDone = false;
+  if (total === 0 && task?.workspaceId) {
+    const doneStatus = await getStatusByRole(firestore, task.workspaceId, 'isDone');
+    taskIsDone = !!doneStatus && statusKey(doneStatus.name) === statusKey(task.status);
+  }
+  const progress = total > 0 ? Math.round((completed / total) * 100) : taskIsDone ? 100 : 0;
 
   await taskRef.update({
     subtasksCount: total,

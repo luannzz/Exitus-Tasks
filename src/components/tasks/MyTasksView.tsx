@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Task, TaskStatus, PriorityLevel } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
-import { composeTaskStatuses } from '../../utils/statusUtils.ts';
+import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
+import { statusKey } from '../../utils/statusUtils.ts';
 import { CheckSquare, Calendar, AlertCircle, Plus, Search } from 'lucide-react';
 
 interface MyTasksViewProps {
@@ -16,14 +17,21 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
   onSelectTask,
   onOpenNewTaskModal,
 }) => {
-  const { tasks, projects, statuses, updateTaskStatus } = useWorkspace();
+  const { tasks, projects, updateTaskStatus } = useWorkspace();
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'completed'>('pending');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
 
-  // Combina status padrão + personalizados do workspace + status em uso nas tarefas (fallback)
-  const availableStatuses = useMemo(() => composeTaskStatuses(statuses, tasks), [statuses, tasks]);
+  // Status do workspace na ordem das colunas do Kanban
+  const { names: availableStatuses, isDone: isDoneStatus, doneStatus, initialStatus, colorOf } = useTaskStatuses();
+
+  // Se o status filtrado for renomeado/excluído, volta para "Todos"
+  useEffect(() => {
+    if (filterStatus !== 'ALL' && !availableStatuses.some((s) => statusKey(s) === statusKey(filterStatus))) {
+      setFilterStatus('ALL');
+    }
+  }, [availableStatuses, filterStatus]);
 
   const myTasks = useMemo(() => {
     // If user has uid, filter by assigneeId === user.uid or if none match, show tasks assigned to demo user or all
@@ -42,17 +50,17 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
     }
 
     if (activeTab === 'pending') {
-      list = list.filter((t) => t.status !== 'Concluído');
+      list = list.filter((t) => !isDoneStatus(t.status));
     } else if (activeTab === 'completed') {
-      list = list.filter((t) => t.status === 'Concluído');
+      list = list.filter((t) => isDoneStatus(t.status));
     }
 
     if (filterStatus !== 'ALL') {
-      list = list.filter((t) => t.status === filterStatus);
+      list = list.filter((t) => statusKey(t.status) === statusKey(filterStatus));
     }
 
     return list;
-  }, [tasks, user, search, activeTab, filterStatus]);
+  }, [tasks, user, search, activeTab, filterStatus, isDoneStatus]);
 
   const getProjectName = (projId: string) => {
     return projects.find((p) => p.id === projId)?.name || 'Geral';
@@ -63,7 +71,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
   };
 
   const isOverdue = (dateString?: string, status?: TaskStatus) => {
-    if (!dateString || status === 'Concluído') return false;
+    if (!dateString || isDoneStatus(status)) return false;
     const due = new Date(dateString);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -164,7 +172,8 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
         ) : (
           myTasks.map((task) => {
             const overdue = isOverdue(task.dueDate, task.status);
-            const isDone = task.status === 'Concluído';
+            const isDone = isDoneStatus(task.status);
+            const toggleTarget = isDone ? initialStatus : doneStatus;
 
             return (
               <div
@@ -177,9 +186,11 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      updateTaskStatus(task.id, isDone ? 'A fazer' : 'Concluído');
+                      if (toggleTarget) updateTaskStatus(task.id, toggleTarget);
                     }}
-                    className="flex-shrink-0"
+                    disabled={!toggleTarget}
+                    title={!toggleTarget ? 'Defina um status de conclusão no Kanban para concluir tarefas por aqui.' : undefined}
+                    className="flex-shrink-0 disabled:cursor-not-allowed"
                   >
                     <CheckSquare
                       className={`w-5 h-5 ${
@@ -206,7 +217,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
                       </span>
                       <span className="text-slate-300">•</span>
                       <PriorityBadge priority={task.priority} size="sm" />
-                      <StatusBadge status={task.status} size="sm" />
+                      <StatusBadge status={task.status} color={colorOf(task.status)} size="sm" />
                     </div>
                   </div>
                 </div>
