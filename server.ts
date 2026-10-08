@@ -21,6 +21,13 @@ import { FirestoreOAuthClientsStore } from './server/oauth/clientsStore';
 import { FirestoreOAuthProvider } from './server/oauth/provider';
 import { getOAuthIssuerUrl } from './server/oauth/config';
 import { createOAuthAuthorizeDetailsHandler, createOAuthAuthorizeDecisionHandler } from './server/oauth/authorizeRoutes';
+import { getConfiguredEmailProvider } from './server/emailProvider';
+import {
+  isDailyDigestEnabled,
+  isValidCronSecret,
+  runDailyDigests,
+  startDailyDigestScheduler,
+} from './server/dailyDigest/scheduler';
 
 dotenv.config();
 
@@ -904,6 +911,63 @@ app.post('/api/workspaces/ensure-owner', async (req, res) => {
   }
 });
 
+// ==========================================
+// RESUMO DIÁRIO POR E-MAIL
+// ==========================================
+// Disparo do resumo diário, protegido por DAILY_DIGEST_CRON_SECRET (Bearer).
+// Chamado por um cron externo (ex.: cron-job.org) para garantir o envio mesmo
+// quando a instância do Render está hibernando; o agendador em processo
+// (iniciado em start()) usa a mesma rotina. Corpo opcional (teste manual):
+// { uid?: string, force?: boolean, dryRun?: boolean }.
+app.post('/api/daily-digest/run', async (req, res) => {
+  const expected = process.env.DAILY_DIGEST_CRON_SECRET?.trim();
+  if (!expected) {
+    return res.status(503).json({ error: 'DAILY_DIGEST_CRON_SECRET não está configurado.' });
+  }
+  const authHeader = req.headers.authorization || '';
+  const provided = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined;
+  if (!isValidCronSecret(provided, expected)) {
+    return res.status(401).json({ error: 'Não autorizado.' });
+  }
+
+  const { uid, force = false, dryRun = false } = req.body ?? {};
+  if (uid !== undefined && (typeof uid !== 'string' || !uid.trim())) {
+    return res.status(400).json({ error: 'uid inválido.' });
+  }
+  // Envio forçado só para um usuário específico — evita disparo em massa acidental.
+  if (force === true && !uid) {
+    return res.status(400).json({ error: 'force exige um uid.' });
+  }
+  // Execução agendada (sem uid) só ocorre com o recurso habilitado.
+  if (!uid && !isDailyDigestEnabled()) {
+    return res.json({ skipped: true, reason: 'DAILY_DIGEST_ENABLED não está "true".', results: [] });
+  }
+
+  const firestore = getFirestoreAdmin();
+  if (!firestore) {
+    return res.status(503).json({ error: 'Banco de dados indisponível.' });
+  }
+  const configured = getConfiguredEmailProvider();
+  if (!configured.provider && dryRun !== true) {
+    return res.status(503).json({ error: configured.reason });
+  }
+
+  try {
+    const results = await runDailyDigests({
+      firestore,
+      provider: configured.provider,
+      onlyUserId: uid?.trim(),
+      force: force === true,
+      dryRun: dryRun === true,
+      appUrl: process.env.PUBLIC_APP_URL?.trim() || undefined,
+    });
+    return res.json({ results });
+  } catch (err: any) {
+    console.error('[POST /api/daily-digest/run Error]', err?.message || err);
+    return res.status(500).json({ error: 'Erro ao executar o resumo diário.' });
+  }
+});
+
 // AI Endpoint: Generate Subtasks
 app.post('/api/ai/subtasks', async (req, res) => {
   try {
@@ -1361,6 +1425,17 @@ async function start() {
     console.log(`PRISMA server running on http://0.0.0.0:${PORT}`);
     const firestore = getFirestoreAdmin();
     ensureDefaultWorkspaceAndOwner(firestore).catch(() => {});
+
+    if (isDailyDigestEnabled()) {
+      startDailyDigestScheduler(() => {
+        const fs = getFirestoreAdmin();
+        const configured = getConfiguredEmailProvider();
+        if (!fs || !configured.provider) return null;
+        return { firestore: fs, provider: configured.provider, appUrl: process.env.PUBLIC_APP_URL?.trim() || undefined };
+      });
+      const configured = getConfiguredEmailProvider();
+      console.log('[DailyDigest] Agendador ativo', configured.provider ? { provider: configured.provider.name } : { warning: configured.reason });
+    }
   });
 }
 
