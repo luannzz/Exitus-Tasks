@@ -353,7 +353,7 @@ describe('renderDailyDigestEmail', () => {
   test('título traz data e contagens; conteúdo é escapado', () => {
     const d = build([task('x', { dueDate: '2026-10-07', title: '<script>alert(1)</script>' }), task('y', { dueDate: TODAY })]);
     const email = renderDailyDigestEmail(d, { userName: 'Alice Souza', appUrl: 'https://prisma.example.com/' });
-    expect(email.subject).toBe('Resumo diário 08/10 — 1 atrasado · 1 vence hoje | Prisma');
+    expect(email.subject).toBe('Seu Resumo de Tarefas — 08/10 | Prisma');
     expect(email.html).not.toContain('<script>alert(1)</script>');
     expect(email.html).toContain('&lt;script&gt;');
     expect(email.html).toContain('1 dia de atraso');

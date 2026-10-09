@@ -51,7 +51,7 @@ export function buildHeadline(digest: DailyDigest): string {
 }
 
 export function buildSubject(digest: DailyDigest): string {
-  return `Resumo diário ${formatDate(digest.date)} — ${buildHeadline(digest)} | Prisma`;
+  return `Seu Resumo de Tarefas — ${formatDate(digest.date)} | Prisma`;
 }
 
 function buildOverview(digest: DailyDigest): string {
