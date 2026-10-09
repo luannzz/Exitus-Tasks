@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
+import { useAuth } from '../../contexts/AuthContext.tsx';
 import { Task, Project } from '../../types/index.ts';
 import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
@@ -10,7 +11,6 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
-  Sparkles,
   Users,
   Check,
   Plus,
@@ -46,9 +46,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenNewTaskModal,
 }) => {
   const { projects, tasks, members, activityLogs, activeWorkspace, updateTask } = useWorkspace();
+  const { user } = useAuth();
   const { names: dashboardStatuses, isDone: isDoneStatus, doneStatus, initialStatus } = useTaskStatuses();
-  const [optimizing, setOptimizing] = useState(false);
-  const [insightApplied, setInsightApplied] = useState(false);
 
   const uniqueProjects = useMemo(() => {
     const seen = new Set<string>();
@@ -71,9 +70,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return new Date(t.dueDate) < today;
   });
 
-  // Active tasks for the table (uncompleted first, sorted by due date)
+  // "Minhas Tarefas Ativas": só as tarefas atribuídas ao usuário logado, não concluídas, por prazo
   const activeTasksList = tasks
-    .filter((t) => !isDoneStatus(t.status))
+    .filter((t) => !!user?.uid && t.assigneeId === user.uid && !isDoneStatus(t.status))
     .sort((a, b) => {
       if (!a.dueDate) return 1;
       if (!b.dueDate) return -1;
@@ -104,14 +103,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       status: newStatus,
       completedAt: !wasDone ? new Date().toISOString() : undefined,
     });
-  };
-
-  const handleApplyAI = () => {
-    setOptimizing(true);
-    setTimeout(() => {
-      setOptimizing(false);
-      setInsightApplied(true);
-    }, 1000);
   };
 
   // Atividades reais recentes do workspace (activityLogs), com avatar/tarefa
@@ -291,7 +282,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {activeTasksList.length === 0 && (
                   <tr>
                     <td colSpan={4} className="py-8 text-center text-xs text-slate-400">
-                      Nenhuma tarefa pendente no momento. Crie uma acima!
+                      Nenhuma tarefa ativa atribuída a você no momento.
                     </td>
                   </tr>
                 )}
@@ -300,43 +291,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </section>
 
-        {/* Right Aside: Gemini AI Insight + Team Activity */}
+        {/* Right Aside: Team Activity */}
         <aside className="w-full lg:w-80 flex flex-col gap-6 shrink-0">
-          {/* Gemini AI Insight Card */}
-          <div className="bg-slate-900 text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
-            <div className="absolute -right-4 -top-4 w-24 h-24 bg-brand-500/20 rounded-full blur-2xl pointer-events-none" />
-            <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-6 h-6 bg-brand-500 rounded flex items-center justify-center text-white">
-                  <Sparkles className="w-3.5 h-3.5" />
-                </div>
-                <span className="text-xs font-bold tracking-widest uppercase text-brand-300">
-                  Insight de Prisma IA
-                </span>
-              </div>
-              <h4 className="text-sm font-bold mb-2">Otimização Inteligente de Tarefas</h4>
-              <p className="text-xs text-slate-400 leading-relaxed mb-4">
-                {insightApplied
-                  ? 'Recomendações aplicadas com sucesso! Prazos foram balanceados e prioridades alinhadas.'
-                  : overdueTasks.length > 0
-                  ? `Identificamos ${overdueTasks.length} tarefa(s) atrasada(s). Sugerimos rebalancear as cargas entre membros da equipe.`
-                  : 'Sua equipe está com 94% de velocidade estimada. O próximo marco pode ser adiantado com segurança.'}
-              </p>
-              <button
-                type="button"
-                onClick={handleApplyAI}
-                disabled={optimizing || insightApplied}
-                className="w-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold py-2 rounded-lg transition-all disabled:opacity-60"
-              >
-                {optimizing
-                  ? 'Analisando...'
-                  : insightApplied
-                  ? 'Recomendações Ativas'
-                  : 'Aplicar Sugestões'}
-              </button>
-            </div>
-          </div>
-
           {/* Team Activity Card */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col flex-1">
             <h3 className="font-bold text-slate-900 mb-4">Atividade da Equipe</h3>
