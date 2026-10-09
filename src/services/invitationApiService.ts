@@ -17,6 +17,9 @@ export interface CreateInvitationResponse {
   inviteUrl?: string;
   emailSent?: boolean;
   emailMessageId?: string;
+  // Preenchidos quando o convite foi gerado mas o e-mail não pôde ser enviado (HTTP 502).
+  emailError?: string;
+  emailConfigMissing?: boolean;
   error?: string;
 }
 
@@ -27,6 +30,25 @@ export interface ActionInvitationResponse {
   inviteUrl?: string;
   expiresAt?: string;
   emailSent?: boolean;
+  emailError?: string;
+  emailConfigMissing?: boolean;
+}
+
+/**
+ * HTTP 502 com inviteUrl = o convite foi gerado/renovado (o link já é o único
+ * válido), mas o envio do e-mail falhou. Não é um erro do convite: devolve o
+ * link para que a tela o mostre e permita copiá-lo.
+ */
+function emailFailureWithLink(status: number, data: any): (CreateInvitationResponse & ActionInvitationResponse) | null {
+  if (status !== 502 || typeof data?.inviteUrl !== 'string' || !data.inviteUrl) return null;
+  return {
+    success: true,
+    inviteUrl: data.inviteUrl,
+    expiresAt: data.expiresAt,
+    emailSent: false,
+    emailError: data.error,
+    emailConfigMissing: Boolean(data.emailConfigMissing),
+  };
 }
 
 export interface ValidateInvitationResponse {
@@ -95,6 +117,8 @@ export const invitationApiService = {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
+      const partial = emailFailureWithLink(response.status, data);
+      if (partial) return partial;
       throw new Error(data.error || `Erro ao gerar convite (${response.status})`);
     }
 
@@ -121,6 +145,8 @@ export const invitationApiService = {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
+      const partial = emailFailureWithLink(response.status, data);
+      if (partial) return partial;
       throw new Error(data.error || `Erro ao reenviar convite (${response.status})`);
     }
 

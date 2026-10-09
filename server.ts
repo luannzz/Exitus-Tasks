@@ -14,7 +14,7 @@ import {
   mcpAuthMetadataRouter,
   getOAuthProtectedResourceMetadataUrl,
 } from '@modelcontextprotocol/sdk/server/auth/router.js';
-import { sendInvitationEmail, isEmailConfigured } from './server/emailService';
+import { sendInvitationEmail } from './server/emailService';
 import { verifyAuthToken, getFirestoreAdmin } from './server/authContext';
 import { createMcpServer } from './server/mcp/server';
 import { FirestoreOAuthClientsStore } from './server/oauth/clientsStore';
@@ -575,7 +575,7 @@ app.post('/api/invitations', async (req, res) => {
     const origin = getPublicAppUrl(req);
     const inviteUrl = `${origin}/?inviteToken=${rawToken}`;
 
-    // If requested, send email via Resend (preserved for when custom domain is active)
+    // If requested, send email via the configured provider (server/emailProvider.ts)
     if (sendEmail) {
       const emailResult = await sendInvitationEmail({
         toEmail: normalizedEmail,
@@ -847,7 +847,7 @@ app.post('/api/invitations/:id/resend', async (req, res) => {
     const origin = getPublicAppUrl(req);
     const inviteUrl = `${origin}/?inviteToken=${rawToken}`;
 
-    // Send Real Email via Resend for the new token
+    // Send Real Email via the configured provider for the new token
     const emailResult = await sendInvitationEmail({
       toEmail: invData.email,
       workspaceName: invData.workspaceName,
@@ -865,7 +865,7 @@ app.post('/api/invitations/:id/resend', async (req, res) => {
 
       return res.status(502).json({
         success: false,
-        error: `O convite foi renovado com sucesso com novo token, mas o envio do e-mail falhou (${emailResult.error}). Verifique as configurações do Resend no servidor ou compartilhe o link manualmente.`,
+        error: `O convite foi renovado com sucesso com novo token, mas o envio do e-mail falhou (${emailResult.error}). Verifique as configurações do provedor de e-mail no servidor ou compartilhe o link manualmente.`,
         invitationId,
         inviteUrl,
         expiresAt,

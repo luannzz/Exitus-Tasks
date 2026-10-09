@@ -10,7 +10,7 @@ Gerenciador de projetos, tarefas e colaboração em equipe com Kanban, lista, su
 | **Backend** | Express 4 (Node, ESM) |
 | **Dados** | Firebase / Firestore |
 | **IA** | Gemini (`@google/genai`) |
-| **E-mail** | Resend |
+| **E-mail** | Brevo (padrão) ou Resend, via `server/emailProvider.ts` |
 | **Agentes de IA** | MCP · OAuth 2.1 |
 
 ## Sumário
@@ -20,7 +20,7 @@ Gerenciador de projetos, tarefas e colaboração em equipe com Kanban, lista, su
 **Gestão de trabalho** — [07](#07-projetos--tarefas) Projetos & tarefas · [08](#08-kanban-lista--minhas-tarefas) Kanban, Lista & Minhas Tarefas · [09](#09-subtarefas) Subtarefas · [10](#10-comentários-menções--histórico) Comentários & histórico · [11](#11-status-personalizados--tags) Status & tags
 **Comunicação** — [12](#12-notificações--caixa-de-entrada) Notificações & Inbox · [13](#13-dashboard) Dashboard
 **Inteligência & busca** — [14](#14-task-flow-ia) Task Flow IA · [15](#15-busca-global) Busca global
-**Plataforma** — [16](#16-backend--api) Backend & API · [17](#17-firestore-collections--regras) Firestore & regras · [18](#18-resend--e-mails) Resend & e-mails · [19](#19-variáveis-de-ambiente) Variáveis de ambiente
+**Plataforma** — [16](#16-backend--api) Backend & API · [17](#17-firestore-collections--regras) Firestore & regras · [18](#18-e-mails) E-mails · [19](#19-variáveis-de-ambiente) Variáveis de ambiente
 **Operação** — [20](#20-desenvolvimento-local--deploy) Dev local & deploy · [21](#21-principais-fluxos-do-sistema) Fluxos do sistema · [22](#22-observações-técnicas) Observações técnicas
 **MCP & automação** — [23](#23-visão-geral-do-mcp) Visão geral do MCP · [24](#24-oauth-21-do-mcp) OAuth 2.1 do MCP · [25](#25-autorização-por-workspace) Autorização por workspace · [26](#26-acesso-a-dados-dataaccessts) Acesso a dados · [27](#27-tools-de-consulta-somente-leitura) Tools de consulta · [28](#28-tools-de-mutação-criação-e-atualização) Tools de mutação · [29](#29-o-que-o-mcp-ainda-não-faz) Fora de escopo hoje
 
@@ -40,7 +40,7 @@ Projeto único em TypeScript/ESM (`"type": "module"`) que combina um SPA React c
 | firebase | 12.18.0 | SDK client (Auth + Firestore) |
 | firebase-admin | 14.3.0 | SDK server (verificação de token, escrita privilegiada) |
 | @google/genai | 2.4.0 | Cliente Gemini (usado só no backend) |
-| resend | 6.26.0 | Envio de e-mail (convites) |
+| resend | 6.26.0 | Provedor de e-mail alternativo (`EMAIL_PROVIDER=resend`) |
 | **@modelcontextprotocol/sdk** | **1.30.0** | **Servidor MCP + provider/rotas OAuth 2.1 (ver §23)** |
 | **zod** | **4.6.2** | **Validação dos parâmetros de entrada de cada tool MCP** |
 | **jsonwebtoken** | **9.0.3** | **Assinatura/verificação dos access tokens JWT do OAuth do MCP** |
@@ -55,11 +55,11 @@ Alias de import `@/*` aponta para a raiz do projeto (`tsconfig.json` / `vite.con
 Monólito Express: o mesmo processo Node serve o app React (SPA client-side, sem SSR) e a API REST, sempre na porta `3000` (`0.0.0.0`). Em desenvolvimento, o Vite roda em *middleware mode* dentro do próprio Express, com HMR real; em produção, o Express serve os estáticos de `dist/` com fallback de SPA.
 
 ```
-React SPA  →  Express (server.ts)  →  Firebase, Gemini, Resend
+React SPA  →  Express (server.ts)  →  Firebase, Gemini, Brevo
 Contexts       Serve o build/Vite +      Firestore (dados), Firebase Auth,
-(Auth,         rotas /api/*. Verifica    API Gemini (IA) e API Resend
+(Auth,         rotas /api/*. Verifica    API Gemini (IA) e API Brevo
 Notification,  ID tokens Firebase e      (e-mail) — só o backend fala
-Workspace) →   reautoriza cada ação      com Gemini e Resend.
+Workspace) →   reautoriza cada ação      com Gemini e Brevo.
 componentes    por workspace.
 por domínio.
 ```
@@ -106,7 +106,7 @@ src/
     └── ui/          Avatar, Badge, ConfirmDialog, EmptyState, Modal, ProgressBar
 ```
 
-Fora de `src/`: `server.ts` (raiz — Express + rotas de API e o endpoint `/mcp`), `server/emailService.ts` (integração Resend, só server-side), `server/dataAccess.ts` e `server/workspaceAuthz.ts` (acesso a dados e autorização usados pelas tools MCP, ver §25/§26), `server/oauth/` (provider OAuth 2.1 do MCP, ver §24) e `server/mcp/` (servidor e tools MCP, ver §23).
+Fora de `src/`: `server.ts` (raiz — Express + rotas de API e o endpoint `/mcp`), `server/emailService.ts` (template do e-mail de convite) e `server/emailProvider.ts` (envio via Brevo/Resend, só server-side), `server/dataAccess.ts` e `server/workspaceAuthz.ts` (acesso a dados e autorização usados pelas tools MCP, ver §25/§26), `server/oauth/` (provider OAuth 2.1 do MCP, ver §24) e `server/mcp/` (servidor e tools MCP, ver §23).
 
 ## 04. Autenticação
 
@@ -141,10 +141,10 @@ Um workspace (`id, name, description, ownerId, createdAt, updatedAt`) agrupa pro
 Gerenciados inteiramente pelo backend Express — as regras do Firestore bloqueiam `create/update/delete` de `workspaceInvitations` no client, então todo o ciclo de vida passa pelas rotas `/api/invitations/*` usando o Firebase Admin SDK.
 
 **Fluxo — Convite de membro**
-1. **Criação** — `TeamView` chama `POST /api/invitations` com e-mail, papel e Bearer token. O backend valida que o solicitante é Owner/Admin, gera um token, grava o *hash* em `workspaceInvitations` (`status: 'pending'`) e, se solicitado, envia e-mail via Resend.
+1. **Criação** — `TeamView` chama `POST /api/invitations` com e-mail, papel e Bearer token. O backend valida que o solicitante é Owner/Admin, gera um token, grava o *hash* em `workspaceInvitations` (`status: 'pending'`) e, se solicitado (botão "Enviar por e-mail"), envia o convite pelo provedor de e-mail configurado. Com "Gerar link de convite" nenhum e-mail é enviado; nos dois casos o link é exibido para cópia.
 2. **Validação pública do link** — O convidado abre `?inviteToken=`; `GET /api/invitations/validate` (sem auth) retorna metadados (workspace, convidante, papel, e-mail) exibidos no `AuthModal` via `invitationContext`, pré-preenchendo o e-mail.
 3. **Aceite** — Após login/cadastro com o mesmo e-mail e e-mail verificado, `POST /api/invitations/accept` roda uma transação atômica: valida status/expiração/correspondência de e-mail, cria o documento em `workspaceMembers` e marca o convite como `accepted`.
-4. **Reenvio / cancelamento** — `POST /api/invitations/:id/resend` gera novo token e reenvia e-mail (incrementa `resendCount`); `POST /api/invitations/:id/cancel` marca `status: 'cancelled'`. Ambos restritos a Owner/Admin.
+4. **Reenvio / cancelamento** — `POST /api/invitations/:id/resend` gera novo token e reenvia e-mail (incrementa `resendCount`); o link novo é sempre exibido no modal, mesmo se o e-mail falhar (o link anterior deixa de valer); `POST /api/invitations/:id/cancel` marca `status: 'cancelled'`. Ambos restritos a Owner/Admin.
 
 ## 07. Projetos & tarefas
 
@@ -288,11 +288,11 @@ Regras em `firestore.rules` (raiz do repo). Há um `firestore.indexes.json` no r
 
 > **Info:** as três coleções do provider OAuth do MCP — `oauthClients`, `oauthAuthorizationCodes`, `oauthRefreshTokens` — não têm nenhuma entrada em `firestore.rules`. Isso não é uma lacuna: sem uma regra `match` correspondente, o Firestore nega leitura/escrita por padrão a qualquer cliente não-Admin, então essas coleções já ficam bloqueadas para o SDK client (e para as tools MCP também, que não as tocam). Só são lidas/escritas pelo backend via Firebase Admin, que ignora `firestore.rules` por completo — ver §24.
 
-## 18. Resend & e-mails
+## 18. E-mails
 
-`server/emailService.ts` concentra a única integração de e-mail do sistema: convites de workspace. Cliente Resend inicializado preguiçosamente com `RESEND_API_KEY` (só no backend — a chave nunca chega ao client). Remetente: `RESEND_FROM_EMAIL` ou o padrão de sandbox `Exitus Tasks <onboarding@resend.dev>`.
+`server/emailProvider.ts` é a camada de envio, compartilhada pelo resumo diário e pelos convites: `getConfiguredEmailProvider()` lê `EMAIL_PROVIDER` (`brevo`, padrão, ou `resend`), `EMAIL_PROVIDER_API_KEY` e `EMAIL_FROM` (só no backend — a chave nunca chega ao client). O plano gratuito do Brevo (300 e-mails/dia) é compartilhado entre convites e resumo diário.
 
-`sendInvitationEmail(params)` é chamado em três pontos de `server.ts`: ao criar um convite com envio de e-mail habilitado, e ao reenviar um convite existente. Se o envio falhar, o convite **permanece válido** no Firestore — a API retorna um erro descritivo orientando a conferir a configuração do Resend ou compartilhar o link manualmente, sem bloquear o fluxo. Não há notificação por e-mail para menções, comentários ou atribuições — esses eventos ficam só na Caixa de Entrada in-app.
+`server/emailService.ts` monta o e-mail de convite (HTML + texto) e o envia por essa camada. `sendInvitationEmail(params)` é chamado em três pontos de `server.ts`: ao criar um convite com envio de e-mail habilitado (convite novo ou renovação de um pendente), e ao reenviar um convite existente. Se o envio falhar, o convite **permanece válido** no Firestore — a API responde 502 com o `inviteUrl`, e a tela de equipe exibe o link para cópia com um aviso de que o e-mail não foi enviado. Não há notificação por e-mail para menções, comentários ou atribuições — esses eventos ficam só na Caixa de Entrada in-app.
 
 ## 19. Variáveis de ambiente
 
@@ -304,8 +304,9 @@ Documentadas em `.env.example` (raiz do repo); valores reais ficam em `.env`, ig
 | VITE_FIREBASE_API_KEY / AUTH_DOMAIN / PROJECT_ID / STORAGE_BUCKET / MESSAGING_SENDER_ID / APP_ID | build-time (client) + runtime via `/api/config/firebase` | configuração pública do Firebase client |
 | FIREBASE_SERVICE_ACCOUNT_KEY | backend | credencial do Admin SDK (JSON/base64); sem ela usa Application Default Credentials |
 | FIREBASE_PROJECT_ID | backend | fallback de project id do Admin SDK |
-| RESEND_API_KEY | backend | chave da API Resend |
-| RESEND_FROM_EMAIL | backend | remetente customizado dos e-mails de convite |
+| EMAIL_PROVIDER | backend | provedor de e-mail (convites e resumo diário): `brevo` (padrão) ou `resend` |
+| EMAIL_PROVIDER_API_KEY | backend | chave da API do provedor de e-mail |
+| EMAIL_FROM | backend | remetente verificado no provedor, ex.: `Prisma <voce@empresa.com.br>` |
 | APP_URL / PUBLIC_APP_URL | backend | URL pública usada para montar links de convite |
 | NODE_ENV | backend | alterna Vite middleware (dev) × estáticos de `dist/` (produção) |
 | DISABLE_HMR | vite.config.ts | desliga HMR/file-watch (ambiente de execução do agente) |
@@ -345,7 +346,7 @@ Não há `Dockerfile` nem workflows de CI (`.github/workflows`) no repositório.
 3. **Notificação** — Cada membro mencionado (Owner incluso, autor excluído) recebe uma `AppNotification` tipo `mention`, entregue em tempo real na Caixa de Entrada.
 
 **Fluxo — Convite → ingresso no workspace**
-1. **Owner/Admin convida** — `POST /api/invitations` grava o convite e dispara e-mail via Resend (se habilitado).
+1. **Owner/Admin convida** — `POST /api/invitations` grava o convite e dispara e-mail pelo provedor configurado (se escolhido "Enviar por e-mail").
 2. **Convidado abre o link** — Token capturado da URL → `sessionStorage`; `/api/invitations/validate` alimenta o contexto do `AuthModal`.
 3. **Login/cadastro** — Com o mesmo e-mail do convite; exige e-mail verificado no Firebase Auth.
 4. **Aceite atômico** — `POST /api/invitations/accept` cria o vínculo em `workspaceMembers` e marca o convite como aceito, numa única transação.

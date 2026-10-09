@@ -1,4 +1,4 @@
-import { Resend } from 'resend';
+import { getConfiguredEmailProvider, type EmailProvider, type EmailSendOutcome } from './emailProvider';
 
 export interface SendInvitationEmailParams {
   toEmail: string;
@@ -16,72 +16,37 @@ export interface EmailSendResult {
   missingConfig?: boolean;
 }
 
-// Lazy initialization of Resend client
-let resendClient: Resend | null = null;
-
-function getResendClient(): Resend | null {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey || apiKey.trim() === '') {
-    return null;
-  }
-  if (!resendClient) {
-    resendClient = new Resend(apiKey.trim());
-  }
-  return resendClient;
-}
-
 /**
- * Returns the configured sender email.
- * Defaults to RESEND_FROM_EMAIL or 'onboarding@resend.dev' (Resend sandbox default for testing).
- */
-export function getSenderEmail(): string {
-  const customSender = process.env.RESEND_FROM_EMAIL;
-  if (customSender && customSender.trim()) {
-    return customSender.trim();
-  }
-  // Resend default test sender
-  return 'Prisma <onboarding@resend.dev>';
-}
-
-/**
- * Checks if email sending is fully configured
+ * Checks if email sending is fully configured.
+ * Usa a mesma configuração do resumo diário (EMAIL_PROVIDER, EMAIL_PROVIDER_API_KEY,
+ * EMAIL_FROM — ver server/emailProvider.ts).
  */
 export function isEmailConfigured(): { configured: boolean; reason?: string } {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey || apiKey.trim() === '') {
-    return {
-      configured: false,
-      reason: 'RESEND_API_KEY não está configurada no ambiente.',
-    };
-  }
-  return { configured: true };
+  const configured = getConfiguredEmailProvider();
+  return configured.provider ? { configured: true } : { configured: false, reason: configured.reason };
 }
 
 /**
- * Sends a workspace invitation email via Resend safely without logging secrets or full tokens.
+ * Sends a workspace invitation email via the configured provider safely without logging secrets or full tokens.
+ * `provider` é injetável apenas para testes; por padrão usa o provedor do ambiente.
  */
 export async function sendInvitationEmail(
-  params: SendInvitationEmailParams
+  params: SendInvitationEmailParams,
+  provider?: EmailProvider
 ): Promise<EmailSendResult> {
-  const configCheck = isEmailConfigured();
-  if (!configCheck.configured) {
-    return {
-      success: false,
-      missingConfig: true,
-      error: configCheck.reason,
-    };
+  let emailProvider = provider ?? null;
+  if (!emailProvider) {
+    const configured = getConfiguredEmailProvider();
+    if (!configured.provider) {
+      return {
+        success: false,
+        missingConfig: true,
+        error: configured.reason,
+      };
+    }
+    emailProvider = configured.provider;
   }
 
-  const resend = getResendClient();
-  if (!resend) {
-    return {
-      success: false,
-      missingConfig: true,
-      error: 'Não foi possível inicializar o cliente do Resend.',
-    };
-  }
-
-  const fromAddress = getSenderEmail();
   const formattedExpiry = new Date(params.expiresAt).toLocaleDateString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
@@ -130,7 +95,7 @@ export async function sendInvitationEmail(
               <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 28px 0;">
                 <tr>
                   <td align="center">
-                    <a href="${params.inviteUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #2955e8; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 12px 28px; border-radius: 8px; box-shadow: 0 2px 4px rgba(41, 85, 232, 0.2);">
+                    <a href="${escapeHtml(params.inviteUrl)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #2955e8; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 12px 28px; border-radius: 8px; box-shadow: 0 2px 4px rgba(41, 85, 232, 0.2);">
                       Aceitar Convite
                     </a>
                   </td>
@@ -139,8 +104,8 @@ export async function sendInvitationEmail(
 
               <p style="margin: 0 0 12px 0; font-size: 13px; line-height: 1.5; color: #64748b;">
                 Ou copie e cole este link diretamente no seu navegador:<br>
-                <a href="${params.inviteUrl}" target="_blank" rel="noopener noreferrer" style="color: #2955e8; word-break: break-all; font-size: 12px;">
-                  ${params.inviteUrl}
+                <a href="${escapeHtml(params.inviteUrl)}" target="_blank" rel="noopener noreferrer" style="color: #2955e8; word-break: break-all; font-size: 12px;">
+                  ${escapeHtml(params.inviteUrl)}
                 </a>
               </p>
 
@@ -185,46 +150,32 @@ Validade do convite: até ${formattedExpiry} (7 dias).
 Se você não esperava este convite, pode ignorar esta mensagem com segurança.
 `;
 
+  const subject = `Convite para colaborar no workspace ${params.workspaceName} - Prisma`;
+  let result: EmailSendOutcome;
   try {
-    const response = await resend.emails.send({
-      from: fromAddress,
-      to: [params.toEmail],
-      subject: `Convite para colaborar no workspace ${params.workspaceName} - Prisma`,
+    result = await emailProvider.send({
+      to: params.toEmail,
+      subject,
       html: htmlContent,
       text: textContent,
     });
-
-    if (response.error) {
-      console.error('[Resend Error Response]', {
-        message: response.error.message,
-        name: response.error.name,
-      });
-      return {
-        success: false,
-        error: response.error.message || 'Falha ao enviar e-mail via Resend.',
-      };
-    }
-
-    console.log('[Resend Success]', {
-      messageId: response.data?.id,
-      recipient: params.toEmail,
-      from: fromAddress,
-    });
-
-    return {
-      success: true,
-      messageId: response.data?.id,
-    };
   } catch (err: any) {
-    console.error('[Resend Exception]', {
-      name: err.name,
-      message: err.message,
-    });
+    result = { success: false, error: err?.message || 'Erro inesperado na comunicação com o provedor de e-mail.' };
+  }
+
+  if (!result.success) {
+    console.error('[Invite Email Error]', { provider: emailProvider.name, message: result.error });
     return {
       success: false,
-      error: err.message || 'Erro inesperado na comunicação com o provedor de e-mail.',
+      error: result.error || 'Falha ao enviar o e-mail de convite.',
     };
   }
+
+  console.log('[Invite Email Sent]', { provider: emailProvider.name, messageId: result.messageId });
+  return {
+    success: true,
+    messageId: result.messageId,
+  };
 }
 
 export function escapeHtml(str: string): string {

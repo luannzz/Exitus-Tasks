@@ -2,7 +2,7 @@ import { Resend } from 'resend';
 
 /**
  * Camada de envio de e-mail independente de provedor, usada pelo resumo
- * diário. (O e-mail de convite continua em server/emailService.ts, inalterado.)
+ * diário e pelo e-mail de convite (template em server/emailService.ts).
  *
  * Configuração por ambiente:
  *   EMAIL_PROVIDER          'brevo' (padrão) | 'resend'
