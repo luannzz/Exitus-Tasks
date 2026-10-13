@@ -35,27 +35,20 @@ const PRIORITY_RANK: Record<PriorityLevel, number> = { Urgente: 0, Alta: 1, Méd
 export interface DigestItem {
   kind: 'task' | 'subtask';
   id: string;
+  // Tarefa a abrir no Prisma (a própria tarefa ou a tarefa-pai da subtarefa).
   taskId: string;
+  workspaceId: string;
   title: string;
   parentTaskTitle?: string;
   projectName: string;
   projectColor?: string;
   status: string;
   priority?: PriorityLevel;
-  dueDate: string; // YYYY-MM-DD
+  dueDate?: string; // YYYY-MM-DD; ausente quando não há prazo definido
   daysOverdue: number; // 0 quando não está atrasado
   progress?: number;
   subtasksCount?: number;
   completedSubtasksCount?: number;
-}
-
-export interface DigestProgressItem {
-  taskId: string;
-  title: string;
-  projectName: string;
-  progress: number;
-  subtasksCount: number;
-  completedSubtasksCount: number;
 }
 
 export interface DailyDigest {
@@ -64,7 +57,9 @@ export interface DailyDigest {
   overdue: DigestItem[];
   dueToday: DigestItem[];
   upcoming: DigestItem[];
-  inProgress: DigestProgressItem[];
+  // Demais itens em aberto (prazo além da janela de próximos ou sem prazo).
+  // Complementa as seções acima: nenhum item aparece em duas listas.
+  openItems: DigestItem[];
   totals: {
     assignedTasks: number;
     completedTasks: number;
@@ -99,6 +94,15 @@ export function getHourInTimeZone(now: Date, timeZone: string = DIGEST_TIMEZONE)
   return Number(hour) % 24;
 }
 
+/**
+ * Indica se `now` cai num dia útil (segunda a sexta) no fuso informado. O
+ * servidor roda em UTC: domingo 22h em São Paulo já é segunda-feira em UTC.
+ */
+export function isBusinessDay(now: Date, timeZone: string = DIGEST_TIMEZONE): boolean {
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(now);
+  return weekday !== 'Sat' && weekday !== 'Sun';
+}
+
 function addDays(dateKey: string, days: number): string {
   const [y, m, d] = dateKey.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
@@ -118,8 +122,10 @@ export function normalizeDueDate(value: string | undefined | null): string | und
 }
 
 function compareItems(a: DigestItem, b: DigestItem): number {
+  // Itens sem prazo vão para o fim.
+  const byDue = a.dueDate && b.dueDate ? a.dueDate.localeCompare(b.dueDate) : a.dueDate ? -1 : b.dueDate ? 1 : 0;
   return (
-    a.dueDate.localeCompare(b.dueDate) ||
+    byDue ||
     (PRIORITY_RANK[a.priority ?? 'Baixa'] ?? 9) - (PRIORITY_RANK[b.priority ?? 'Baixa'] ?? 9) ||
     a.title.localeCompare(b.title, 'pt-BR')
   );
@@ -161,16 +167,20 @@ export function buildDailyDigest(input: BuildDailyDigestInput): DailyDigest {
   const overdue: DigestItem[] = [];
   const dueToday: DigestItem[] = [];
   const upcoming: DigestItem[] = [];
-  const inProgress: DigestProgressItem[] = [];
+  const openItems: DigestItem[] = [];
   let completedTasks = 0;
   let openWithoutDueDate = 0;
   let openSubtasks = 0;
   let completedSubtasks = 0;
 
   const classify = (item: DigestItem) => {
-    if (item.dueDate < today) overdue.push(item);
+    if (!item.dueDate) {
+      openWithoutDueDate += 1;
+      openItems.push(item);
+    } else if (item.dueDate < today) overdue.push(item);
     else if (item.dueDate === today) dueToday.push(item);
     else if (item.dueDate <= upcomingLimit) upcoming.push(item);
+    else openItems.push(item);
   };
 
   for (const task of myTasks) {
@@ -183,27 +193,19 @@ export function buildDailyDigest(input: BuildDailyDigestInput): DailyDigest {
     const subtasksCount = task.subtasksCount ?? 0;
     const completedSubtasksCount = task.completedSubtasksCount ?? 0;
     const progress = typeof task.progress === 'number' ? task.progress : 0;
-
-    if (subtasksCount > 0 && progress > 0 && progress < 100) {
-      inProgress.push({ taskId: task.id, title: task.title, projectName, progress, subtasksCount, completedSubtasksCount });
-    }
-
     const dueDate = normalizeDueDate(task.dueDate);
-    if (!dueDate) {
-      openWithoutDueDate += 1;
-      continue;
-    }
     classify({
       kind: 'task',
       id: task.id,
       taskId: task.id,
+      workspaceId: task.workspaceId,
       title: task.title,
       projectName,
       projectColor: p?.color,
       status: task.status,
       priority: task.priority,
       dueDate,
-      daysOverdue: dueDate < today ? daysBetween(dueDate, today) : 0,
+      daysOverdue: dueDate && dueDate < today ? daysBetween(dueDate, today) : 0,
       progress,
       subtasksCount,
       completedSubtasksCount,
@@ -220,15 +222,12 @@ export function buildDailyDigest(input: BuildDailyDigestInput): DailyDigest {
     }
     openSubtasks += 1;
     const dueDate = normalizeDueDate(sub.dueDate);
-    if (!dueDate) {
-      openWithoutDueDate += 1;
-      continue;
-    }
     const p = project(parent.projectId, parent.workspaceId);
     classify({
       kind: 'subtask',
       id: sub.id,
       taskId: parent.id,
+      workspaceId: parent.workspaceId,
       title: sub.title,
       parentTaskTitle: parent.title,
       projectName: p?.name ?? 'Sem projeto',
@@ -236,14 +235,14 @@ export function buildDailyDigest(input: BuildDailyDigestInput): DailyDigest {
       status: sub.status,
       priority: sub.priority ?? parent.priority,
       dueDate,
-      daysOverdue: dueDate < today ? daysBetween(dueDate, today) : 0,
+      daysOverdue: dueDate && dueDate < today ? daysBetween(dueDate, today) : 0,
     });
   }
 
   overdue.sort(compareItems);
   dueToday.sort(compareItems);
   upcoming.sort(compareItems);
-  inProgress.sort((a, b) => b.progress - a.progress || a.title.localeCompare(b.title, 'pt-BR'));
+  openItems.sort(compareItems);
 
   const assignedTasks = myTasks.length;
   return {
@@ -252,7 +251,7 @@ export function buildDailyDigest(input: BuildDailyDigestInput): DailyDigest {
     overdue,
     dueToday,
     upcoming,
-    inProgress,
+    openItems,
     totals: {
       assignedTasks,
       completedTasks,

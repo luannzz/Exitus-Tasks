@@ -1,5 +1,5 @@
 import { escapeHtml } from '../emailService';
-import type { DailyDigest, DigestItem, DigestProgressItem } from './generator';
+import type { DailyDigest, DigestItem } from './generator';
 
 /**
  * Template do e-mail de resumo diário (HTML + texto). Recebe apenas a estrutura
@@ -20,6 +20,9 @@ export interface RenderedEmail {
 }
 
 const MAX_ITEMS_PER_SECTION = 15;
+// "Em andamento" lista todos os demais itens em aberto; o teto só protege o
+// tamanho do e-mail (o Gmail corta mensagens acima de ~100 KB).
+const MAX_OPEN_ITEMS = 50;
 
 function formatDate(dateKey: string, withYear = false): string {
   const [y, m, d] = dateKey.split('-');
@@ -72,27 +75,49 @@ function itemLabel(item: DigestItem): string {
 }
 
 function dueLabel(item: DigestItem, today: string): string {
+  if (!item.dueDate) return 'Sem prazo';
   if (item.daysOverdue > 0) {
     return `Venceu em ${formatDate(item.dueDate)} · ${plural(item.daysOverdue, 'dia', 'dias')} de atraso`;
   }
   if (item.dueDate === today) return 'Vence hoje';
-  return `Vence em ${formatDate(item.dueDate)}`;
+  // Prazos de outro ano levam o ano para não serem confundidos.
+  return `Vence em ${formatDate(item.dueDate, item.dueDate.slice(0, 4) !== today.slice(0, 4))}`;
 }
 
-function renderItemHtml(item: DigestItem, today: string, accent: string): string {
+/**
+ * Link para abrir o item no Prisma: ?task=&workspace= é tratado em src/App.tsx,
+ * que só troca para workspaces dos quais o usuário é membro e só abre tarefas
+ * já visíveis para ele — o link não concede acesso a nada. Subtarefas abrem a
+ * tarefa-pai. Sem appUrl configurado, não há link.
+ */
+export function buildItemUrl(appUrl: string | undefined, item: DigestItem): string | undefined {
+  if (!appUrl || !item.taskId || !item.workspaceId) return undefined;
+  const params = new URLSearchParams({ task: item.taskId, workspace: item.workspaceId });
+  return `${appUrl}/?${params.toString()}`;
+}
+
+function taskMeta(item: DigestItem): string {
+  if (item.kind !== 'task' || !item.subtasksCount) return '';
+  return `${item.completedSubtasksCount ?? 0}/${item.subtasksCount} subtarefas (${item.progress ?? 0}%)`;
+}
+
+function renderItemHtml(item: DigestItem, today: string, accent: string, appUrl?: string): string {
   const color = /^#[0-9a-fA-F]{3,8}$/.test(item.projectColor ?? '') ? item.projectColor! : '#94a3b8';
-  const meta = [item.priority ? `Prioridade ${escapeHtml(item.priority)}` : '', item.kind === 'task' && item.subtasksCount
-    ? `${item.completedSubtasksCount ?? 0}/${item.subtasksCount} subtarefas`
-    : '']
+  const meta = [item.priority ? `Prioridade ${escapeHtml(item.priority)}` : '', taskMeta(item)]
     .filter(Boolean)
     .join(' · ');
+  const url = buildItemUrl(appUrl, item);
+  const label = escapeHtml(itemLabel(item));
+  const title = url
+    ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="color: #0f172a; text-decoration: none;">${label}</a>`
+    : label;
   return `
               <tr>
                 <td style="padding: 10px 0; border-bottom: 1px solid #f1f5f9;">
                   <div style="font-size: 12px; color: #64748b; margin-bottom: 2px;">
                     <span style="display: inline-block; width: 8px; height: 8px; border-radius: 2px; background-color: ${color}; margin-right: 6px;"></span>${escapeHtml(item.projectName)}
                   </div>
-                  <div style="font-size: 14px; font-weight: 600; color: #0f172a; line-height: 1.4;">${escapeHtml(itemLabel(item))}</div>
+                  <div style="font-size: 14px; font-weight: 600; color: #0f172a; line-height: 1.4;">${title}</div>
                   <div style="font-size: 12px; margin-top: 2px;">
                     <span style="color: ${accent}; font-weight: 600;">${escapeHtml(dueLabel(item, today))}</span>${meta ? `<span style="color: #94a3b8;"> · ${meta}</span>` : ''}
                   </div>
@@ -100,16 +125,31 @@ function renderItemHtml(item: DigestItem, today: string, accent: string): string
               </tr>`;
 }
 
-function renderSectionHtml(title: string, items: DigestItem[], today: string, accent: string, emptyText: string): string {
-  const shown = items.slice(0, MAX_ITEMS_PER_SECTION);
+interface SectionOptions {
+  appUrl?: string;
+  limit?: number;
+  // Parágrafo exibido entre o título e a lista (ex.: totais do andamento).
+  intro?: string;
+}
+
+function renderSectionHtml(
+  title: string,
+  items: DigestItem[],
+  today: string,
+  accent: string,
+  emptyText: string,
+  { appUrl, limit = MAX_ITEMS_PER_SECTION, intro }: SectionOptions = {}
+): string {
+  const shown = items.slice(0, limit);
   const extra = items.length - shown.length;
   const rows = shown.length
-    ? shown.map((i) => renderItemHtml(i, today, accent)).join('')
+    ? shown.map((i) => renderItemHtml(i, today, accent, appUrl)).join('')
     : `<tr><td style="padding: 8px 0; font-size: 13px; color: #94a3b8;">${emptyText}</td></tr>`;
   return `
           <tr>
             <td style="padding: 8px 32px 16px 32px;">
-              <h2 style="margin: 0 0 4px 0; font-size: 15px; font-weight: 700; color: ${accent};">${title} (${items.length})</h2>
+              <h2 style="margin: 0 0 4px 0; font-size: 15px; font-weight: 700; color: ${accent};">${title} (${items.length})</h2>${intro ? `
+              <p style="margin: 0 0 4px 0; font-size: 13px; color: #475569; line-height: 1.5;">${intro}</p>` : ''}
               <table width="100%" border="0" cellspacing="0" cellpadding="0">${rows}
               </table>
               ${extra > 0 ? `<p style="margin: 8px 0 0 0; font-size: 12px; color: #64748b;">+ ${plural(extra, 'outro item', 'outros itens')} no Prisma.</p>` : ''}
@@ -117,47 +157,33 @@ function renderSectionHtml(title: string, items: DigestItem[], today: string, ac
           </tr>`;
 }
 
-function renderProgressHtml(digest: DailyDigest): string {
+function buildProgressSummary(digest: DailyDigest): string {
   const t = digest.totals;
-  const rows = digest.inProgress
-    .slice(0, MAX_ITEMS_PER_SECTION)
-    .map(
-      (p: DigestProgressItem) => `
-              <tr>
-                <td style="padding: 8px 0; border-bottom: 1px solid #f1f5f9;">
-                  <div style="font-size: 12px; color: #64748b;">${escapeHtml(p.projectName)}</div>
-                  <div style="font-size: 14px; font-weight: 600; color: #0f172a;">${escapeHtml(p.title)}</div>
-                  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-top: 6px;"><tr>
-                    <td style="background-color: #e2e8f0; border-radius: 4px; height: 6px;">
-                      <div style="width: ${Math.max(0, Math.min(100, p.progress))}%; background-color: #2955e8; height: 6px; border-radius: 4px;"></div>
-                    </td>
-                    <td width="110" style="font-size: 12px; color: #475569; text-align: right; white-space: nowrap;">${p.progress}% · ${p.completedSubtasksCount}/${p.subtasksCount}</td>
-                  </tr></table>
-                </td>
-              </tr>`
-    )
-    .join('');
-  return `
-          <tr>
-            <td style="padding: 8px 32px 24px 32px;">
-              <h2 style="margin: 0 0 8px 0; font-size: 15px; font-weight: 700; color: #0f172a;">Andamento</h2>
-              <p style="margin: 0 0 8px 0; font-size: 13px; color: #475569; line-height: 1.5;">
-                ${t.completedTasks} de ${t.assignedTasks} tarefas atribuídas a você concluídas (<strong>${t.completionRate}%</strong>).
-                ${t.completedSubtasks || t.openSubtasks ? `Subtarefas: ${t.completedSubtasks} concluídas, ${t.openSubtasks} pendentes.` : ''}
-              </p>
-              ${rows ? `<table width="100%" border="0" cellspacing="0" cellpadding="0">${rows}</table>` : ''}
-            </td>
-          </tr>`;
+  const subs = t.completedSubtasks || t.openSubtasks
+    ? ` Subtarefas: ${t.completedSubtasks} concluídas, ${t.openSubtasks} pendentes.`
+    : '';
+  return `${t.completedTasks} de ${t.assignedTasks} tarefas atribuídas a você concluídas (${t.completionRate}%).${subs}`;
 }
 
-function renderSectionText(title: string, items: DigestItem[], today: string): string {
-  if (!items.length) return `${title} (0)\n  —`;
-  const lines = items
-    .slice(0, MAX_ITEMS_PER_SECTION)
-    .map((i) => `  • [${i.projectName}] ${itemLabel(i)} — ${dueLabel(i, today)}`);
-  const extra = items.length - MAX_ITEMS_PER_SECTION;
+function renderSectionText(
+  title: string,
+  items: DigestItem[],
+  today: string,
+  { appUrl, limit = MAX_ITEMS_PER_SECTION, intro }: SectionOptions = {}
+): string {
+  const header = `${title} (${items.length})${intro ? `\n${intro}` : ''}`;
+  if (!items.length) return `${header}\n  —`;
+  const lines = items.slice(0, limit).flatMap((i) => {
+    const meta = taskMeta(i);
+    const url = buildItemUrl(appUrl, i);
+    return [
+      `  • [${i.projectName}] ${itemLabel(i)} — ${dueLabel(i, today)}${meta ? ` · ${meta}` : ''}`,
+      ...(url ? [`    ${url}`] : []),
+    ];
+  });
+  const extra = items.length - limit;
   if (extra > 0) lines.push(`  + ${plural(extra, 'outro item', 'outros itens')} no Prisma.`);
-  return `${title} (${items.length})\n${lines.join('\n')}`;
+  return `${header}\n${lines.join('\n')}`;
 }
 
 export function renderDailyDigestEmail(digest: DailyDigest, options: DigestEmailOptions = {}): RenderedEmail {
@@ -166,7 +192,8 @@ export function renderDailyDigestEmail(digest: DailyDigest, options: DigestEmail
   const overview = buildOverview(digest);
   const greeting = options.userName ? `Olá, ${options.userName.split(' ')[0]}!` : 'Olá!';
   const appUrl = options.appUrl?.replace(/\/+$/, '');
-  const t = digest.totals;
+  const progressSummary = buildProgressSummary(digest);
+  const openOptions: SectionOptions = { appUrl, limit: MAX_OPEN_ITEMS };
 
   const html = `
 <!DOCTYPE html>
@@ -214,10 +241,13 @@ export function renderDailyDigestEmail(digest: DailyDigest, options: DigestEmail
               </table>
             </td>
           </tr>
-          ${renderSectionHtml('Atrasados', digest.overdue, digest.date, '#dc2626', 'Nenhum item atrasado. 🎉')}
-          ${renderSectionHtml('Vencem hoje', digest.dueToday, digest.date, '#d97706', 'Nada vence hoje.')}
-          ${renderSectionHtml('Próximos itens', digest.upcoming, digest.date, '#2955e8', 'Nada vence nos próximos 7 dias.')}
-          ${renderProgressHtml(digest)}
+          ${renderSectionHtml('Atrasados', digest.overdue, digest.date, '#dc2626', 'Nenhum item atrasado. 🎉', { appUrl })}
+          ${renderSectionHtml('Vencem hoje', digest.dueToday, digest.date, '#d97706', 'Nada vence hoje.', { appUrl })}
+          ${renderSectionHtml('Próximos itens', digest.upcoming, digest.date, '#2955e8', 'Nada vence nos próximos 7 dias.', { appUrl })}
+          ${renderSectionHtml('Em andamento', digest.openItems, digest.date, '#0f172a', 'Nenhum outro item em aberto.', {
+            ...openOptions,
+            intro: escapeHtml(progressSummary),
+          })}
           ${
             appUrl
               ? `<tr>
@@ -248,16 +278,13 @@ export function renderDailyDigestEmail(digest: DailyDigest, options: DigestEmail
     greeting,
     overview,
     '',
-    renderSectionText('Atrasados', digest.overdue, digest.date),
+    renderSectionText('Atrasados', digest.overdue, digest.date, { appUrl }),
     '',
-    renderSectionText('Vencem hoje', digest.dueToday, digest.date),
+    renderSectionText('Vencem hoje', digest.dueToday, digest.date, { appUrl }),
     '',
-    renderSectionText('Próximos itens', digest.upcoming, digest.date),
+    renderSectionText('Próximos itens', digest.upcoming, digest.date, { appUrl }),
     '',
-    `Andamento: ${t.completedTasks} de ${t.assignedTasks} tarefas concluídas (${t.completionRate}%).`,
-    ...digest.inProgress.slice(0, MAX_ITEMS_PER_SECTION).map(
-      (p) => `  • [${p.projectName}] ${p.title} — ${p.progress}% (${p.completedSubtasksCount}/${p.subtasksCount} subtarefas)`
-    ),
+    renderSectionText('Em andamento', digest.openItems, digest.date, { ...openOptions, intro: progressSummary }),
     ...(appUrl ? ['', `Abrir o Prisma: ${appUrl}`] : []),
     '',
   ].join('\n');

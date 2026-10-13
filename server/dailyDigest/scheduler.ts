@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { getAuth } from 'firebase-admin/auth';
 import type { EmailProvider } from '../emailProvider';
-import { generateDailyDigestForUser, getHourInTimeZone, hasPendingWork, toCalendarDateKey } from './generator';
+import { generateDailyDigestForUser, getHourInTimeZone, hasPendingWork, isBusinessDay, toCalendarDateKey } from './generator';
 import { renderDailyDigestEmail } from './template';
 
 /**
@@ -15,6 +15,10 @@ import { renderDailyDigestEmail } from './template';
  * existir —, então cada usuário recebe no máximo um resumo por dia mesmo com
  * vários disparos simultâneos. A coleção é só do servidor (sem regra no
  * firestore.rules => negada ao client SDK).
+ *
+ * Dias úteis: o resumo só é enviado de segunda a sexta (no DIGEST_TIMEZONE).
+ * Sábado e domingo resultam em 'weekend' sem registrar entrega; só `force`
+ * (envio manual para um uid) ignora a regra.
  */
 
 export const DELIVERIES_COLLECTION = 'dailyDigestDeliveries';
@@ -47,6 +51,7 @@ export type DigestOutcome =
   | 'sent'
   | 'dry_run'
   | 'disabled'
+  | 'weekend'
   | 'not_yet'
   | 'already_sent'
   | 'empty'
@@ -66,7 +71,7 @@ export interface RunDailyDigestsOptions {
   now?: Date;
   // Restringe a execução a um usuário (teste manual).
   onlyUserId?: string;
-  // Ignora horário, preferência e o controle "já enviado hoje" (teste manual).
+  // Ignora dia útil, horário, preferência e o controle "já enviado hoje" (teste manual).
   force?: boolean;
   // Gera o resumo mas não envia nem registra entrega.
   dryRun?: boolean;
@@ -103,6 +108,7 @@ export async function runDailyDigests(options: RunDailyDigestsOptions): Promise<
   const now = options.now ?? new Date();
   const today = toCalendarDateKey(now);
   const currentHour = getHourInTimeZone(now);
+  const businessDay = isBusinessDay(now);
   const resolveEmail = options.resolveUserEmail ?? defaultResolveUserEmail;
 
   const userDocs: Array<{ id: string; data: Record<string, any> }> = [];
@@ -120,6 +126,10 @@ export async function runDailyDigests(options: RunDailyDigestsOptions): Promise<
     const settings = resolveDigestSettings(userDoc.dailyDigest);
     if (!force && !settings.enabled) {
       results.push({ userId, outcome: 'disabled' });
+      continue;
+    }
+    if (!force && !businessDay) {
+      results.push({ userId, outcome: 'weekend' });
       continue;
     }
     if (!force && currentHour < settings.hour) {

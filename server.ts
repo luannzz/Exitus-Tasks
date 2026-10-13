@@ -918,7 +918,8 @@ app.post('/api/workspaces/ensure-owner', async (req, res) => {
 // Chamado por um cron externo (ex.: cron-job.org) para garantir o envio mesmo
 // quando a instância do Render está hibernando; o agendador em processo
 // (iniciado em start()) usa a mesma rotina. Corpo opcional (teste manual):
-// { uid?: string, force?: boolean, dryRun?: boolean }.
+// { uid?: string, force?: boolean, dryRun?: boolean }. Sábado e domingo
+// (America/Sao_Paulo) não há envio, exceto com force (ver runDailyDigests).
 app.post('/api/daily-digest/run', async (req, res) => {
   const expected = process.env.DAILY_DIGEST_CRON_SECRET?.trim();
   if (!expected) {

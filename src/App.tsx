@@ -119,6 +119,44 @@ const AppContent: React.FC = () => {
     'subtasks' | 'comments' | 'attachments' | 'history'
   >('subtasks');
 
+  // Link direto para uma tarefa (?task=&workspace=), usado pelo resumo diário
+  // por e-mail (server/dailyDigest/template.ts). Os parâmetros ficam na URL até
+  // o login e o carregamento dos workspaces. Não concede acesso: só troca para
+  // um workspace do qual o usuário já é membro, e o TaskDetailModal só exibe
+  // tarefas presentes na lista carregada para ele.
+  const [deepLink, setDeepLink] = useState<{ taskId: string; workspaceId: string | null } | null>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const taskId = params.get('task')?.trim();
+      return taskId ? { taskId, workspaceId: params.get('workspace')?.trim() || null } : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    if (!deepLink || !user || wsLoading) return;
+    const params = new URLSearchParams(window.location.search);
+    params.delete('task');
+    params.delete('workspace');
+    const newSearch = params.toString();
+    window.history.replaceState(
+      {},
+      document.title,
+      window.location.pathname + (newSearch ? `?${newSearch}` : '') + window.location.hash
+    );
+    setDeepLink(null);
+
+    if (deepLink.workspaceId && !workspaces.some((w) => w.id === deepLink.workspaceId)) return;
+    if (deepLink.workspaceId && deepLink.workspaceId !== activeWorkspace?.id) {
+      setActiveWorkspaceId(deepLink.workspaceId);
+    }
+    setSelectedProjectId(null);
+    setTaskDetailInitialTab('subtasks');
+    setSelectedTaskId(deepLink.taskId);
+    setIsTaskDetailOpen(true);
+  }, [deepLink, user, wsLoading, workspaces, activeWorkspace?.id]);
+
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [isWorkspaceModalOpen, setIsWorkspaceModalOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);

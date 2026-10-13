@@ -11,10 +11,11 @@ import {
   generateDailyDigestForUser,
   getHourInTimeZone,
   hasPendingWork,
+  isBusinessDay,
   normalizeDueDate,
   toCalendarDateKey,
 } from './generator';
-import { buildHeadline, renderDailyDigestEmail } from './template';
+import { buildHeadline, buildItemUrl, renderDailyDigestEmail } from './template';
 import { DELIVERIES_COLLECTION, isValidCronSecret, resolveDigestSettings, runDailyDigests } from './scheduler';
 import { parseSender, type EmailProvider, type OutgoingEmail } from '../emailProvider';
 
@@ -243,16 +244,71 @@ describe('buildDailyDigest', () => {
     expect(d.totals.openSubtasks).toBe(0);
   });
 
-  test('ordena por prazo e prioridade e lista andamento das tarefas com subtarefas', () => {
+  test('ordena por prazo e prioridade e mantém o progresso das tarefas com subtarefas', () => {
     const d = build([
       task('b', { dueDate: '2026-10-01', priority: 'Baixa' }),
       task('a', { dueDate: '2026-10-01', priority: 'Urgente' }),
       task('c', { dueDate: '2026-09-30', priority: 'Baixa', subtasksCount: 4, completedSubtasksCount: 1, progress: 25 }),
     ]);
     expect(d.overdue.map((i) => i.id)).toEqual(['c', 'a', 'b']);
-    expect(d.inProgress).toEqual([
-      { taskId: 'c', title: 'Tarefa c', projectName: 'Site Novo', progress: 25, subtasksCount: 4, completedSubtasksCount: 1 },
-    ]);
+    expect(d.overdue[0]).toMatchObject({ progress: 25, subtasksCount: 4, completedSubtasksCount: 1 });
+  });
+
+  test('"Em andamento" lista tarefas e subtarefas abertas com prazo distante ou sem prazo', () => {
+    const parent = task('parent', { assigneeId: BOB, title: 'Landing page', dueDate: '2027-03-01' });
+    const d = build(
+      [
+        task('far', { dueDate: '2026-12-20', priority: 'Baixa' }),
+        task('far_urgent', { dueDate: '2026-12-20', priority: 'Urgente' }),
+        task('nodate', { priority: 'Alta' }),
+        task('soon', { dueDate: '2026-10-15' }),
+        task('done_far', { status: 'Entregue', dueDate: '2026-12-20' }),
+        task('done_nodate', { status: 'Entregue' }),
+      ],
+      [
+        subtask('sub_far', 'parent', { dueDate: '2027-01-10' }),
+        subtask('sub_nodate', 'parent'),
+        subtask('sub_done_nodate', 'parent', { status: 'Concluído' }),
+        subtask('sub_bob_nodate', 'parent', { assigneeId: BOB }),
+      ],
+      [parent]
+    );
+    // Prazo mais próximo primeiro; sem prazo no fim (por prioridade, depois título).
+    expect(d.openItems.map((i) => i.id)).toEqual(['far_urgent', 'far', 'sub_far', 'nodate', 'sub_nodate']);
+    expect(d.openItems.find((i) => i.id === 'nodate')?.dueDate).toBeUndefined();
+    expect(d.openItems.find((i) => i.id === 'sub_far')).toMatchObject({
+      kind: 'subtask',
+      taskId: 'parent',
+      workspaceId: WS,
+      parentTaskTitle: 'Landing page',
+      dueDate: '2027-01-10',
+    });
+    expect(d.upcoming.map((i) => i.id)).toEqual(['soon']);
+    expect(d.totals).toMatchObject({ openTasks: 4, openSubtasks: 2, openWithoutDueDate: 2 });
+  });
+
+  test('"Em andamento" não repete itens das seções de prazo', () => {
+    const d = build(
+      [
+        task('late', { dueDate: '2026-10-05' }),
+        task('today', { dueDate: TODAY }),
+        task('soon', { dueDate: '2026-10-15' }),
+        task('limit_plus_one', { dueDate: '2026-10-16' }),
+        task('nodate'),
+      ],
+      [subtask('sub_today', 'today', { dueDate: TODAY }), subtask('sub_nodate', 'today')]
+    );
+    const sections = [d.overdue, d.dueToday, d.upcoming, d.openItems].map((list) => list.map((i) => i.id));
+    const all = sections.flat();
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.sort()).toEqual(['late', 'limit_plus_one', 'nodate', 'soon', 'sub_nodate', 'sub_today', 'today']);
+    expect(d.openItems.map((i) => i.id)).toEqual(['limit_plus_one', 'sub_nodate', 'nodate']);
+  });
+
+  test('só itens sem prazo ainda contam como pendência', () => {
+    const d = build([task('nodate')]);
+    expect(d.openItems.map((i) => i.id)).toEqual(['nodate']);
+    expect(hasPendingWork(d)).toBe(true);
   });
 
   test('projeto de outro workspace não é usado para nomear a tarefa', () => {
@@ -280,6 +336,17 @@ describe('datas', () => {
     const now = new Date('2026-10-09T01:30:00Z');
     expect(toCalendarDateKey(now)).toBe('2026-10-08');
     expect(getHourInTimeZone(now)).toBe(22);
+  });
+
+  test('dia útil é avaliado em America/Sao_Paulo, não em UTC', () => {
+    expect(isBusinessDay(new Date('2026-10-08T12:00:00Z'))).toBe(true); // quinta
+    expect(isBusinessDay(new Date('2026-10-10T12:00:00Z'))).toBe(false); // sábado
+    expect(isBusinessDay(new Date('2026-10-11T12:00:00Z'))).toBe(false); // domingo
+    expect(isBusinessDay(new Date('2026-10-12T12:00:00Z'))).toBe(true); // segunda
+    // 02:00 UTC de sábado ainda é sexta 23:00 em São Paulo.
+    expect(isBusinessDay(new Date('2026-10-10T02:00:00Z'))).toBe(true);
+    // 01:30 UTC de segunda ainda é domingo 22:30 em São Paulo.
+    expect(isBusinessDay(new Date('2026-10-12T01:30:00Z'))).toBe(false);
   });
 
   test('normalizeDueDate aceita YYYY-MM-DD e ISO, rejeita inválidos', () => {
@@ -362,6 +429,40 @@ describe('renderDailyDigestEmail', () => {
     expect(email.text).toContain('[Site Novo]');
   });
 
+  test('"Em andamento" mostra título, prazo ou "Sem prazo" e link de cada item', () => {
+    const parent = task('parent', { title: 'Landing page' });
+    const d = build(
+      [parent, task('far', { dueDate: '2027-02-03', title: 'Planejar 2027' }), task('nodate', { title: 'Organizar arquivos' })],
+      [subtask('sub_nodate', 'parent', { title: 'Revisar textos' })]
+    );
+    const email = renderDailyDigestEmail(d, { appUrl: 'https://prisma.example.com/' });
+    expect(email.html).toContain('Em andamento (4)');
+    expect(email.html).toContain('Planejar 2027');
+    expect(email.html).toContain('Vence em 03/02/2027');
+    expect(email.html).toContain('Organizar arquivos');
+    expect(email.html).toContain('Sem prazo');
+    expect(email.html).toContain('Revisar textos (subtarefa de Landing page)');
+    expect(email.html).toContain('href="https://prisma.example.com/?task=far&amp;workspace=ws_a"');
+    // Subtarefa abre a tarefa-pai.
+    expect(email.html).toContain('href="https://prisma.example.com/?task=parent&amp;workspace=ws_a"');
+    expect(email.text).toContain('Em andamento (4)');
+    expect(email.text).toContain('[Site Novo] Planejar 2027 — Vence em 03/02/2027');
+    expect(email.text).toContain('[Site Novo] Organizar arquivos — Sem prazo');
+    expect(email.text).toContain('https://prisma.example.com/?task=nodate&workspace=ws_a');
+    expect(email.text).toContain('0 de 3 tarefas atribuídas a você concluídas (0%).');
+  });
+
+  test('sem appUrl não há links por item', () => {
+    const d = build([task('nodate')]);
+    const email = renderDailyDigestEmail(d);
+    expect(email.html).not.toContain('?task=');
+    expect(email.text).not.toContain('?task=');
+    expect(buildItemUrl(undefined, d.openItems[0])).toBeUndefined();
+    expect(buildItemUrl('https://p.example.com', { ...d.openItems[0], taskId: 'a&b' })).toBe(
+      'https://p.example.com/?task=a%26b&workspace=ws_a'
+    );
+  });
+
   test('headline sem pendências urgentes', () => {
     expect(buildHeadline(build([task('z', { dueDate: '2026-10-12' })]))).toBe('nada atrasado ou vencendo hoje');
   });
@@ -439,6 +540,51 @@ describe('runDailyDigests', () => {
     const dry = await run({ onlyUserId: ALICE, dryRun: true });
     expect(dry[0]).toMatchObject({ outcome: 'dry_run', counts: { overdue: 1, dueToday: 2, upcoming: 0 } });
     expect(provider.sent).toHaveLength(1);
+  });
+
+  // 09:00 em São Paulo; Alice usa o horário padrão (8h) e Bob, 7h.
+  const SATURDAY = new Date('2026-10-10T12:00:00Z');
+  const SUNDAY = new Date('2026-10-11T12:00:00Z');
+  const MONDAY = new Date('2026-10-12T12:00:00Z');
+
+  test('não envia aos sábados e domingos nem registra entrega', async () => {
+    for (const now of [SATURDAY, SUNDAY]) {
+      const results = await run({ now });
+      expect(results.map((r) => r.outcome)).toEqual(['weekend', 'weekend']);
+    }
+    expect(provider.sent).toHaveLength(0);
+    expect(fs.collection(DELIVERIES_COLLECTION).docs.size).toBe(0);
+  });
+
+  test('domingo à noite em São Paulo (já segunda em UTC) não envia', async () => {
+    const results = await run({ now: new Date('2026-10-12T01:30:00Z') }); // domingo 22:30
+    expect(results.map((r) => r.outcome)).toEqual(['weekend', 'weekend']);
+    expect(provider.sent).toHaveLength(0);
+  });
+
+  test('após o fim de semana, segunda envia normalmente no horário de cada usuário', async () => {
+    await run({ now: SUNDAY });
+    const early = await run({ now: new Date('2026-10-12T10:30:00Z') }); // segunda 07:30
+    expect(early.map((r) => r.outcome)).toEqual(['not_yet', 'sent']);
+    const results = await run({ now: MONDAY });
+    expect(results.map((r) => r.outcome)).toEqual(['sent', 'already_sent']);
+    expect(provider.sent.map((e) => e.to).sort()).toEqual(['alice@example.com', 'bob@example.com']);
+    expect(fs.collection(DELIVERIES_COLLECTION).docs.get(`${ALICE}_2026-10-12`)?.status).toBe('sent');
+  });
+
+  test('preferência desligada continua valendo no fim de semana', async () => {
+    fs.collection('users').doc(ALICE).update({ dailyDigest: { enabled: false } });
+    const results = await run({ now: SATURDAY });
+    expect(results.map((r) => r.outcome)).toEqual(['disabled', 'weekend']);
+  });
+
+  test('execução manual com force envia no fim de semana; dryRun sem force segue a regra', async () => {
+    expect((await run({ now: SATURDAY, onlyUserId: ALICE }))[0].outcome).toBe('weekend');
+    expect((await run({ now: SATURDAY, onlyUserId: ALICE, dryRun: true }))[0].outcome).toBe('weekend');
+    expect((await run({ now: SUNDAY, onlyUserId: ALICE, force: true, dryRun: true }))[0].outcome).toBe('dry_run');
+    expect((await run({ now: SUNDAY, onlyUserId: ALICE, force: true }))[0].outcome).toBe('sent');
+    expect(provider.sent).toHaveLength(1);
+    expect(fs.collection(DELIVERIES_COLLECTION).docs.size).toBe(0);
   });
 
   test('não envia resumo vazio', async () => {
