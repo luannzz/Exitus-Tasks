@@ -140,7 +140,7 @@ export const DeleteStatusDialog: React.FC<DeleteStatusDialogProps> = ({
           type="button"
           onClick={handleConfirm}
           disabled={saving || !canDelete}
-          className="px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors bg-rose-600 hover:bg-rose-700 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 text-sm font-bold text-white rounded-full transition-colors bg-rose-600 hover:bg-rose-700 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {saving ? 'Processando...' : needsDestination ? 'Mover e excluir' : 'Excluir status'}
         </button>

@@ -181,7 +181,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Control bar: Search + Filter toggles */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -197,7 +197,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
           <button
             type="button"
             onClick={() => setShowFilterBar(!showFilterBar)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors ${
               hasActiveFilters || showFilterBar
                 ? 'bg-brand-50 border-brand-200 text-brand-700'
                 : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -214,7 +214,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
             <button
               type="button"
               onClick={clearFilters}
-              className="text-xs text-slate-500 hover:text-rose-600 p-1.5 rounded-md hover:bg-slate-100 transition-colors"
+              className="text-xs text-slate-500 hover:text-rose-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors"
               title="Limpar todos os filtros"
             >
               <X className="w-3.5 h-3.5" />
@@ -356,7 +356,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-600 border-collapse">
             <thead>
-              <tr className="text-[10px] uppercase tracking-widest text-slate-400 border-b border-slate-100 font-black select-none bg-slate-50/50">
+              <tr className="text-[12px] uppercase tracking-[0.08em] text-brand-700 border-b border-slate-200 font-bold select-none bg-brand-100 whitespace-nowrap">
                 <th className="py-3 px-4 w-44 font-black">Projeto</th>
                 <th
                   onClick={() => toggleSort('title')}

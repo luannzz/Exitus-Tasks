@@ -1,16 +1,254 @@
 @import "tailwindcss";
 
+/*
+ * Exitus Design System 2.0 aplicado ao Prisma.
+ * Fonte: "Exitus · Identidade & Design System 2.0" (tokens :root do documento).
+ *
+ * As escalas utilitárias do Tailwind (brand, slate, emerald, rose/red,
+ * amber/orange, blue) são remapeadas para os tons oficiais, de modo que todas
+ * as telas herdam a identidade sem mudar classes nem lógica dos componentes.
+ */
 @theme {
-  /* PRISMA brand palette — original cobalt-blue scale, distinct from Tailwind's stock blues */
-  --color-brand-50: #f0f5ff;
-  --color-brand-100: #dfeaff;
-  --color-brand-200: #c0d6ff;
-  --color-brand-300: #94b8ff;
-  --color-brand-400: #6294ff;
-  --color-brand-500: #3d72fa;
-  --color-brand-600: #2955e8;
-  --color-brand-700: #1e40c4;
-  --color-brand-800: #1c379e;
-  --color-brand-900: #1b3280;
-  --color-brand-950: #11204f;
+  /* Escala Exitus — Névoa 50 … Meia-noite 950 (Azul Exitus = 400, Anil = 600) */
+  --color-brand-50: #F4F7FC;   /* Névoa */
+  --color-brand-100: #E9EFFD;  /* Brisa */
+  --color-brand-200: #CDDEFD;  /* Céu */
+  --color-brand-300: #A9C6FC;
+  --color-brand-400: #81ABFA;  /* Azul Exitus */
+  --color-brand-500: #5A8BF2;
+  --color-brand-600: #3B6AE0;  /* Anil — ação */
+  --color-brand-700: #2D53BA;
+  --color-brand-800: #243F8A;  /* Marinho */
+  --color-brand-900: #162C75;  /* Noite */
+  --color-brand-950: #0A1233;  /* Meia-noite */
+
+  --color-blue-50: #F4F7FC;
+  --color-blue-100: #E9EFFD;
+  --color-blue-200: #CDDEFD;
+  --color-blue-300: #A9C6FC;
+  --color-blue-400: #81ABFA;
+  --color-blue-500: #5A8BF2;
+  --color-blue-600: #3B6AE0;
+  --color-blue-700: #2D53BA;
+  --color-blue-800: #243F8A;
+  --color-blue-900: #162C75;
+  --color-blue-950: #0A1233;
+
+  /* Nomes do manual, para uso direto */
+  --color-exitus: #81ABFA;
+  --color-anil: #3B6AE0;
+  --color-noite: #162C75;
+  --color-noite-suave: #223A82;
+  --color-grafite: #2E2E32;
+  --color-nevoa: #F4F7FC;
+  --color-brisa: #E9EFFD;
+  --color-ceu: #CDDEFD;
+  --color-linha: #DCE4F5;
+  --color-linha-forte: #C3D1EE;
+
+  /* Neutros: Grafite e linhas azuladas do documento */
+  --color-slate-50: #F4F7FC;
+  --color-slate-100: #EEF1F8;
+  --color-slate-200: #E4EAF7;
+  --color-slate-300: #C3D1EE;
+  --color-slate-400: #80879B;
+  --color-slate-500: #6E707C;  /* Grafite 3 */
+  --color-slate-600: #5B5C66;  /* Grafite 2 */
+  --color-slate-700: #45464F;
+  --color-slate-800: #36373D;
+  --color-slate-900: #2E2E32;  /* Grafite */
+  --color-slate-950: #1F1F23;
+
+  /* Sucesso (--sucesso #17804F / --sucesso-bg #E3F4EB) */
+  --color-emerald-50: #E3F4EB;
+  --color-emerald-100: #D3EEDF;
+  --color-emerald-200: #B5E2C9;
+  --color-emerald-300: #86CFA6;
+  --color-emerald-400: #4FB57F;
+  --color-emerald-500: #23955D;
+  --color-emerald-600: #17804F;
+  --color-emerald-700: #126A41;
+  --color-emerald-800: #0F5535;
+  --color-emerald-900: #0B3F27;
+
+  /* Erro (--erro #C93838 / --erro-bg #FCE6E6) */
+  --color-rose-50: #FCE6E6;
+  --color-rose-100: #F9D6D6;
+  --color-rose-200: #F2B8B8;
+  --color-rose-300: #E99393;
+  --color-rose-400: #DE6464;
+  --color-rose-500: #D24646;
+  --color-rose-600: #C93838;
+  --color-rose-700: #A72D2D;
+  --color-rose-800: #862424;
+  --color-rose-900: #651B1B;
+  --color-red-50: #FCE6E6;
+  --color-red-100: #F9D6D6;
+  --color-red-200: #F2B8B8;
+  --color-red-300: #E99393;
+  --color-red-400: #DE6464;
+  --color-red-500: #D24646;
+  --color-red-600: #C93838;
+  --color-red-700: #A72D2D;
+  --color-red-800: #862424;
+  --color-red-900: #651B1B;
+
+  /* Alerta (--alerta #A35E00 / --alerta-bg #FDF0DC) */
+  --color-amber-50: #FDF0DC;
+  --color-amber-100: #FBE6C4;
+  --color-amber-200: #F6D29A;
+  --color-amber-300: #EDB765;
+  --color-amber-400: #DB9433;
+  --color-amber-500: #C47A12;
+  --color-amber-600: #A35E00;
+  --color-amber-700: #854C00;
+  --color-amber-800: #6A3D00;
+  --color-amber-900: #4F2E00;
+  --color-orange-50: #FDF0DC;
+  --color-orange-100: #FBE6C4;
+  --color-orange-200: #F6D29A;
+  --color-orange-300: #EDB765;
+  --color-orange-400: #DB9433;
+  --color-orange-500: #C47A12;
+  --color-orange-600: #A35E00;
+  --color-orange-700: #854C00;
+  --color-orange-800: #6A3D00;
+  --color-orange-900: #4F2E00;
+
+  /*
+   * Logotipo do Prisma: valores originais congelados. O logo não segue o
+   * remapeamento acima — ele permanece exatamente como antes.
+   */
+  --color-prisma-200: #c0d6ff;
+  --color-prisma-500: #3d72fa;
+  --color-prisma-700: #1e40c4;
+  --color-prisma-ink: oklch(20.8% 0.042 265.755);
+  --font-prisma: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+  /* Tipografia: tudo é Outfit */
+  --font-sans: 'Outfit', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Raios: --r-sm 10 · --r-md 16 · --r-lg 24 (cards) · banner 32 */
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-3xl: 32px;
+
+  /* Sombras sempre azuladas (--sombra-card / --sombra-hover) */
+  --shadow-2xs: 0 1px 2px rgba(36, 63, 138, 0.04);
+  --shadow-xs: 0 1px 2px rgba(36, 63, 138, 0.05), 0 4px 12px rgba(36, 63, 138, 0.05);
+  --shadow-sm: 0 1px 2px rgba(36, 63, 138, 0.05), 0 8px 24px rgba(36, 63, 138, 0.07);
+  --shadow-md: 0 1px 2px rgba(36, 63, 138, 0.05), 0 8px 24px rgba(36, 63, 138, 0.07);
+  --shadow-lg: 0 2px 4px rgba(36, 63, 138, 0.06), 0 16px 36px rgba(36, 63, 138, 0.12);
+  --shadow-xl: 0 4px 8px rgba(36, 63, 138, 0.06), 0 24px 48px rgba(36, 63, 138, 0.14);
+  --shadow-2xl: 0 8px 16px rgba(10, 18, 51, 0.08), 0 32px 64px rgba(10, 18, 51, 0.2);
+  --shadow-acao: 0 6px 16px rgba(59, 106, 224, 0.3);
+  --shadow-selo: 0 10px 24px rgba(59, 106, 224, 0.28), 0 2px 6px rgba(59, 106, 224, 0.18);
+
+  --ease-exitus: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    --grade-pontos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='1.1' fill='%23BFCBEC'/%3E%3C/svg%3E");
+    --sombra-foco: 0 0 0 3px #FFFFFF, 0 0 0 5px #3B6AE0;
+    color-scheme: light;
+  }
+
+  /* O fundo é da marca: Névoa com grade de pontos de 22px, fixa, sem vinheta */
+  body {
+    background-color: #F4F7FC;
+    background-image: var(--grade-pontos);
+    background-size: 22px 22px;
+    background-attachment: fixed;
+    color: #2E2E32;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: #CDDEFD;
+    color: #162C75;
+  }
+
+  /* Campos brancos, borda --linha-forte, foco em Anil */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  textarea,
+  select {
+    border-color: #C3D1EE;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):focus,
+  textarea:focus,
+  select:focus {
+    border-color: #3B6AE0;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: #8C93A8;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: #3B6AE0;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  /* Números tabulares (Outfit) */
+  table,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Foco visível: anel duplo branco + Anil (--sombra-foco). Fora de @layer para
+   prevalecer sobre utilitários de outline. */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--sombra-foco);
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  box-shadow: 0 0 0 4px rgba(59, 106, 224, 0.16);
+}
+
+@layer components {
+  /* Rótulo: 12 / 1.3 · 700 · +12% · caixa alta */
+  .ex-rotulo {
+    font-size: 12px;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6E707C;
+  }
+
+  /* Título de página — Título 2: 28 / 1.2 · 700 · −1.5% */
+  .ex-titulo {
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: #2E2E32;
+  }
+
+  /* Card branco de 24px, borda #E4EAF7, sombra azulada */
+  .ex-card {
+    background: #FFFFFF;
+    border: 1px solid #E4EAF7;
+    border-radius: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+@media (max-width: 640px) {
+  .ex-titulo {
+    font-size: 24px;
+  }
 }

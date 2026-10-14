@@ -158,7 +158,7 @@ export const OAuthAuthorizePage: React.FC = () => {
             type="button"
             onClick={() => handleDecision(false)}
             disabled={deciding !== null}
-            className="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 disabled:opacity-50 transition-colors"
+            className="flex-1 py-2.5 px-4 rounded-full border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 disabled:opacity-50 transition-colors"
           >
             {deciding === 'deny' ? 'Recusando...' : 'Recusar'}
           </button>
@@ -166,7 +166,7 @@ export const OAuthAuthorizePage: React.FC = () => {
             type="button"
             onClick={() => handleDecision(true)}
             disabled={deciding !== null}
-            className="flex-1 py-2.5 px-4 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 disabled:opacity-50 transition-colors"
+            className="flex-1 py-2.5 px-4 rounded-full bg-brand-600 text-white font-bold text-sm hover:bg-brand-700 disabled:opacity-50 transition-colors"
           >
             {deciding === 'approve' ? 'Autorizando...' : 'Autorizar'}
           </button>

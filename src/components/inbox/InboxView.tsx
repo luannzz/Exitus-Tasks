@@ -95,7 +95,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
                 markAsRead(n.id);
               }}
               title="Marcar como lida"
-              className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-100/60 rounded-lg transition-colors"
+              className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-100/60 rounded-full transition-colors"
             >
               <Check className="w-3.5 h-3.5" />
             </button>
@@ -107,7 +107,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
               deleteNotification(n.id);
             }}
             title="Excluir notificação"
-            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-full transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -121,7 +121,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+          <h1 className="ex-titulo flex items-center gap-2">
             <InboxIcon className="w-6 h-6 text-brand-600" />
             Caixa de Entrada
             {unreadCount > 0 && (
@@ -130,7 +130,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
               </span>
             )}
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-600 mt-1">
             Notificações destinadas a você — menções, comentários e atualizações de tarefas.
           </p>
         </div>

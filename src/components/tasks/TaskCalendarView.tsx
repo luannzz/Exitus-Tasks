@@ -102,7 +102,7 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/80 shadow-2xs overflow-hidden">
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       {/* Calendar Header Navigation */}
       <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
         <div className="flex items-center gap-2">
@@ -116,21 +116,21 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
           <button
             type="button"
             onClick={goToToday}
-            className="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200/70 rounded-lg border border-slate-200 bg-white transition-colors"
+            className="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200/70 rounded-full border border-slate-200 bg-white transition-colors"
           >
             Hoje
           </button>
           <button
             type="button"
             onClick={prevMonth}
-            className="p-1.5 text-slate-600 hover:bg-slate-200/70 rounded-lg transition-colors border border-slate-200 bg-white"
+            className="p-1.5 text-slate-600 hover:bg-slate-200/70 rounded-full transition-colors border border-slate-200 bg-white"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={nextMonth}
-            className="p-1.5 text-slate-600 hover:bg-slate-200/70 rounded-lg transition-colors border border-slate-200 bg-white"
+            className="p-1.5 text-slate-600 hover:bg-slate-200/70 rounded-full transition-colors border border-slate-200 bg-white"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

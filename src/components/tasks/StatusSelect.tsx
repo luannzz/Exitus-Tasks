@@ -82,7 +82,7 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({ value, onChange, cla
           disabled={saving || !newStatusName.trim()}
           onClick={handleCreateStatus}
           title="Salvar novo status"
-          className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors disabled:opacity-50"
+          className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-full transition-colors disabled:opacity-50"
         >
           <Check className="w-4 h-4" />
         </button>
@@ -93,7 +93,7 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({ value, onChange, cla
             setNewStatusName('');
           }}
           title="Cancelar"
-          className="p-2 text-slate-400 hover:bg-slate-100 rounded-lg transition-colors"
+          className="p-2 text-slate-400 hover:bg-slate-100 rounded-full transition-colors"
         >
           <X className="w-4 h-4" />
         </button>

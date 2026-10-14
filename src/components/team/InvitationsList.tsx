@@ -79,7 +79,7 @@ export const InvitationsList: React.FC<InvitationsListProps> = ({
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs text-slate-600 border-collapse">
           <thead>
-            <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[11px] tracking-wider select-none">
+            <tr className="bg-brand-100 border-b border-slate-200 text-brand-700 uppercase font-bold text-[12px] tracking-[0.08em] select-none whitespace-nowrap">
               <th className="py-3.5 px-5">E-mail Convidado</th>
               <th className="py-3.5 px-4">Cargo</th>
               <th className="py-3.5 px-4">Status</th>
@@ -158,7 +158,7 @@ export const InvitationsList: React.FC<InvitationsListProps> = ({
                             type="button"
                             disabled={Boolean(actionLoadingId)}
                             onClick={() => onResend(inv)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 disabled:opacity-50 rounded-lg transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 disabled:opacity-50 rounded-full transition-colors"
                             title="Reenviar convite com novo token seguro"
                           >
                             <RotateCw

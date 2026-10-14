@@ -14,22 +14,23 @@ export const Badge: React.FC<BadgeProps> = ({
   size = 'sm',
   className = '',
 }) => {
-  const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs';
+  const sizeClasses = size === 'sm' ? 'h-[22px] px-2.5 text-[11.5px]' : 'h-[26px] px-[11px] text-[12.5px]';
 
+  // Chips de status do DS: pílula, peso 700, fundo suave + texto escuro
   const variantClasses = {
-    default: 'bg-slate-100 text-slate-700',
-    outline: 'border border-slate-200 text-slate-600',
-    blue: 'bg-blue-100 text-blue-700',
-    emerald: 'bg-emerald-100 text-emerald-700',
-    amber: 'bg-orange-100 text-orange-700',
-    rose: 'bg-red-100 text-red-700',
-    purple: 'bg-brand-100 text-brand-700',
+    default: 'bg-slate-100 text-slate-600',
+    outline: 'bg-white border-[1.5px] border-slate-300 text-slate-600',
+    blue: 'bg-brand-100 text-brand-700',
+    emerald: 'bg-emerald-50 text-emerald-600',
+    amber: 'bg-amber-50 text-amber-600',
+    rose: 'bg-rose-50 text-rose-600',
+    purple: 'bg-brand-200 text-brand-900',
     slate: 'bg-slate-100 text-slate-600',
   }[variant];
 
   return (
     <span
-      className={`inline-flex items-center font-black uppercase rounded tracking-wider whitespace-nowrap ${sizeClasses} ${variantClasses} ${className}`}
+      className={`inline-flex items-center font-bold rounded-full whitespace-nowrap ${sizeClasses} ${variantClasses} ${className}`}
     >
       {children}
     </span>
@@ -65,12 +66,12 @@ export const StatusBadge: React.FC<{ status: TaskStatus; size?: 'sm' | 'md'; col
   color,
 }) => {
   if (color) {
-    const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs';
+    const sizeClasses = size === 'sm' ? 'h-[22px] px-2.5 text-[11.5px]' : 'h-[26px] px-[11px] text-[12.5px]';
     return (
       <span
-        className={`inline-flex items-center gap-1 font-black uppercase rounded tracking-wider whitespace-nowrap bg-slate-100 text-slate-700 ${sizeClasses}`}
+        className={`inline-flex items-center gap-1.5 font-bold rounded-full whitespace-nowrap bg-slate-100 text-slate-700 ${sizeClasses}`}
       >
-        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+        <span className="w-[7px] h-[7px] rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
         {status}
       </span>
     );

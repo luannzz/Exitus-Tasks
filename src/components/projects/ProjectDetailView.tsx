@@ -102,7 +102,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                <h1 className="ex-titulo">
                   {project.name}
                 </h1>
                 <StatusBadge status={project.status} size="sm" />
@@ -124,7 +124,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             <button
               type="button"
               onClick={() => setShowAISummary(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand-50 border border-brand-200/70 text-brand-700 hover:bg-brand-100 transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-brand-50 border border-brand-200/70 text-brand-700 hover:bg-brand-100 transition-colors shadow-2xs"
             >
               <Sparkles className="w-3.5 h-3.5 text-brand-600" />
               <span>Resumo Prisma IA</span>
@@ -133,7 +133,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenNewTaskModal(project.id)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Nova Tarefa</span>
@@ -144,7 +144,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 type="button"
                 onClick={() => setShowEditModal(true)}
                 title="Editar Configurações"
-                className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-white rounded-lg transition-colors"
+                className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-white rounded-full transition-colors"
               >
                 <Settings className="w-4 h-4" />
               </button>
@@ -152,7 +152,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 type="button"
                 onClick={handleArchiveProject}
                 title={project.isArchived ? 'Desarquivar' : 'Arquivar Projeto'}
-                className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-white rounded-lg transition-colors"
+                className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-white rounded-full transition-colors"
               >
                 <Archive className="w-4 h-4" />
               </button>
@@ -160,7 +160,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 type="button"
                 onClick={handleDeleteProject}
                 title="Excluir Projeto"
-                className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
+                className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-full transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -224,10 +224,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveView('kanban')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors ${
+            className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
               activeView === 'kanban'
-                ? 'bg-brand-600 text-white shadow-xs'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                : 'bg-white border-slate-300 text-slate-600 font-semibold hover:border-brand-600 hover:text-slate-900'
             }`}
           >
             <Kanban className="w-3.5 h-3.5" />
@@ -237,10 +237,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveView('list')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors ${
+            className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
               activeView === 'list'
-                ? 'bg-brand-600 text-white shadow-xs'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                : 'bg-white border-slate-300 text-slate-600 font-semibold hover:border-brand-600 hover:text-slate-900'
             }`}
           >
             <List className="w-3.5 h-3.5" />
@@ -250,10 +250,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveView('calendar')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors ${
+            className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
               activeView === 'calendar'
-                ? 'bg-brand-600 text-white shadow-xs'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                : 'bg-white border-slate-300 text-slate-600 font-semibold hover:border-brand-600 hover:text-slate-900'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />

@@ -175,7 +175,7 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
                 <button
                   type="button"
                   onClick={copyToClipboard}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>Copiar Briefing</span>
@@ -183,7 +183,7 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-colors"
+                  className="px-4 py-1.5 rounded-full text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white transition-colors"
                 >
                   Fechar
                 </button>

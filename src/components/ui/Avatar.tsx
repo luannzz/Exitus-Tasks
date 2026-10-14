@@ -39,22 +39,23 @@ export const Avatar: React.FC<AvatarProps> = ({
     );
   }
 
-  // Generate pleasant deterministic background color from name
+  // Avatares do DS: círculo com iniciais em tons de disciplina (tom claro,
+  // segmento Básico). Iniciais em Noite/Grafite para contraste AA.
   const colors = [
-    'bg-blue-600 text-white',
-    'bg-brand-600 text-white',
-    'bg-purple-600 text-white',
-    'bg-emerald-600 text-white',
-    'bg-amber-600 text-white',
-    'bg-rose-600 text-white',
-    'bg-teal-600 text-white',
+    'bg-[#81ABFA] text-[#162C75]',
+    'bg-[#C4D7FB] text-[#162C75]',
+    'bg-[#BCE1F0] text-[#2E2E32]',
+    'bg-[#BCE7D8] text-[#2E2E32]',
+    'bg-[#CFE7C5] text-[#2E2E32]',
+    'bg-[#D5D0F9] text-[#2E2E32]',
+    'bg-[#EDD4E6] text-[#2E2E32]',
   ];
   const charCodeSum = name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
   const colorClass = colors[charCodeSum % colors.length];
 
   return (
     <div
-      className={`rounded-full flex items-center justify-center font-semibold border border-white/20 shadow-xs flex-shrink-0 select-none ${sizeClasses} ${colorClass} ${className}`}
+      className={`rounded-full flex items-center justify-center font-extrabold border-2 border-white shadow-xs flex-shrink-0 select-none ${sizeClasses} ${colorClass} ${className}`}
     >
       {getInitials(name)}
     </div>

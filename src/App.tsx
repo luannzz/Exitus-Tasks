@@ -20,6 +20,7 @@ import { AuthModal, InvitationContextInfo } from './components/auth/AuthModal.ts
 import { AcceptInviteModal } from './components/team/AcceptInviteModal.tsx';
 import { EmptyState } from './components/ui/EmptyState.tsx';
 import { LogoMark } from './components/ui/Logo.tsx';
+import { FormasDeFundo } from './components/ui/Conexoes.tsx';
 import { AppNotification, Project, Task, TaskStatus } from './types/index.ts';
 import { invitationApiService } from './services/invitationApiService.ts';
 import { Building2, Plus, Sparkles } from 'lucide-react';
@@ -206,10 +207,10 @@ const AppContent: React.FC = () => {
   // Show loading spinner during initial boot
   if (authLoading || (user && wsLoading)) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center">
-        <LogoMark size="lg" rounded="2xl" className="shadow-lg shadow-brand-200 animate-pulse mb-4" />
-        <div className="w-8 h-8 rounded-full border-3 border-brand-200 border-t-brand-600 animate-spin" />
-        <p className="text-xs text-slate-500 font-semibold mt-3 tracking-wide">
+      <div className="min-h-screen flex flex-col items-center justify-center">
+        <LogoMark size="lg" rounded="2xl" className="shadow-[0_10px_15px_-3px_var(--color-prisma-200),0_4px_6px_-4px_var(--color-prisma-200)] animate-pulse mb-4" />
+        <div className="w-8 h-8 rounded-full border-3 border-brand-100 border-t-brand-600 animate-spin" />
+        <p className="text-sm text-slate-600 font-medium mt-3">
           Carregando o Prisma...
         </p>
       </div>
@@ -219,7 +220,8 @@ const AppContent: React.FC = () => {
   // Not authenticated -> show login modal
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-100 via-brand-50/40 to-slate-100 flex items-center justify-center p-4">
+      <div className="relative min-h-screen flex items-center justify-center p-4">
+        <FormasDeFundo />
         <AuthModal isOpen={true} invitationContext={invitationContext} />
       </div>
     );
@@ -246,7 +248,10 @@ const AppContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex font-sans">
+    <div className="relative min-h-screen flex font-sans">
+      {/* Formas de fundo da marca (acima da grade de pontos, abaixo de tudo) */}
+      <FormasDeFundo />
+
       {/* Sidebar Navigation */}
       <Sidebar
         currentSection={currentSection}
@@ -263,7 +268,7 @@ const AppContent: React.FC = () => {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0">
         {/* Top Header */}
         <Header
           onOpenGlobalSearch={() => setIsSearchModalOpen(true)}
@@ -322,10 +327,10 @@ const AppContent: React.FC = () => {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                      <h1 className="ex-titulo">
                         Calendário Global de Tarefas
                       </h1>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-sm text-slate-600 mt-1">
                         Cronograma geral de prazos e datas de entrega em todos os projetos.
                       </p>
                     </div>

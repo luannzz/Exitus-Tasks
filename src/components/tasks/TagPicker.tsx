@@ -114,7 +114,7 @@ export const TagPicker: React.FC<TagPickerProps> = ({ selectedTags, onChange, cl
             disabled={saving || !newTagName.trim()}
             onClick={handleCreateTag}
             title="Salvar nova tag"
-            className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors disabled:opacity-50"
+            className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-full transition-colors disabled:opacity-50"
           >
             <Check className="w-3.5 h-3.5" />
           </button>
@@ -125,7 +125,7 @@ export const TagPicker: React.FC<TagPickerProps> = ({ selectedTags, onChange, cl
               setNewTagName('');
             }}
             title="Cancelar"
-            className="p-1.5 text-slate-400 hover:bg-slate-100 rounded-lg transition-colors"
+            className="p-1.5 text-slate-400 hover:bg-slate-100 rounded-full transition-colors"
           >
             <X className="w-3.5 h-3.5" />
           </button>

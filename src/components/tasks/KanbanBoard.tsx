@@ -294,7 +294,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     type="button"
                     onClick={() => onQuickAddTask(col.name)}
                     title={`Adicionar tarefa em ${col.name}`}
-                    className="text-slate-400 hover:text-brand-600 hover:bg-white/80 p-1 rounded-md transition-colors"
+                    className="text-slate-400 hover:text-brand-600 hover:bg-white/80 p-1 rounded-full transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -307,7 +307,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       title="Opções do status"
                       aria-haspopup="menu"
                       aria-expanded={isMenuOpen}
-                      className={`p-1 rounded-md transition-colors ${
+                      className={`p-1 rounded-full transition-colors ${
                         isMenuOpen
                           ? 'text-brand-600 bg-white/80'
                           : 'text-slate-400 hover:text-brand-600 hover:bg-white/80'
@@ -410,7 +410,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     draggable
                     onDragStart={(e) => handleDragStart(e, task.id)}
                     onClick={() => onSelectTask(task)}
-                    className="group bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-md hover:border-brand-300 transition-all cursor-pointer active:cursor-grabbing relative"
+                    className="group bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs hover:shadow-lg hover:-translate-y-0.5 hover:border-brand-400 transition-all cursor-pointer active:cursor-grabbing relative"
                   >
                     {/* Tags */}
                     {task.tags && task.tags.length > 0 && (

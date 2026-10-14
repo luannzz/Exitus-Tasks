@@ -132,7 +132,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
         <button
           type="button"
           onClick={onDismiss}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors z-10"
+          className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors z-10"
           title="Fechar"
         >
           <X className="w-5 h-5" />
@@ -170,7 +170,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                 type="button"
                 id="btn-dismiss-invalid-invite"
                 onClick={onDismiss}
-                className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm rounded-xl transition-colors shadow-xs"
+                className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-full transition-colors shadow-xs"
               >
                 Fechar
               </button>
@@ -187,7 +187,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Atenção: E-mail diferente</h3>
+                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-[-0.01em]">Atenção: E-mail diferente</h3>
                   <p className="text-xs text-slate-500">
                     O convite foi emitido para um e-mail diferente da sessão atual.
                   </p>
@@ -224,7 +224,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                   type="button"
                   id="btn-switch-account-invite"
                   onClick={handleSwitchAccount}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-xl transition-colors shadow-xs"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm rounded-full transition-colors shadow-xs"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>Trocar de Conta</span>
@@ -304,7 +304,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                   id="btn-confirm-accept-invite"
                   onClick={handleAccept}
                   disabled={accepting}
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white font-semibold text-sm rounded-xl transition-all shadow-md shadow-brand-200 active:scale-[0.99]"
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white font-bold text-sm rounded-full transition-all shadow-md shadow-brand-200 active:scale-[0.99]"
                 >
                   {accepting ? (
                     <>

@@ -48,28 +48,30 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-brand-950/50 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Dialog Content */}
       <div
-        className={`relative w-full ${widthClass} bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-10 flex flex-col max-h-[90vh] my-auto`}
+        className={`relative w-full ${widthClass} bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-10 flex flex-col max-h-[90vh] my-auto`}
       >
         {/* Header */}
         {(title || description) && (
-          <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between bg-slate-50/50">
+          <div className="px-6 pt-5 pb-4 border-b border-slate-200 flex items-start justify-between bg-white">
             <div>
               {title && (
-                <h3 className="text-lg font-semibold text-slate-900 tracking-tight flex items-center gap-2">
+                <h3 className="text-xl font-bold text-slate-900 tracking-[-0.01em] leading-snug flex items-center gap-2">
                   {title}
                 </h3>
               )}
-              {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
+              {description && <p className="text-sm text-slate-500 mt-1 leading-snug">{description}</p>}
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-1.5 rounded-lg transition-colors ml-4 -mr-1"
+              aria-label="Fechar"
+              className="w-10 h-10 grid place-items-center shrink-0 text-slate-600 bg-white border border-slate-200 hover:border-brand-600 hover:text-slate-900 rounded-full transition-colors ml-4 -mr-1"
             >
               <X className="w-5 h-5" />
             </button>

@@ -29,22 +29,22 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} maxWidth="sm">
       <div className="flex items-start gap-4">
         {isDanger && (
-          <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center flex-shrink-0 text-rose-600">
+          <div className="w-11 h-11 rounded-[30%] bg-rose-50 flex items-center justify-center flex-shrink-0 text-rose-600">
             <AlertTriangle className="w-5 h-5" />
           </div>
         )}
         <div>
-          <h4 className="text-base font-semibold text-slate-900">{title}</h4>
-          <p className="text-sm text-slate-500 mt-1">{message}</p>
+          <h4 className="text-lg font-bold text-slate-900 leading-snug">{title}</h4>
+          <p className="text-sm text-slate-600 mt-1 leading-relaxed">{message}</p>
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
+      <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-200">
         <button
           type="button"
           onClick={onClose}
           disabled={isLoading}
-          className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+          className="h-10 px-5 text-sm font-bold text-slate-900 bg-white border-[1.5px] border-slate-300 hover:border-brand-600 rounded-full transition-colors"
         >
           {cancelText}
         </button>
@@ -55,10 +55,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             onClose();
           }}
           disabled={isLoading}
-          className={`px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors ${
+          className={`h-10 px-5 text-sm font-bold text-white rounded-full transition-colors ${
             isDanger
               ? 'bg-rose-600 hover:bg-rose-700 shadow-xs'
-              : 'bg-brand-600 hover:bg-brand-700 shadow-xs'
+              : 'bg-brand-600 hover:bg-brand-700 shadow-acao'
           }`}
         >
           {isLoading ? 'Processando...' : confirmText}

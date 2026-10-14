@@ -82,8 +82,8 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Minhas Tarefas</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="ex-titulo">Minhas Tarefas</h1>
+          <p className="text-sm text-slate-600 mt-1">
             Suas responsabilidades individuais, prazos prioritários e entregas.
           </p>
         </div>
@@ -91,7 +91,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
         <button
           type="button"
           onClick={onOpenNewTaskModal}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-full text-xs font-bold shadow-xs transition-colors"
         >
           <Plus className="w-4 h-4" />
           <span>Nova Tarefa</span>
@@ -99,15 +99,15 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
       </div>
 
       {/* Control bar: Tabs & Search */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
-        <div className="flex items-center gap-1.5 border border-slate-200 p-1 rounded-lg bg-slate-50">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="flex items-center gap-1 border border-slate-200 p-[5px] rounded-full bg-white max-w-full overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('pending')}
-            className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+            className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition-colors ${
               activeTab === 'pending'
-                ? 'bg-white text-brand-700 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-brand-400 text-brand-900 font-bold'
+                : 'text-slate-600 font-semibold hover:text-slate-900 hover:bg-brand-50'
             }`}
           >
             Pendentes
@@ -115,10 +115,10 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('completed')}
-            className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+            className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition-colors ${
               activeTab === 'completed'
-                ? 'bg-white text-brand-700 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-brand-400 text-brand-900 font-bold'
+                : 'text-slate-600 font-semibold hover:text-slate-900 hover:bg-brand-50'
             }`}
           >
             Concluídas
@@ -126,10 +126,10 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('all')}
-            className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+            className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition-colors ${
               activeTab === 'all'
-                ? 'bg-white text-brand-700 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-brand-400 text-brand-900 font-bold'
+                : 'text-slate-600 font-semibold hover:text-slate-900 hover:bg-brand-50'
             }`}
           >
             Todas
@@ -164,7 +164,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
       </div>
 
       {/* Task list */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-2xs divide-y divide-slate-100 overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100 overflow-hidden">
         {myTasks.length === 0 ? (
           <div className="py-16 text-center text-slate-400 text-xs">
             Nenhuma tarefa atribuída a você no filtro selecionado.

@@ -76,7 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 lg:hidden"
+          className="fixed inset-0 bg-brand-950/50 backdrop-blur-xs z-40 lg:hidden"
           onClick={onCloseMobile}
         />
       )}
@@ -93,7 +93,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg lg:hidden"
+            aria-label="Fechar menu"
+            className="w-10 h-10 grid place-items-center text-slate-600 border border-slate-200 bg-white hover:text-slate-900 rounded-full lg:hidden"
           >
             <X className="w-5 h-5" />
           </button>
@@ -104,13 +105,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => setShowWorkspaceDropdown(!showWorkspaceDropdown)}
-            className="w-full flex items-center justify-between p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors text-left group"
+            className="w-full flex items-center justify-between h-12 px-2.5 rounded-[14px] border-[1.5px] border-slate-300 bg-white hover:border-brand-600 transition-colors text-left group"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-6 h-6 rounded-md bg-brand-100 text-brand-700 flex items-center justify-center flex-shrink-0">
+              <div className="w-8 h-8 rounded-[30%] bg-brand-200 text-brand-800 flex items-center justify-center flex-shrink-0">
                 <Building2 className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs font-bold text-slate-800 truncate">
+              <span className="text-sm font-bold text-slate-900 truncate">
                 {activeWorkspace?.name || 'Selecione Workspace'}
               </span>
             </div>
@@ -119,7 +120,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Workspace Dropdown */}
           {showWorkspaceDropdown && (
-            <div className="absolute top-full left-3 right-3 mt-1 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50">
+            <div className="absolute top-full left-3 right-3 mt-1 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50">
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1">
                 Seus Espaços de Trabalho
               </div>
@@ -134,8 +135,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }}
                     className={`w-full flex items-center justify-between p-2 rounded-lg text-xs font-semibold text-left transition-colors ${
                       ws.id === activeWorkspace?.id
-                        ? 'bg-brand-50 text-brand-700'
-                        : 'text-slate-700 hover:bg-slate-50'
+                        ? 'bg-brand-100 text-slate-900'
+                        : 'text-slate-700 hover:bg-brand-50'
                     }`}
                   >
                     <span className="truncate">{ws.name}</span>
@@ -166,7 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Navigation Sections */}
         <nav className="p-3 flex-1 overflow-y-auto">
           <div className="space-y-1 mb-6">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-2">
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-[0.12em] px-3.5 mb-2">
               Geral
             </p>
 
@@ -176,10 +177,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectSection('dashboard');
                 if (onCloseMobile) onCloseMobile();
               }}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm transition-colors ${
                 currentSection === 'dashboard' && !selectedProjectId
-                  ? 'bg-brand-50 text-brand-700 font-semibold'
-                  : 'text-slate-600 hover:bg-slate-50 font-medium'
+                  ? 'bg-brand-100 text-slate-900 font-bold [&_svg]:text-brand-600'
+                  : 'text-slate-600 hover:bg-brand-50 hover:text-slate-900 font-medium'
               }`}
             >
               <LayoutDashboard className="w-4 h-4" />
@@ -192,10 +193,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectSection('inbox');
                 if (onCloseMobile) onCloseMobile();
               }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors ${
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm transition-colors ${
                 currentSection === 'inbox' && !selectedProjectId
-                  ? 'bg-brand-50 text-brand-700 font-semibold'
-                  : 'text-slate-600 hover:bg-slate-50 font-medium'
+                  ? 'bg-brand-100 text-slate-900 font-bold [&_svg]:text-brand-600'
+                  : 'text-slate-600 hover:bg-brand-50 hover:text-slate-900 font-medium'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -203,7 +204,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span>Caixa de Entrada</span>
               </div>
               {unreadCount > 0 && (
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-brand-100 text-brand-700">
+                <span className="min-w-[22px] text-center text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-brand-400 text-brand-900 tabular-nums">
                   {unreadCount}
                 </span>
               )}
@@ -215,10 +216,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectSection('projects');
                 if (onCloseMobile) onCloseMobile();
               }}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm transition-colors ${
                 currentSection === 'projects' && !selectedProjectId
-                  ? 'bg-brand-50 text-brand-700 font-semibold'
-                  : 'text-slate-600 hover:bg-slate-50 font-medium'
+                  ? 'bg-brand-100 text-slate-900 font-bold [&_svg]:text-brand-600'
+                  : 'text-slate-600 hover:bg-brand-50 hover:text-slate-900 font-medium'
               }`}
             >
               <FolderKanban className="w-4 h-4" />
@@ -231,10 +232,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectSection('my-tasks');
                 if (onCloseMobile) onCloseMobile();
               }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors ${
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm transition-colors ${
                 currentSection === 'my-tasks' && !selectedProjectId
-                  ? 'bg-brand-50 text-brand-700 font-semibold'
-                  : 'text-slate-600 hover:bg-slate-50 font-medium'
+                  ? 'bg-brand-100 text-slate-900 font-bold [&_svg]:text-brand-600'
+                  : 'text-slate-600 hover:bg-brand-50 hover:text-slate-900 font-medium'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -242,7 +243,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span>Minhas Tarefas</span>
               </div>
               {myTasksCount > 0 && (
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-brand-100 text-brand-700">
+                <span className="min-w-[22px] text-center text-[11px] font-extrabold px-1.5 py-0.5 rounded-full bg-brand-400 text-brand-900 tabular-nums">
                   {myTasksCount}
                 </span>
               )}
@@ -254,10 +255,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectSection('calendar');
                 if (onCloseMobile) onCloseMobile();
               }}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm transition-colors ${
                 currentSection === 'calendar' && !selectedProjectId
-                  ? 'bg-brand-50 text-brand-700 font-semibold'
-                  : 'text-slate-600 hover:bg-slate-50 font-medium'
+                  ? 'bg-brand-100 text-slate-900 font-bold [&_svg]:text-brand-600'
+                  : 'text-slate-600 hover:bg-brand-50 hover:text-slate-900 font-medium'
               }`}
             >
               <Calendar className="w-4 h-4" />
@@ -270,10 +271,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectSection('team');
                 if (onCloseMobile) onCloseMobile();
               }}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm transition-colors ${
                 currentSection === 'team' && !selectedProjectId
-                  ? 'bg-brand-50 text-brand-700 font-semibold'
-                  : 'text-slate-600 hover:bg-slate-50 font-medium'
+                  ? 'bg-brand-100 text-slate-900 font-bold [&_svg]:text-brand-600'
+                  : 'text-slate-600 hover:bg-brand-50 hover:text-slate-900 font-medium'
               }`}
             >
               <Users className="w-4 h-4" />
@@ -283,15 +284,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Projects List */}
           <div className="space-y-1">
-            <div className="flex items-center justify-between px-3 mb-2">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            <div className="flex items-center justify-between px-3.5 mb-2">
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-[0.12em]">
                 Projetos ({activeProjects.length})
               </p>
               <button
                 type="button"
                 onClick={onOpenNewProjectModal}
                 title="Novo Projeto"
-                className="text-slate-400 hover:text-brand-600 transition-colors"
+                className="w-7 h-7 grid place-items-center rounded-full text-slate-500 hover:text-brand-600 hover:bg-brand-100 transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -310,10 +311,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onSelectProject(proj);
                       if (onCloseMobile) onCloseMobile();
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left ${
+                    className={`w-full flex items-center justify-between px-3.5 py-2 rounded-full text-sm font-medium transition-colors text-left ${
                       isSelected
-                        ? 'bg-brand-50 text-brand-700 font-semibold'
-                        : 'text-slate-600 hover:bg-slate-50'
+                        ? 'bg-brand-100 text-slate-900 font-bold'
+                        : 'text-slate-600 hover:bg-brand-50 hover:text-slate-900'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -323,7 +324,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       />
                       <span className="truncate">{proj.name}</span>
                     </div>
-                    <span className="text-[10px] font-bold text-slate-400">
+                    <span className="text-[11px] font-bold text-slate-500 tabular-nums">
                       {projTasks.length}
                     </span>
                   </button>
@@ -341,20 +342,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Bottom Workspace / Plan Box */}
         <div className="p-4 mt-auto border-t border-slate-100">
-          <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+          <div className="bg-brand-50 rounded-2xl p-3.5 border border-slate-200">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-5 h-5 bg-brand-100 flex items-center justify-center rounded text-brand-600">
+              <div className="w-6 h-6 bg-brand-200 flex items-center justify-center rounded-[30%] text-brand-600">
                 <Sparkles className="w-3 h-3 text-brand-600" />
               </div>
-              <span className="text-[11px] font-bold text-slate-700">Prisma</span>
+              <span className="text-xs font-bold text-slate-900">Prisma</span>
             </div>
-            <p className="text-[10px] text-slate-500 mb-2">
+            <p className="text-[11.5px] text-slate-600 mb-2.5 leading-snug">
               Workspace: <span className="font-semibold text-slate-700">{activeWorkspace?.name || 'Geral'}</span>. IA ativa.
             </p>
             <button
               type="button"
               onClick={onOpenWorkspaceModal}
-              className="w-full bg-white border border-slate-200 text-slate-700 py-1.5 rounded-lg text-[11px] font-bold shadow-xs hover:shadow transition-all"
+              className="w-full h-9 bg-white border-[1.5px] border-slate-300 hover:border-brand-600 text-slate-900 rounded-full text-xs font-bold transition-colors"
             >
               Gerenciar Espaço
             </button>

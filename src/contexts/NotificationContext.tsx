@@ -163,22 +163,31 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     >
       {children}
       {/* Toast Notification Container */}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full">
+      {/* Alertas do Exitus DS: cartão branco, ícone em contêiner tonal, texto Grafite */}
+      <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 flex flex-col gap-2 pointer-events-none sm:max-w-sm sm:w-full">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-center justify-between px-4 py-3 rounded-lg shadow-lg border text-sm font-medium transition-all transform translate-y-0 ${
-              toast.type === 'success'
-                ? 'bg-emerald-900/90 text-emerald-100 border-emerald-700 backdrop-blur-md'
-                : toast.type === 'error'
-                ? 'bg-rose-900/90 text-rose-100 border-rose-700 backdrop-blur-md'
-                : 'bg-slate-900/90 text-slate-100 border-slate-700 backdrop-blur-md'
-            }`}
+            role="status"
+            className="pointer-events-auto flex items-start gap-3 pl-3.5 pr-2.5 py-3 rounded-[18px] bg-white border border-slate-200 shadow-lg text-sm font-semibold text-slate-900 transition-all transform translate-y-0"
           >
-            <span>{toast.message}</span>
+            <span
+              aria-hidden="true"
+              className={`w-8 h-8 rounded-[10px] grid place-items-center shrink-0 text-[15px] font-extrabold ${
+                toast.type === 'success'
+                  ? 'bg-emerald-50 text-emerald-600'
+                  : toast.type === 'error'
+                  ? 'bg-rose-50 text-rose-600'
+                  : 'bg-brand-100 text-brand-600'
+              }`}
+            >
+              {toast.type === 'success' ? '✓' : toast.type === 'error' ? '!' : 'i'}
+            </span>
+            <span className="flex-1 self-center leading-snug">{toast.message}</span>
             <button
               onClick={() => removeToast(toast.id)}
-              className="ml-3 text-white/70 hover:text-white text-xs px-1 py-0.5 rounded"
+              aria-label="Fechar aviso"
+              className="w-7 h-7 grid place-items-center shrink-0 text-slate-500 hover:text-slate-900 hover:bg-slate-100 text-xs rounded-full"
             >
               ✕
             </button>

@@ -27,13 +27,18 @@ const SIZE_CLASSES: Record<NonNullable<LogoMarkProps['size']>, { box: string; ic
   lg: { box: 'w-12 h-12', icon: 'w-7 h-7' },
 };
 
-/** The PRISMA mark: brand-colored square containing the prism glyph. */
+/**
+ * The PRISMA mark: brand-colored square containing the prism glyph.
+ * Uses the frozen `prisma-*` tokens so the Exitus palette remap in
+ * index.css never alters the logo.
+ */
 export const LogoMark: React.FC<LogoMarkProps> = ({ size = 'sm', rounded = 'lg', className = '' }) => {
   const { box, icon } = SIZE_CLASSES[size];
-  const roundedClass = rounded === '2xl' ? 'rounded-2xl' : rounded === 'xl' ? 'rounded-xl' : 'rounded-lg';
+  // Raios originais em px: o tema remapeia rounded-lg/xl/2xl, o logo não muda.
+  const roundedClass = rounded === '2xl' ? 'rounded-[16px]' : rounded === 'xl' ? 'rounded-[12px]' : 'rounded-[8px]';
   return (
     <div
-      className={`${box} ${roundedClass} bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center shrink-0 ${className}`}
+      className={`${box} ${roundedClass} bg-gradient-to-br from-prisma-500 to-prisma-700 text-white flex items-center justify-center shrink-0 ${className}`}
     >
       <PrismaGlyph className={icon} />
     </div>
@@ -56,6 +61,6 @@ export const Logo: React.FC<LogoProps> = ({
 }) => (
   <div className="flex items-center gap-2">
     <LogoMark size={size} rounded={rounded} className={markClassName} />
-    <span className={`font-extrabold tracking-tight text-slate-900 ${wordmarkClassName}`}>PRISMA</span>
+    <span className={`font-prisma font-extrabold tracking-tight text-prisma-ink ${wordmarkClassName}`}>PRISMA</span>
   </div>
 );

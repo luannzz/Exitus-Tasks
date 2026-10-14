@@ -6,11 +6,10 @@ import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
+import { Conexoes } from '../ui/Conexoes.tsx';
 import {
   FolderKanban,
   CheckCircle2,
-  Clock,
-  AlertCircle,
   Users,
   Check,
   Plus,
@@ -124,82 +123,106 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Top Header & Timeframe Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Painel da Equipe</h2>
-          <p className="text-sm text-slate-500">
+      {/* Banner de boas-vindas (Exitus DS · variante Azul): saudação, frase,
+          ação principal. Sem números dentro — os KPIs ficam logo abaixo. */}
+      <section className="relative overflow-hidden rounded-3xl bg-brand-400 px-6 py-7 sm:px-12 sm:py-9 min-h-[200px] sm:min-h-[240px] flex items-center shrink-0">
+        <Conexoes
+          size={64}
+          cols={4}
+          rows={4}
+          tone1={[[2, 0], [1, 1], [3, 2]]}
+          tone2={[[3, 1], [2, 2], [3, 3]]}
+          colors={{ 1: '#A9C6FC', 2: '#CDDEFD' }}
+          className="absolute -right-10 -top-6 w-[220px] sm:w-[300px] opacity-90"
+        />
+        <div className="relative max-w-xl">
+          <h2 className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.12em] text-brand-900">
+            <span className="w-2 h-2 rounded-full bg-white" aria-hidden="true" />
+            Painel da Equipe
+          </h2>
+          <p className="mt-3 text-[30px] sm:text-[38px] leading-[1.08] font-extrabold tracking-[-0.03em] text-white">
+            Olá
+            {user?.displayName ? (
+              <>
+                , <span className="text-brand-900">{user.displayName.trim().split(/\s+/)[0]}</span>
+              </>
+            ) : null}
+            !
+          </p>
+          <p className="mt-2 text-base sm:text-[17px] font-medium leading-snug text-noite-suave">
             Visão geral de desempenho de{' '}
-            <span className="font-semibold text-slate-700 italic">
+            <span className="font-bold text-brand-900">
               {activeWorkspace?.name || 'Workspace Sprint de Design'}
             </span>
           </p>
+          <button
+            type="button"
+            onClick={onOpenNewTaskModal}
+            className="mt-6 inline-flex items-center gap-2 h-[46px] px-[22px] rounded-full bg-white text-brand-600 text-[15px] font-bold shadow-[0_6px_16px_rgba(36,63,138,0.18)] hover:bg-brand-100 hover:-translate-y-px transition-all"
+          >
+            <Plus className="w-[18px] h-[18px]" />
+            Nova tarefa
+          </button>
         </div>
-      </div>
+      </section>
 
-      {/* 3 Stat Metric Cards (High Density) */}
+      {/* KPIs (Exitus DS · ui-kpi): rótulo, número grande e uma conexão no canto */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4 shrink-0">
-        {/* Card 1: Active Projects */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-tight">
-              Projetos Ativos
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-              <FolderKanban className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-slate-900">{totalProjects}</p>
-          <p className="text-[10px] text-emerald-600 font-bold mt-1">+2 esta semana</p>
-        </div>
-
-        {/* Card 2: Pending Tasks */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-tight">
-              Tarefas Pendentes
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-slate-900">{pendingTasks}</p>
-          <p className="text-[10px] text-slate-500 font-bold mt-1">
-            Em {projects.length || 1} categorias
-          </p>
-        </div>
-
-        {/* Card 3: Overdue */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-tight">
-              Atrasadas
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
-              <AlertCircle className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-slate-900">{overdueTasks.length}</p>
-          <p
-            className={`text-[10px] font-bold mt-1 ${
-              overdueTasks.length > 0 ? 'text-red-600' : 'text-slate-500'
+        {[
+          {
+            label: 'Projetos Ativos',
+            value: totalProjects,
+            note: '+2 esta semana',
+            noteClass: 'text-emerald-600',
+          },
+          {
+            label: 'Tarefas Pendentes',
+            value: pendingTasks,
+            note: `Em ${projects.length || 1} categorias`,
+            noteClass: 'text-slate-500',
+          },
+          {
+            label: 'Atrasadas',
+            value: overdueTasks.length,
+            note: overdueTasks.length > 0 ? 'Requer ação imediata' : 'Todos os prazos em dia',
+            noteClass: overdueTasks.length > 0 ? 'text-rose-600' : 'text-slate-500',
+          },
+        ].map((kpi, idx) => (
+          <div
+            key={kpi.label}
+            className={`relative overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-5 sm:px-6 ${
+              idx === 2 ? 'col-span-2 md:col-span-1' : ''
             }`}
           >
-            {overdueTasks.length > 0 ? 'Requer ação imediata' : 'Todos os prazos em dia'}
-          </p>
-        </div>
+            <Conexoes
+              size={42}
+              cols={3}
+              rows={3}
+              tone1={[[2, 0], [1, 1]]}
+              tone2={[[2, 1]]}
+              className="absolute -right-[30px] -top-[30px] w-[84px] sm:-right-[34px] sm:w-[136px]"
+            />
+            <span className="relative block pr-8 sm:pr-16 text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.08em] text-slate-500">
+              {kpi.label}
+            </span>
+            <p className="relative mt-2 text-[36px] sm:text-[48px] font-extrabold leading-[1.05] tracking-[-0.035em] text-slate-900 tabular-nums">
+              {kpi.value}
+            </p>
+            <p className={`relative mt-1.5 text-[13.5px] font-semibold ${kpi.noteClass}`}>{kpi.note}</p>
+          </div>
+        ))}
       </div>
 
       {/* Main Split Content: Active Tasks Table (flex-[2]) + Sidebar (flex-1) */}
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Left Section: My Active Tasks Table */}
         <section className="flex-1 lg:flex-[2] bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col">
-          <div className="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
-            <h3 className="font-bold text-slate-900">Minhas Tarefas Ativas</h3>
+          <div className="p-5 sm:px-6 border-b border-slate-200 flex items-center justify-between shrink-0">
+            <h3 className="text-xl font-bold tracking-[-0.01em] text-slate-900">Minhas Tarefas Ativas</h3>
             <button
               type="button"
               onClick={onOpenNewTaskModal}
-              className="text-xs font-bold text-brand-600 hover:underline flex items-center gap-1"
+              className="text-sm font-bold text-brand-600 hover:text-brand-700 px-2 flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Nova Tarefa</span>
@@ -209,11 +232,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="overflow-x-auto p-2">
             <table className="w-full border-collapse">
               <thead>
-                <tr className="text-[10px] uppercase tracking-widest text-slate-400 border-b border-slate-50">
-                  <th className="text-left py-3 px-4 font-black">Nome da Tarefa</th>
-                  <th className="text-left py-3 px-4 font-black">Prioridade</th>
-                  <th className="text-left py-3 px-4 font-black">Prazo</th>
-                  <th className="text-left py-3 px-4 font-black">Progresso</th>
+                <tr className="text-[12px] uppercase tracking-[0.08em] text-brand-700 bg-brand-100 whitespace-nowrap">
+                  <th className="text-left py-3.5 px-4 font-bold rounded-l-xl">Nome da Tarefa</th>
+                  <th className="text-left py-3.5 px-4 font-bold">Prioridade</th>
+                  <th className="text-left py-3.5 px-4 font-bold">Prazo</th>
+                  <th className="text-left py-3.5 px-4 font-bold rounded-r-xl">Progresso</th>
                 </tr>
               </thead>
               <tbody>
@@ -226,7 +249,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <tr
                       key={task.id}
                       onClick={() => onSelectTask(task)}
-                      className="border-b border-slate-50 hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                      className="border-b border-slate-200 last:border-b-0 hover:bg-brand-50 transition-colors cursor-pointer group"
                     >
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
@@ -268,9 +291,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           : 'Sem prazo'}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="w-24 h-2 bg-brand-100 rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-brand-500 transition-all duration-300"
+                            className="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-600 transition-all duration-300"
                             style={{ width: `${taskProgress}%` }}
                           />
                         </div>
@@ -295,7 +318,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <aside className="w-full lg:w-80 flex flex-col gap-6 shrink-0">
           {/* Team Activity Card */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col flex-1">
-            <h3 className="font-bold text-slate-900 mb-4">Atividade da Equipe</h3>
+            <h3 className="text-xl font-bold tracking-[-0.01em] text-slate-900 mb-4">Atividade da Equipe</h3>
             <div className="space-y-4">
               {teamActivities.length === 0 ? (
                 <p className="text-xs text-slate-400">Nenhuma atividade recente.</p>
@@ -328,7 +351,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Distribution by Status */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">Distribuição por Status</h3>
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-[-0.01em]">Distribuição por Status</h3>
             <span className="text-xs text-slate-400 font-medium">{totalTasks} tarefas no total</span>
           </div>
 
@@ -358,7 +381,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Distribution by Priority */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-[-0.01em]">
               Distribuição por Prioridade
             </h3>
             <span className="text-xs text-slate-400 font-medium">{totalTasks} tarefas no total</span>
@@ -403,7 +426,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Projects Grid */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
+          <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-[-0.01em] flex items-center gap-2">
             <FolderKanban className="w-4 h-4 text-brand-600" />
             <span>Projetos do Workspace</span>
           </h3>

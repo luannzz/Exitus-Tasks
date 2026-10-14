@@ -146,13 +146,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div className="w-full max-w-md my-auto bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden relative">
         {/* Top Header */}
-        <div className="p-8 pb-6 text-center border-b border-slate-100 bg-slate-50/50">
-          <LogoMark size="lg" rounded="xl" className="mx-auto mb-3 shadow-md shadow-brand-200" />
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">Prisma</h2>
-          <p className="text-xs text-slate-500 mt-1">
+        <div className="p-8 pb-6 text-center border-b border-slate-200 bg-white">
+          <LogoMark size="lg" rounded="xl" className="mx-auto mb-3 shadow-[0_4px_6px_-1px_var(--color-prisma-200),0_2px_4px_-2px_var(--color-prisma-200)]" />
+          <h2 className="text-[28px] leading-[1.2] font-bold text-slate-900 tracking-[-0.015em]">Prisma</h2>
+          <p className="text-[15px] text-slate-600 mt-1.5 leading-snug">
             {mode === 'login' && 'Acesse seu espaço de trabalho e gerencie projetos.'}
             {mode === 'register' && 'Crie sua conta e comece a organizar sua equipe.'}
             {mode === 'reset' && 'Redefinição de senha de acesso.'}
@@ -162,16 +162,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className="p-8 pt-6">
           {/* Invitation Contextual Banner if present */}
           {invitationContext && (
-            <div className="mb-6 p-4 rounded-xl bg-brand-50/90 border border-brand-200/80 text-slate-800 shadow-xs">
+            <div className="mb-6 p-4 rounded-xl bg-brand-100 border border-brand-200 text-slate-800">
               <div className="flex items-center gap-2 mb-2">
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-brand-600 text-white">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-600 text-white">
                   Convite
                 </span>
                 <span className="text-xs font-semibold text-brand-900 truncate">
                   {invitationContext.workspaceName || 'Prisma'}
                 </span>
               </div>
-              <h3 className="text-sm font-bold text-slate-900 mb-2 leading-snug">
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-[-0.01em] mb-2 leading-snug">
                 Você foi convidado para participar do workspace{' '}
                 <span className="text-brand-600">{invitationContext.workspaceName || 'Prisma'}</span>
               </h3>
@@ -225,7 +225,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         setTimeout(() => setCopiedDomain(false), 2500);
                       }
                     }}
-                    className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-sans font-medium transition-colors shrink-0 flex items-center gap-1"
+                    className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full text-[11px] font-sans font-medium transition-colors shrink-0 flex items-center gap-1"
                   >
                     {copiedDomain ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                     {copiedDomain ? 'Copiado!' : 'Copiar'}
@@ -237,7 +237,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   href={`https://console.firebase.google.com/project/${unauthorizedDomainInfo.projectId}/authentication/settings`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium text-xs transition-colors shadow-xs"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition-colors shadow-xs"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Abrir Firebase Console</span>
@@ -245,7 +245,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="button"
                   onClick={handleContinueWithDemoGoogle}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-medium text-xs transition-colors shadow-xs"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-medium text-xs transition-colors shadow-xs"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-brand-600" />
                   <span>Entrar com Perfil Google</span>
@@ -255,7 +255,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           )}
 
           {error && !unauthorizedDomainInfo && (
-            <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">
               {error}
             </div>
           )}
@@ -284,40 +284,40 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <form onSubmit={handleSubmit} className="space-y-4">
               {mode === 'register' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Nome completo</label>
+                  <label className="block text-sm font-bold text-slate-900 mb-1.5">Nome completo</label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <User className="w-[18px] h-[18px] text-slate-500 absolute left-4 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ex: Ana Paula Ribeiro"
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+                      className="w-full pl-11 pr-4 h-12 text-base text-slate-900 bg-white border-[1.5px] border-slate-300 rounded-[14px] focus:outline-none focus:ring-4 focus:ring-brand-600/15 focus:border-brand-600 transition-shadow"
                     />
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">E-mail</label>
+                <label className="block text-sm font-bold text-slate-900 mb-1.5">E-mail</label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-[18px] h-[18px] text-slate-500 absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="seu.email@empresa.com"
-                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+                    className="w-full pl-11 pr-4 h-12 text-base text-slate-900 bg-white border-[1.5px] border-slate-300 rounded-[14px] focus:outline-none focus:ring-4 focus:ring-brand-600/15 focus:border-brand-600 transition-shadow"
                   />
                 </div>
               </div>
 
               {mode !== 'reset' && (
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-semibold text-slate-700">Senha</label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-sm font-bold text-slate-900">Senha</label>
                     {mode === 'login' && (
                       <button
                         type="button"
@@ -325,21 +325,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           setError(null);
                           setMode('reset');
                         }}
-                        className="text-xs text-brand-600 hover:text-brand-700 font-medium"
+                        className="text-sm text-brand-600 hover:text-brand-700 font-semibold"
                       >
                         Esqueceu a senha?
                       </button>
                     )}
                   </div>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Lock className="w-[18px] h-[18px] text-slate-500 absolute left-4 top-1/2 -translate-y-1/2" />
                     <input
                       type="password"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+                      className="w-full pl-11 pr-4 h-12 text-base text-slate-900 bg-white border-[1.5px] border-slate-300 rounded-[14px] focus:outline-none focus:ring-4 focus:ring-brand-600/15 focus:border-brand-600 transition-shadow"
                     />
                   </div>
                 </div>
@@ -348,7 +348,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-lg shadow-sm transition-colors mt-2"
+                className="w-full h-[46px] px-[22px] bg-brand-600 hover:bg-brand-700 text-white font-bold text-[15px] rounded-full shadow-acao hover:-translate-y-px transition-all mt-2"
               >
                 {loading ? (
                   'Processando...'
@@ -368,7 +368,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   id="btn-google-auth"
                   onClick={handleGoogleLogin}
                   disabled={loading}
-                  className="w-full py-2 px-4 border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium text-xs rounded-lg transition-colors flex items-center justify-center gap-2 mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full h-[46px] px-[22px] bg-white border-[1.5px] border-slate-300 hover:border-brand-600 text-slate-900 font-bold text-[15px] rounded-full transition-colors flex items-center justify-center gap-2 mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {loadingGoogle ? (
                     <div className="w-4 h-4 border-2 border-brand-600 border-t-transparent rounded-full animate-spin" />
@@ -399,7 +399,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           )}
 
           {/* Mode Switcher */}
-          <div className="mt-6 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
+          <div className="mt-6 pt-4 border-t border-slate-200 text-center text-sm text-slate-600">
             {mode === 'login' && (
               <p>
                 Não tem uma conta?{' '}

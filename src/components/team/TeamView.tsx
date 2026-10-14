@@ -232,10 +232,10 @@ export const TeamView: React.FC = () => {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="ex-titulo">
             Membros e Permissões da Equipe
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-600 mt-1">
             Gerencie colaboradores ativos, níveis de acesso e convites com entrega segura por e-mail.
           </p>
         </div>
@@ -244,7 +244,7 @@ export const TeamView: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowInviteModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-full text-xs font-bold shadow-xs transition-colors"
           >
             <UserPlus className="w-4 h-4" />
             <span>Convidar Membro</span>
@@ -254,7 +254,7 @@ export const TeamView: React.FC = () => {
 
       {/* Permissions Guide Card */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs space-y-1">
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1">
           <div className="flex items-center gap-2 text-brand-700 font-bold text-xs uppercase tracking-wider">
             <Shield className="w-3.5 h-3.5" />
             <span>Admin</span>
@@ -265,7 +265,7 @@ export const TeamView: React.FC = () => {
           </p>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs space-y-1">
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1">
           <div className="flex items-center gap-2 text-blue-700 font-bold text-xs uppercase tracking-wider">
             <Users className="w-3.5 h-3.5" />
             <span>Membro</span>
@@ -276,7 +276,7 @@ export const TeamView: React.FC = () => {
           </p>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200/80 shadow-2xs space-y-1">
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1">
           <div className="flex items-center gap-2 text-slate-700 font-bold text-xs uppercase tracking-wider">
             <Shield className="w-3.5 h-3.5 text-slate-400" />
             <span>Visualizador</span>
@@ -303,7 +303,7 @@ export const TeamView: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-600 border-collapse">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase font-semibold text-[11px] tracking-wider select-none">
+                <tr className="bg-brand-100 border-b border-slate-200 text-brand-700 uppercase font-bold text-[12px] tracking-[0.08em] select-none whitespace-nowrap">
                   <th className="py-3.5 px-5">Membro</th>
                   <th className="py-3.5 px-4">E-mail</th>
                   <th className="py-3.5 px-4">Função / Papel</th>
@@ -386,7 +386,7 @@ export const TeamView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleRemove(member)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-full transition-colors"
                               title="Remover do workspace"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -504,7 +504,7 @@ export const TeamView: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleCopyLink}
-                    className={`px-3.5 py-2 text-xs font-semibold rounded-lg shadow-xs transition-all inline-flex items-center gap-1.5 shrink-0 ${
+                    className={`px-3.5 py-2 text-xs font-bold rounded-full shadow-xs transition-all inline-flex items-center gap-1.5 shrink-0 ${
                       copiedLink
                         ? 'bg-emerald-600 hover:bg-emerald-700 text-white ring-2 ring-emerald-500/20'
                         : 'bg-brand-600 hover:bg-brand-700 text-white'
@@ -591,7 +591,7 @@ export const TeamView: React.FC = () => {
                     type="button"
                     disabled={loading}
                     onClick={() => handleCreateInvitation(false)}
-                    className="px-3 py-2 text-xs font-medium text-brand-700 bg-white border border-brand-200 hover:bg-brand-50 rounded-lg disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors"
+                    className="px-3 py-2 text-xs font-medium text-brand-700 bg-white border border-brand-200 hover:bg-brand-50 rounded-full disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors"
                   >
                     {loading && submitMode === 'link' ? (
                       <>
@@ -619,7 +619,7 @@ export const TeamView: React.FC = () => {
                       type="button"
                       disabled={loading}
                       onClick={() => handleCreateInvitation(true)}
-                      className="px-4 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors"
+                      className="px-4 py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-full shadow-sm disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors"
                     >
                       {loading && submitMode === 'email' ? (
                         <>
