@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
-import { Tag as TagIcon, Plus, Check, X } from 'lucide-react';
+import { Tag as TagIcon, Plus, Check, X, Settings2 } from 'lucide-react';
+import { ConfirmDialog } from '../ui/ConfirmDialog.tsx';
+import { TagItem } from '../../types/index.ts';
 
 interface TagPickerProps {
   selectedTags: string[];
@@ -13,12 +16,31 @@ interface TagPickerProps {
 const NEW_TAG_COLORS = ['#2563EB', '#EC4899', '#EF4444', '#8B5CF6', '#10B981', '#F59E0B', '#0EA5E9', '#64748B'];
 
 export const TagPicker: React.FC<TagPickerProps> = ({ selectedTags, onChange, className = '' }) => {
-  const { tags, createTag } = useWorkspace();
+  const { tags, tasks, createTag, deleteTag, userRole } = useWorkspace();
   const { showToast } = useNotifications();
+  const canManage = userRole !== 'Viewer';
 
   const [creating, setCreating] = useState(false);
   const [newTagName, setNewTagName] = useState('');
   const [saving, setSaving] = useState(false);
+  const [managing, setManaging] = useState(false);
+  const [tagToDelete, setTagToDelete] = useState<TagItem | null>(null);
+
+  const tagUsage = (name: string) => {
+    const key = name.trim().toLowerCase();
+    return tasks.filter((t) => t.tags?.some((n) => n?.trim().toLowerCase() === key)).length;
+  };
+
+  const handleDeleteTag = async (tag: TagItem) => {
+    try {
+      await deleteTag(tag.id);
+      if (selectedTags.includes(tag.name)) {
+        onChange(selectedTags.filter((t) => t !== tag.name));
+      }
+    } catch (err) {
+      showToast('Erro ao excluir tag.', 'error');
+    }
+  };
 
   const toggleTag = (name: string) => {
     const isSelected = selectedTags.includes(name);
@@ -63,6 +85,26 @@ export const TagPicker: React.FC<TagPickerProps> = ({ selectedTags, onChange, cl
       <div className="flex flex-wrap items-center gap-1.5">
         {tags.map((tg) => {
           const isSelected = selectedTags.includes(tg.name);
+          if (managing) {
+            return (
+              <span
+                key={tg.id}
+                className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full text-xs font-medium text-white shadow-2xs"
+                style={{ backgroundColor: tg.color }}
+              >
+                {tg.name}
+                <button
+                  type="button"
+                  onClick={() => setTagToDelete(tg)}
+                  title={`Excluir tag "${tg.name}"`}
+                  aria-label={`Excluir tag ${tg.name}`}
+                  className="p-0.5 rounded-full hover:bg-black/20 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            );
+          }
           return (
             <button
               key={tg.id}
@@ -78,7 +120,7 @@ export const TagPicker: React.FC<TagPickerProps> = ({ selectedTags, onChange, cl
           );
         })}
 
-        {!creating && (
+        {!creating && !managing && (
           <button
             type="button"
             onClick={() => setCreating(true)}
@@ -86,6 +128,20 @@ export const TagPicker: React.FC<TagPickerProps> = ({ selectedTags, onChange, cl
           >
             <Plus className="w-3 h-3" />
             <span>Nova tag</span>
+          </button>
+        )}
+
+        {canManage && !creating && tags.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setManaging((m) => !m)}
+            title={managing ? 'Concluir gerenciamento de tags' : 'Gerenciar tags'}
+            className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-medium transition-colors ${
+              managing ? 'bg-slate-700 text-white hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'
+            }`}
+          >
+            {managing ? <Check className="w-3 h-3" /> : <Settings2 className="w-3 h-3" />}
+            <span>{managing ? 'Concluir' : 'Gerenciar'}</span>
           </button>
         )}
       </div>
@@ -130,6 +186,25 @@ export const TagPicker: React.FC<TagPickerProps> = ({ selectedTags, onChange, cl
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
+      )}
+
+      {createPortal(
+        <ConfirmDialog
+          isOpen={!!tagToDelete}
+          onClose={() => setTagToDelete(null)}
+          onConfirm={() => tagToDelete && handleDeleteTag(tagToDelete)}
+          title="Excluir tag"
+          message={(() => {
+            if (!tagToDelete) return '';
+            const count = tagUsage(tagToDelete.name);
+            return count > 0
+              ? `A tag "${tagToDelete.name}" será excluída e removida de ${count} ${count === 1 ? 'tarefa' : 'tarefas'}. Esta ação não pode ser desfeita.`
+              : `A tag "${tagToDelete.name}" será excluída. Esta ação não pode ser desfeita.`;
+          })()}
+          confirmText="Excluir"
+          isDanger
+        />,
+        document.body,
       )}
     </div>
   );

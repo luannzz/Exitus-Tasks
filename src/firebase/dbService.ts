@@ -2192,15 +2192,47 @@ export const dbService = {
     return newTag;
   },
 
-  async deleteTag(tagId: string): Promise<void> {
+  // task.tags guarda o NOME da tag, então excluir a tag também a remove das
+  // tarefas do workspace que a usam (mesmo esquema de lotes de deleteStatus).
+  async deleteTag(workspaceId: string, tagId: string): Promise<void> {
     if (isFirebaseConfigured() && db) {
-      try {
-        await deleteDoc(doc(db, 'tags', tagId));
-      } catch (e) {
-        console.warn(e);
+      const firestore = db;
+      const tagSnap = await getDoc(doc(firestore, 'tags', tagId));
+      if (!tagSnap.exists()) return;
+      const tagKey = String(tagSnap.data().name ?? '').trim().toLowerCase();
+
+      const taskSnap = await getDocs(query(collection(firestore, 'tasks'), where('workspaceId', '==', workspaceId)));
+      const taskUpdates: { id: string; tags: string[] }[] = [];
+      taskSnap.forEach((d) => {
+        const current: string[] = (d.data().tags || []).filter(Boolean);
+        const next = current.filter((t) => t.trim().toLowerCase() !== tagKey);
+        if (next.length !== current.length) taskUpdates.push({ id: d.id, tags: next });
+      });
+
+      const CHUNK = 450;
+      const chunks: { id: string; tags: string[] }[][] = [];
+      for (let i = 0; i < taskUpdates.length; i += CHUNK) chunks.push(taskUpdates.slice(i, i + CHUNK));
+      if (chunks.length === 0) chunks.push([]);
+      for (let i = 0; i < chunks.length; i++) {
+        const batch = writeBatch(firestore);
+        chunks[i].forEach((t) => batch.update(doc(firestore, 'tasks', t.id), { tags: t.tags }));
+        if (i === chunks.length - 1) batch.delete(doc(firestore, 'tags', tagId));
+        await batch.commit();
       }
+      notifyLocalListeners();
+      return;
     }
+
     const store = getLocalStore();
+    const target = store.tags.find((t) => t.id === tagId);
+    if (target) {
+      const tagKey = target.name.trim().toLowerCase();
+      store.tasks = store.tasks.map((t) =>
+        t.workspaceId === workspaceId && t.tags?.some((n) => n?.trim().toLowerCase() === tagKey)
+          ? { ...t, tags: t.tags.filter((n) => n?.trim().toLowerCase() !== tagKey) }
+          : t
+      );
+    }
     store.tags = store.tags.filter((t) => t.id !== tagId);
     saveLocalStore(store);
   },

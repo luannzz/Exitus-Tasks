@@ -374,9 +374,21 @@ useEffect(() => {
   };
 
   const deleteTag = async (id: string) => {
-    await dbService.deleteTag(id);
+    if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
+    const target = tags.find((t) => t.id === id);
+    await dbService.deleteTag(activeWorkspace.id, id);
     setTags((prev) => prev.filter((t) => t.id !== id));
-    showToast('Tag removida.', 'info');
+    if (target) {
+      const key = target.name.trim().toLowerCase();
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.tags?.some((n) => n?.trim().toLowerCase() === key)
+            ? { ...t, tags: t.tags.filter((n) => n?.trim().toLowerCase() !== key) }
+            : t
+        )
+      );
+    }
+    showToast(`Tag "${target?.name ?? ''}" excluída.`, 'info');
   };
 
   const createStatus = async (name: string, color?: string) => {
