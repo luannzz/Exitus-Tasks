@@ -1,16 +1,14 @@
 import {
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail,
   onAuthStateChanged,
-  GoogleAuthProvider,
-  signInWithPopup,
-  updateProfile,
 } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from './config.ts';
 import { dbService } from './dbService.ts';
 import { UserProfile } from '../types/index.ts';
+import { isAllowedEmail, EMAIL_DOMAIN_RESTRICTION_MESSAGE } from '../utils/emailDomain.ts';
 
 const LOCAL_USER_KEY = 'taskflow_current_user';
 const LOCAL_USERS_DB_KEY = 'taskflow_registered_users';
@@ -22,28 +20,14 @@ export function formatAuthErrorMessage(error: any): string {
   if (!error) return 'Ocorreu um erro ao processar a autenticação.';
   const code = error.code || '';
   switch (code) {
-    case 'auth/popup-closed-by-user':
-      return 'A janela de login do Google foi fechada antes de concluir a autenticação.';
-    case 'auth/cancelled-popup-request':
-      return 'A solicitação de login com o Google foi cancelada.';
-    case 'auth/popup-blocked':
-      return 'O navegador bloqueou a janela pop-up do Google. Por favor, permita pop-ups para este site.';
-    case 'auth/account-exists-with-different-credential':
-      return 'Já existe uma conta associada a este e-mail com outro método de login.';
-    case 'auth/operation-not-allowed':
-      return 'O provedor Google ainda não foi habilitado no console do Firebase.';
-    case 'auth/unauthorized-domain':
-      return 'O domínio atual não está na lista de domínios autorizados do Firebase Console (Authentication > Configurações > Domínios autorizados).';
     case 'auth/user-not-found':
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
       return 'E-mail ou senha incorretos.';
-    case 'auth/email-already-in-use':
-      return 'Este e-mail já está em uso por outra conta.';
-    case 'auth/weak-password':
-      return 'A senha é muito fraca. Utilize pelo menos 6 caracteres.';
     case 'auth/invalid-email':
       return 'O endereço de e-mail informado é inválido.';
+    case 'auth/operation-not-allowed':
+      return 'O login por e-mail e senha não está habilitado. Contate o administrador do Prisma.';
     case 'auth/user-disabled':
       return 'Esta conta de usuário foi desativada.';
     case 'auth/network-request-failed':
@@ -73,7 +57,9 @@ function saveLocalUser(profile: UserProfile, passwordHash: string) {
 function getStoredSessionUser(): UserProfile | null {
   try {
     const raw = localStorage.getItem(LOCAL_USER_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const parsed: UserProfile | null = raw ? JSON.parse(raw) : null;
+    // Sessões salvas antes da restrição de domínio não são reaproveitadas.
+    return parsed && isAllowedEmail(parsed.email) ? parsed : null;
   } catch {
     return null;
   }
@@ -95,20 +81,49 @@ function setStoredSessionUser(user: UserProfile | null) {
   }
 }
 
+function toUserProfile(user: User, fallbackEmail = ''): UserProfile {
+  return {
+    uid: user.uid,
+    email: user.email || fallbackEmail,
+    displayName: user.displayName || user.email?.split('@')[0] || 'Usuário',
+    photoURL: user.photoURL || undefined,
+    createdAt: user.metadata.creationTime || new Date().toISOString(),
+  };
+}
+
+/** Lança o erro de domínio quando o e-mail não é @px.com.br. */
+function assertAllowedEmail(email: string) {
+  if (!isAllowedEmail(email)) {
+    throw new Error(EMAIL_DOMAIN_RESTRICTION_MESSAGE);
+  }
+}
+
+/**
+ * Encerra a sessão Firebase de uma conta fora do domínio permitido (ex.: conta
+ * Google antiga ou e-mail de outro domínio) sem tocar nos dados dela.
+ */
+async function rejectFirebaseSession() {
+  setStoredSessionUser(null);
+  if (auth) {
+    await signOut(auth).catch(() => undefined);
+  }
+}
+
 export const authService = {
   onAuthStateChange(callback: AuthListener): () => void {
     listeners.add(callback);
 
     if (isFirebaseConfigured() && auth) {
       const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+        if (firebaseUser && !isAllowedEmail(firebaseUser.email)) {
+          // Sessão persistida de uma conta fora do domínio: desconecta e trata
+          // como não autenticado, sem sincronizar perfil nem workspaces.
+          await rejectFirebaseSession();
+          callback(null);
+          return;
+        }
         if (firebaseUser) {
-          const profile: UserProfile = {
-            uid: firebaseUser.uid,
-            email: firebaseUser.email || '',
-            displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Usuário',
-            photoURL: firebaseUser.photoURL || undefined,
-            createdAt: firebaseUser.metadata.creationTime || new Date().toISOString(),
-          };
+          const profile = toUserProfile(firebaseUser);
           setStoredSessionUser(profile);
           // Sync profile and ensure workspace membership in background
           dbService.ensureUserWorkspaceAccess(profile).catch((e) => {
@@ -128,6 +143,7 @@ export const authService = {
 
     // Local / Offline mode
     const existing = getStoredSessionUser();
+    if (!existing) setStoredSessionUser(null);
     callback(existing);
 
     return () => {
@@ -135,66 +151,29 @@ export const authService = {
     };
   },
 
-  async signUpWithEmail(name: string, email: string, pass: string): Promise<UserProfile> {
-    if (isFirebaseConfigured() && auth) {
-      try {
-        const cred = await createUserWithEmailAndPassword(auth, email, pass);
-        await updateProfile(cred.user, { displayName: name });
-        const profile: UserProfile = {
-          uid: cred.user.uid,
-          email: cred.user.email || email,
-          displayName: name,
-          photoURL: cred.user.photoURL || undefined,
-          createdAt: new Date().toISOString(),
-        };
-        setStoredSessionUser(profile);
-        await dbService.ensureUserWorkspaceAccess(profile);
-        return profile;
-      } catch (error: any) {
-        throw new Error(formatAuthErrorMessage(error));
-      }
-    }
-
-    // Local persistence fallback
-    const lowerEmail = email.toLowerCase().trim();
-    const users = getStoredLocalUsers();
-    if (users[lowerEmail]) {
-      throw new Error('Já existe uma conta com este e-mail.');
-    }
-
-    const newUser: UserProfile = {
-      uid: 'user_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
-      email: lowerEmail,
-      displayName: name.trim() || 'Usuário',
-      photoURL: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`,
-      createdAt: new Date().toISOString(),
-    };
-
-    saveLocalUser(newUser, pass);
-    setStoredSessionUser(newUser);
-    return newUser;
-  },
-
   async signInWithEmail(email: string, pass: string): Promise<UserProfile> {
+    // Validado antes de qualquer chamada ao Firebase.
+    assertAllowedEmail(email);
+
     if (isFirebaseConfigured() && auth) {
+      let profile: UserProfile;
       try {
-        const cred = await signInWithEmailAndPassword(auth, email, pass);
-        const profile: UserProfile = {
-          uid: cred.user.uid,
-          email: cred.user.email || email,
-          displayName: cred.user.displayName || cred.user.email?.split('@')[0] || 'Usuário',
-          photoURL: cred.user.photoURL || undefined,
-          createdAt: cred.user.metadata.creationTime || new Date().toISOString(),
-        };
-        setStoredSessionUser(profile);
-        await dbService.ensureUserWorkspaceAccess(profile);
-        return profile;
+        const cred = await signInWithEmailAndPassword(auth, email.trim(), pass);
+        profile = toUserProfile(cred.user, email);
       } catch (error: any) {
         throw new Error(formatAuthErrorMessage(error));
       }
+      // Confere o e-mail que o Firebase de fato autenticou.
+      if (!isAllowedEmail(profile.email)) {
+        await rejectFirebaseSession();
+        throw new Error(EMAIL_DOMAIN_RESTRICTION_MESSAGE);
+      }
+      setStoredSessionUser(profile);
+      await dbService.ensureUserWorkspaceAccess(profile);
+      return profile;
     }
 
-    // Local persistence check
+    // Local persistence check (modo offline, sem Firebase configurado)
     const lowerEmail = email.toLowerCase().trim();
     const users = getStoredLocalUsers();
     const found = users[lowerEmail];
@@ -225,9 +204,11 @@ export const authService = {
   },
 
   async resetPassword(email: string): Promise<void> {
+    assertAllowedEmail(email);
+
     if (isFirebaseConfigured() && auth) {
       try {
-        await sendPasswordResetEmail(auth, email);
+        await sendPasswordResetEmail(auth, email.trim());
         return;
       } catch (error: any) {
         throw new Error(formatAuthErrorMessage(error));
@@ -240,65 +221,6 @@ export const authService = {
     }
   },
 
-  async signInWithGoogle(): Promise<UserProfile> {
-    if (isFirebaseConfigured() && auth) {
-      try {
-        const provider = new GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: 'select_account' });
-        const cred = await signInWithPopup(auth, provider);
-        const user = cred.user;
-        const profile: UserProfile = {
-          uid: user.uid,
-          email: user.email || '',
-          displayName: user.displayName || user.email?.split('@')[0] || 'Usuário Google',
-          photoURL: user.photoURL || undefined,
-          createdAt: user.metadata.creationTime || new Date().toISOString(),
-        };
-        setStoredSessionUser(profile);
-        await dbService.ensureUserWorkspaceAccess(profile);
-        return profile;
-      } catch (error: any) {
-        if (error?.code === 'auth/unauthorized-domain') {
-          console.warn('Firebase Google Auth: O domínio atual precisa ser autorizado no console do Firebase:', typeof window !== 'undefined' ? window.location.hostname : '');
-        } else {
-          console.warn('Firebase Google Auth avisou:', error?.code || error?.message);
-        }
-        const customErr = new Error(formatAuthErrorMessage(error));
-        (customErr as any).code = error?.code;
-        throw customErr;
-      }
-    }
-
-    // Local fallback
-    return this.signInWithDemoGoogle('gestor@empresa.com', 'Gestor de Projetos');
-  },
-
-  async signInWithDemoGoogle(email = 'luangaspar2016@gmail.com', displayName = 'Luan Gaspar'): Promise<UserProfile> {
-    const safeEmail = email.toLowerCase().trim();
-    const demoGoogleUser: UserProfile = {
-      uid: 'google_user_' + safeEmail.replace(/[^a-zA-Z0-9]/g, '_'),
-      email: safeEmail,
-      displayName: displayName || safeEmail.split('@')[0],
-      photoURL: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName || safeEmail)}`,
-      createdAt: new Date().toISOString(),
-    };
-    setStoredSessionUser(demoGoogleUser);
-    await dbService.ensureUserWorkspaceAccess(demoGoogleUser);
-    return demoGoogleUser;
-  },
-
-  async signInAsDemo(): Promise<UserProfile> {
-    const demoUser: UserProfile = {
-      uid: 'demo_user_1',
-      email: 'demo@taskflow.io',
-      displayName: 'Alexandre Silva',
-      photoURL: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
-      createdAt: new Date().toISOString(),
-    };
-    setStoredSessionUser(demoUser);
-    return demoUser;
-  },
-
   async signOut(): Promise<void> {
     if (isFirebaseConfigured() && auth) {
       await signOut(auth);
@@ -309,15 +231,8 @@ export const authService = {
   getCurrentUser(): UserProfile | null {
     if (isFirebaseConfigured() && auth?.currentUser) {
       const u = auth.currentUser;
-      return {
-        uid: u.uid,
-        email: u.email || '',
-        displayName: u.displayName || u.email?.split('@')[0] || 'Usuário',
-        photoURL: u.photoURL || undefined,
-        createdAt: u.metadata.creationTime || new Date().toISOString(),
-      };
+      return isAllowedEmail(u.email) ? toUserProfile(u) : null;
     }
     return getStoredSessionUser();
   },
 };
-

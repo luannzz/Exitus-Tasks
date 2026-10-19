@@ -6,9 +6,15 @@ service cloud.firestore {
     // FUNÇÕES AUXILIARES DE SEGURANÇA E PAPÉIS
     // ===============================================================
 
-    // 1. Verifica se a requisição é de um usuário autenticado
+    // 1. Verifica se a requisição é de um usuário autenticado com e-mail do
+    //    domínio permitido (@px.com.br, sem diferenciar maiúsculas/minúsculas;
+    //    domínios parecidos como @px.com.br.exemplo.com não casam). Contas de
+    //    outros domínios ou sem e-mail no token são tratadas como não autenticadas.
+    //    Mesma regra de src/utils/emailDomain.ts.
     function isAuthenticated() {
-      return request.auth != null;
+      return request.auth != null &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower().matches('[^@]+@px[.]com[.]br');
     }
 
     // 2. Verifica se o UID autenticado corresponde ao ID passado

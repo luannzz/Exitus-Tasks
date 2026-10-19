@@ -15,7 +15,7 @@ import {
   getOAuthProtectedResourceMetadataUrl,
 } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { sendInvitationEmail } from './server/emailService';
-import { verifyAuthToken, getFirestoreAdmin } from './server/authContext';
+import { verifyAuthToken, getFirestoreAdmin, isUidFromAllowedDomain } from './server/authContext';
 import { createMcpServer } from './server/mcp/server';
 import { FirestoreOAuthClientsStore } from './server/oauth/clientsStore';
 import { FirestoreOAuthProvider } from './server/oauth/provider';
@@ -1252,6 +1252,17 @@ app.post('/mcp', mcpBearerAuth, async (req, res) => {
       res.status(401).json({
         jsonrpc: '2.0',
         error: { code: -32001, message: 'Access token OAuth inválido: firebaseUid ausente.' },
+        id: null,
+      });
+      return;
+    }
+
+    // Restrição de domínio: tokens emitidos antes da restrição (ou para contas
+    // que deixaram de ser @px.com.br) não dão mais acesso aos dados.
+    if (!(await isUidFromAllowedDomain(firebaseUid))) {
+      res.status(403).json({
+        jsonrpc: '2.0',
+        error: { code: -32001, message: 'Acesso permitido somente para contas @px.com.br.' },
         id: null,
       });
       return;
