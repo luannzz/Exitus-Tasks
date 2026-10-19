@@ -2,6 +2,8 @@ import {
   signInWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
   onAuthStateChanged,
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
@@ -24,6 +26,13 @@ export function formatAuthErrorMessage(error: any): string {
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
       return 'E-mail ou senha incorretos.';
+    case 'auth/weak-password':
+    case 'auth/password-does-not-meet-requirements':
+      return 'A senha não atende aos requisitos mínimos. Utilize pelo menos 6 caracteres.';
+    case 'auth/expired-action-code':
+      return 'Este link de redefinição expirou. Solicite um novo link na tela de login.';
+    case 'auth/invalid-action-code':
+      return 'Este link de redefinição é inválido ou já foi utilizado. Solicite um novo link na tela de login.';
     case 'auth/invalid-email':
       return 'O endereço de e-mail informado é inválido.';
     case 'auth/operation-not-allowed':
@@ -218,6 +227,36 @@ export const authService = {
     const users = getStoredLocalUsers();
     if (!users[lowerEmail]) {
       throw new Error('E-mail não cadastrado no sistema.');
+    }
+  },
+
+  /**
+   * Valida o código (oobCode) do link de redefinição enviado por e-mail e
+   * retorna o e-mail da conta. Usado pela página /redefinir-senha.
+   */
+  async verifyPasswordResetCode(oobCode: string): Promise<string> {
+    if (!isFirebaseConfigured() || !auth) {
+      throw new Error('A redefinição de senha não está disponível neste ambiente.');
+    }
+    let email: string;
+    try {
+      email = await verifyPasswordResetCode(auth, oobCode);
+    } catch (error: any) {
+      throw new Error(formatAuthErrorMessage(error));
+    }
+    assertAllowedEmail(email);
+    return email;
+  },
+
+  /** Define a nova senha da conta dona do oobCode (mesmo UID, sem criar conta). */
+  async confirmPasswordReset(oobCode: string, newPassword: string): Promise<void> {
+    if (!isFirebaseConfigured() || !auth) {
+      throw new Error('A redefinição de senha não está disponível neste ambiente.');
+    }
+    try {
+      await confirmPasswordReset(auth, oobCode, newPassword);
+    } catch (error: any) {
+      throw new Error(formatAuthErrorMessage(error));
     }
   },
 
