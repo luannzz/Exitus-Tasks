@@ -1,7 +1,6 @@
 import {
   signInWithEmailAndPassword,
   signOut,
-  sendPasswordResetEmail,
   verifyPasswordResetCode,
   confirmPasswordReset,
   onAuthStateChanged,
@@ -216,12 +215,24 @@ export const authService = {
     assertAllowedEmail(email);
 
     if (isFirebaseConfigured() && auth) {
+      // O backend gera o link para /redefinir-senha e envia o e-mail; a
+      // resposta é a mesma exista ou não a conta.
+      let response: Response;
       try {
-        await sendPasswordResetEmail(auth, email.trim());
-        return;
-      } catch (error: any) {
-        throw new Error(formatAuthErrorMessage(error));
+        response = await fetch('/api/auth/password-reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim() }),
+        });
+      } catch {
+        throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
       }
+      if (response.ok) return;
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      if (response.status === 400 || response.status === 429) {
+        throw new Error(body.error || 'Não foi possível solicitar a redefinição agora. Tente novamente.');
+      }
+      throw new Error('Não foi possível solicitar a redefinição agora. Tente novamente em instantes.');
     }
     const lowerEmail = email.toLowerCase().trim();
     const users = getStoredLocalUsers();

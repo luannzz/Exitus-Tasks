@@ -22,6 +22,8 @@ import { FirestoreOAuthProvider } from './server/oauth/provider';
 import { getOAuthIssuerUrl } from './server/oauth/config';
 import { createOAuthAuthorizeDetailsHandler, createOAuthAuthorizeDecisionHandler } from './server/oauth/authorizeRoutes';
 import { getConfiguredEmailProvider } from './server/emailProvider';
+import { getAuth } from 'firebase-admin/auth';
+import { createPasswordResetRequestHandler } from './server/passwordReset/passwordReset';
 import {
   isDailyDigestEnabled,
   isValidCronSecret,
@@ -127,6 +129,11 @@ function getPublicAppUrl(req: express.Request): string {
   // return request host but invitation receivers will need PUBLIC_APP_URL configured
   return `${protocol}://${host}`.replace(/\/+$/, '');
 }
+
+// Redefinição de senha: o backend gera o link (Admin SDK) apontando para a
+// página /redefinir-senha e envia pelo provedor de e-mail configurado. Ver
+// server/passwordReset/passwordReset.ts.
+app.post('/api/auth/password-reset', createPasswordResetRequestHandler({ getAuth: () => getAuth() }));
 
 // Canonical Default Workspace & Owner Configuration
 const DEFAULT_WORKSPACE_ID = 'ws_default_1';

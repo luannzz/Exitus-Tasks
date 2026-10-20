@@ -63,7 +63,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       } else {
         await resetPassword(email);
         setResetSent(true);
-        showToast('Instruções de redefinição enviadas para seu e-mail.', 'info');
+        showToast('Se houver uma conta com este e-mail, você receberá as instruções.', 'info');
       }
     } catch (err: any) {
       setError(err.message || 'Ocorreu um erro. Tente novamente.');
@@ -140,9 +140,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
-              <h4 className="text-sm font-semibold text-slate-900">E-mail de recuperação enviado</h4>
+              <h4 className="text-sm font-semibold text-slate-900">Solicitação recebida</h4>
               <p className="text-xs text-slate-500 mt-1">
-                Verifique sua caixa de entrada e siga o link para definir sua senha.
+                Se houver uma conta do Prisma com este e-mail, você receberá um link para definir sua senha. Verifique sua caixa de entrada.
               </p>
               <button
                 type="button"
