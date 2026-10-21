@@ -3,6 +3,7 @@ import { Task, TaskStatus, PriorityLevel, Project } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
+import { resolveMemberName } from '../../utils/memberName.ts';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -451,12 +452,12 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
                           <Avatar
-                            name={task.assigneeName || 'Não atribuído'}
+                            name={resolveMemberName(members, task.assigneeId, task.assigneeName) || 'Não atribuído'}
                             photoURL={task.assigneePhoto}
                             size="sm"
                           />
                           <span className="truncate max-w-[110px] text-slate-700">
-                            {task.assigneeName || 'Não atribuído'}
+                            {resolveMemberName(members, task.assigneeId, task.assigneeName) || 'Não atribuído'}
                           </span>
                         </div>
                       </td>

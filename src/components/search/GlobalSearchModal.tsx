@@ -5,6 +5,7 @@ import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { Task, Project, ROLE_LABELS } from '../../types/index.ts';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
+import { resolveMemberName } from '../../utils/memberName.ts';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -149,9 +150,9 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                             <div className="flex items-center gap-2 mt-1">
                               <StatusBadge status={task.status} color={colorOf(task.status)} size="sm" />
                               <PriorityBadge priority={task.priority} size="sm" />
-                              {task.assigneeName && (
+                              {resolveMemberName(members, task.assigneeId, task.assigneeName) && (
                                 <span className="text-xs text-slate-400">
-                                  Resp: {task.assigneeName}
+                                  Resp: {resolveMemberName(members, task.assigneeId, task.assigneeName)}
                                 </span>
                               )}
                             </div>

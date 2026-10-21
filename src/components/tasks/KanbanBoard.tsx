@@ -4,6 +4,7 @@ import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
+import { resolveMemberName } from '../../utils/memberName.ts';
 import { PriorityBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -41,7 +42,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   onUpdateTaskStatus,
   onQuickAddTask,
 }) => {
-  const { userRole, tasks: workspaceTasks, renameStatus, deleteStatus, reorderStatuses, setStatusRole } = useWorkspace();
+  const { userRole, members, tasks: workspaceTasks, renameStatus, deleteStatus, reorderStatuses, setStatusRole } = useWorkspace();
   const { showToast } = useNotifications();
   const { list: columns, isDone } = useTaskStatuses();
   // Mesmas funções que a regra canWriteInWorkspace do Firestore permite escrever.
@@ -475,7 +476,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                         )}
 
                         <Avatar
-                          name={task.assigneeName || 'Não atribuído'}
+                          name={resolveMemberName(members, task.assigneeId, task.assigneeName) || 'Não atribuído'}
                           photoURL={task.assigneePhoto}
                           size="sm"
                         />

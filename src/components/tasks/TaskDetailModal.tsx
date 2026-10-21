@@ -17,6 +17,7 @@ import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { dbService } from '../../firebase/dbService.ts';
 import { aiService, AISubtaskSuggestion } from '../../services/aiService.ts';
 import { formatCalendarDate, isCalendarDateBefore } from '../../utils/dateUtils.ts';
+import { resolveMemberName } from '../../utils/memberName.ts';
 import { Modal } from '../ui/Modal.tsx';
 import { StatusSelect } from './StatusSelect.tsx';
 import { TagPicker } from './TagPicker.tsx';
@@ -899,7 +900,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               >
                                 <User className="w-3 h-3 flex-shrink-0" />
                                 <span className="opacity-70">Responsável:</span>
-                                <span className="truncate">{sub.assigneeName || 'Não atribuído'}</span>
+                                <span className="truncate">{resolveMemberName(members, sub.assigneeId, sub.assigneeName) || 'Não atribuído'}</span>
                               </button>
                             )}
 
@@ -1335,7 +1336,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 
             {/* Metadata Footer */}
             <div className="pt-4 border-t border-slate-200/80 text-[11px] text-slate-400 space-y-1">
-              <p>Criada por: {currentTask.creatorName || 'Sistema'}</p>
+              <p>Criada por: {resolveMemberName(members, currentTask.creatorId, currentTask.creatorName) || 'Sistema'}</p>
               <p>Data de criação: {new Date(currentTask.createdAt).toLocaleDateString('pt-BR')}</p>
             </div>
           </div>

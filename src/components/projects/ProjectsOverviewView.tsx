@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Project, ProjectStatus } from '../../types/index.ts';
 import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
+import { resolveMemberName } from '../../utils/memberName.ts';
 import { StatusBadge, PriorityBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Plus, Search, Filter, FolderKanban, Users, Clock, AlertCircle } from 'lucide-react';
@@ -15,7 +16,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
   onSelectProject,
   onOpenNewProjectModal,
 }) => {
-  const { projects, tasks } = useWorkspace();
+  const { projects, tasks, members } = useWorkspace();
   const { isDone } = useTaskStatuses();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -146,8 +147,8 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
 
                 <div className="flex items-center gap-2 mt-4">
                   <PriorityBadge priority={project.priority} size="sm" />
-                  {project.leadName && (
-                    <span className="text-[11px] text-slate-400">Responsável: {project.leadName}</span>
+                  {resolveMemberName(members, project.leadId, project.leadName) && (
+                    <span className="text-[11px] text-slate-400">Responsável: {resolveMemberName(members, project.leadId, project.leadName)}</span>
                   )}
                 </div>
               </div>
