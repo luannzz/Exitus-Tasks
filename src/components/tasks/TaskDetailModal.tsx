@@ -1029,11 +1029,11 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                           key={comm.id}
                           className="flex items-start gap-3 p-3 rounded-lg bg-slate-50/70 border border-slate-100"
                         >
-                          <Avatar name={comm.userName} photoURL={comm.userPhoto} size="sm" />
+                          <Avatar name={resolveMemberName(members, comm.userId, comm.userName) || comm.userName} photoURL={comm.userPhoto} size="sm" />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-bold text-slate-900">
-                                {comm.userName}
+                                {resolveMemberName(members, comm.userId, comm.userName)}
                               </span>
                               <div className="flex items-center gap-2">
                                 <span className="text-[11px] text-slate-400">
@@ -1197,7 +1197,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                         className="flex items-start gap-2.5 text-xs text-slate-600 border-l-2 border-brand-400 pl-3 py-1"
                       >
                         <div>
-                          <span className="font-semibold text-slate-800">{log.userName}</span>{' '}
+                          <span className="font-semibold text-slate-800">{resolveMemberName(members, log.userId, log.userName)}</span>{' '}
                           <span className="text-slate-500">{log.action}:</span>{' '}
                           <span className="text-slate-700 font-medium">{log.details}</span>
                           <span className="block text-[10px] text-slate-400 mt-0.5">

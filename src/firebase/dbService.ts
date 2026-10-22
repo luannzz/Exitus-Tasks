@@ -758,19 +758,28 @@ export const dbService = {
     }
   },
 
-  async ensureUserWorkspaceAccess(user: UserProfile): Promise<void> {
-    if (!isFirebaseConfigured() || !db) return;
+  /**
+   * Sincroniza o perfil em /users/{uid} e retorna o nome a exibir. O nome
+   * salvo no Firestore é a fonte de verdade (pode ser alterado no banco); o do
+   * Firebase Auth só é gravado quando o documento ainda não tem nome.
+   */
+  async ensureUserWorkspaceAccess(user: UserProfile): Promise<string | undefined> {
+    if (!isFirebaseConfigured() || !db) return undefined;
+    let storedName: string | undefined;
     try {
       // 1. Sync user profile to Firestore /users/{uid}
+      const userRef = doc(db, 'users', user.uid);
+      const userSnap = await getDoc(userRef);
+      storedName = (userSnap.data()?.displayName as string | undefined)?.trim() || undefined;
       await setDoc(
-        doc(db, 'users', user.uid),
+        userRef,
         {
           uid: user.uid,
           email: user.email,
-          displayName: user.displayName,
+          ...(storedName ? {} : { displayName: user.displayName }),
           photoURL: user.photoURL || '',
           lastLoginAt: new Date().toISOString(),
-          createdAt: user.createdAt || new Date().toISOString(),
+          ...(userSnap.exists() ? {} : { createdAt: user.createdAt || new Date().toISOString() }),
         },
         { merge: true }
       );
@@ -835,6 +844,7 @@ export const dbService = {
     } catch (err) {
       console.warn('TaskFlow: Notice during ensureUserWorkspaceAccess:', err);
     }
+    return storedName;
   },
 
   async createWorkspace(name: string, description: string, user: { uid: string; displayName: string; email: string; photoURL?: string }): Promise<Workspace> {
@@ -1031,6 +1041,20 @@ export const dbService = {
             console.warn('TaskFlow: Notice ensuring workspace owner in members list:', err);
           }
         }
+
+        // O nome em /users/{uid} prevalece sobre a cópia guardada na membership,
+        // para que uma renomeação no perfil apareça em todo o workspace.
+        await Promise.all(
+          list.map(async (m) => {
+            try {
+              const userSnap = await getDoc(doc(db!, 'users', m.userId));
+              const name = (userSnap.data()?.displayName as string | undefined)?.trim();
+              if (name) m.displayName = name;
+            } catch {
+              // mantém o nome da membership
+            }
+          })
+        );
 
         return list;
       } catch (e) {

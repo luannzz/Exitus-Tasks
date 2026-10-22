@@ -133,10 +133,20 @@ export const authService = {
         if (firebaseUser) {
           const profile = toUserProfile(firebaseUser);
           setStoredSessionUser(profile);
-          // Sync profile and ensure workspace membership in background
-          dbService.ensureUserWorkspaceAccess(profile).catch((e) => {
-            console.warn('Sync profile on auth state change warning:', e);
-          });
+          // Sync profile and ensure workspace membership in background; o nome
+          // salvo no Firestore substitui o do Auth assim que for lido.
+          dbService
+            .ensureUserWorkspaceAccess(profile)
+            .then((storedName) => {
+              if (storedName && storedName !== profile.displayName) {
+                const updated = { ...profile, displayName: storedName };
+                setStoredSessionUser(updated);
+                callback(updated);
+              }
+            })
+            .catch((e) => {
+              console.warn('Sync profile on auth state change warning:', e);
+            });
           callback(profile);
         } else {
           setStoredSessionUser(null);
@@ -176,8 +186,9 @@ export const authService = {
         await rejectFirebaseSession();
         throw new Error(EMAIL_DOMAIN_RESTRICTION_MESSAGE);
       }
+      const storedName = await dbService.ensureUserWorkspaceAccess(profile);
+      if (storedName) profile = { ...profile, displayName: storedName };
       setStoredSessionUser(profile);
-      await dbService.ensureUserWorkspaceAccess(profile);
       return profile;
     }
 

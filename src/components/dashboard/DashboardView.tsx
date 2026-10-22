@@ -115,7 +115,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       const task = tasks.find((t) => t.id === log.taskId);
       return {
         id: log.id,
-        name: log.userName || member?.displayName || 'Usuário',
+        name: member?.displayName || log.userName || 'Usuário',
         photo: member?.photoURL,
         action: log.action,
         taskTitle: task?.title,
