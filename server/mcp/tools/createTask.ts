@@ -15,8 +15,8 @@ import {
 const PRIORITY_LEVELS = ['Baixa', 'Média', 'Alta', 'Urgente'] as const;
 
 export const MISSING_DEFAULT_STATUS_MESSAGE =
-  'O workspace não possui um status inicial definido para novas tarefas. Informe o status desejado ' +
-  'ou defina um status inicial no Kanban do Prisma e tente novamente.';
+  'O projeto não possui um status inicial definido para novas tarefas. Informe o status desejado ' +
+  'ou defina um status inicial no Kanban do projeto no Prisma e tente novamente.';
 
 export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): void {
   server.registerTool(
@@ -70,14 +70,14 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
       }
 
       // Sem status explícito, usa o nome ATUAL do status marcado como isDefault no
-      // workspace. Não há nome fixo de fallback: sem status inicial, nada é criado
+      // projeto. Não há nome fixo de fallback: sem status inicial, nada é criado
       // (evita recriar implicitamente um status que o usuário renomeou ou excluiu).
       let taskStatus = status;
       if (!taskStatus) {
         try {
-          taskStatus = (await getStatusByRole(firestore, project.workspaceId, 'isDefault'))?.name.trim();
+          taskStatus = (await getStatusByRole(firestore, project.workspaceId, projectId, 'isDefault'))?.name.trim();
         } catch (err: any) {
-          return errorResult(`Erro ao buscar o status inicial do workspace: ${err?.message || err}`);
+          return errorResult(`Erro ao buscar o status inicial do projeto: ${err?.message || err}`);
         }
         if (!taskStatus) {
           return errorResult(MISSING_DEFAULT_STATUS_MESSAGE);

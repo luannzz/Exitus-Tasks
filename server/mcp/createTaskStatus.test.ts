@@ -211,6 +211,47 @@ describe('progresso no servidor — status de conclusão (isDone)', () => {
 
   test('getStatusByRole retorna undefined quando nenhum status tem o marcador', async () => {
     await addStatus('s1', { workspaceId: WS, name: 'Concluído', order: 0 });
-    expect(await getStatusByRole(firestore, WS, 'isDone')).toBeUndefined();
+    expect(await getStatusByRole(firestore, WS, PROJECT_ID, 'isDone')).toBeUndefined();
+  });
+
+  test('usa o isDone do projeto da tarefa, não o da lista legada nem o de outro projeto', async () => {
+    await addStatus('l1', { workspaceId: WS, name: 'Entregue', order: 0, isDone: true });
+    await addStatus('o1', { workspaceId: WS, projectId: 'proj_outro', name: 'Publicado', order: 0, isDone: true });
+    await addStatus('p1', { workspaceId: WS, projectId: PROJECT_ID, name: 'Entregue', order: 0 });
+    await addStatus('p2', { workspaceId: WS, projectId: PROJECT_ID, name: 'Publicado', order: 1, isDone: true });
+    await addTask('t1', 'Entregue');
+    await addTask('t2', 'Publicado');
+    await syncSubtaskStats(firestore, 't1');
+    await syncSubtaskStats(firestore, 't2');
+    expect(fake.collection('tasks').docs.get('t1').progress).toBe(0);
+    expect(fake.collection('tasks').docs.get('t2').progress).toBe(100);
+  });
+});
+
+describe('create_task — status por projeto', () => {
+  test('projeto com status próprios usa o próprio isDefault, não o da lista legada', async () => {
+    await addStatus('l1', { workspaceId: WS, name: 'Legado inicial', order: 0, isDefault: true });
+    await addStatus('p1', { workspaceId: WS, projectId: PROJECT_ID, name: 'Briefing', order: 0, isDefault: true });
+    expect((await createTask()).task.status).toBe('Briefing');
+  });
+
+  test('ignora o isDefault de outro projeto do mesmo workspace', async () => {
+    await addStatus('o1', { workspaceId: WS, projectId: 'proj_outro', name: 'Do outro projeto', order: 0, isDefault: true });
+    await addStatus('p1', { workspaceId: WS, projectId: PROJECT_ID, name: 'Meu inicial', order: 0, isDefault: true });
+    expect((await createTask()).task.status).toBe('Meu inicial');
+  });
+
+  test('projeto ainda não personalizado herda o isDefault da lista legada', async () => {
+    await addStatus('o1', { workspaceId: WS, projectId: 'proj_outro', name: 'Do outro projeto', order: 0, isDefault: true });
+    await addStatus('l1', { workspaceId: WS, name: 'Legado inicial', order: 0, isDefault: true });
+    expect((await createTask()).task.status).toBe('Legado inicial');
+  });
+
+  test('projeto personalizado sem isDefault não cai para a lista legada', async () => {
+    await addStatus('l1', { workspaceId: WS, name: 'Legado inicial', order: 0, isDefault: true });
+    await addStatus('p1', { workspaceId: WS, projectId: PROJECT_ID, name: 'Sem papel', order: 0 });
+    const { result, text } = await createTask();
+    expect(result.isError).toBe(true);
+    expect(text).toBe(MISSING_DEFAULT_STATUS_MESSAGE);
   });
 });

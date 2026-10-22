@@ -23,8 +23,9 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
   const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'completed'>('pending');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
 
-  // Status do workspace na ordem das colunas do Kanban
-  const { names: availableStatuses, isDone: isDoneStatus, doneStatus, initialStatus, colorOf } = useTaskStatuses();
+  // Filtro: união dos status dos projetos, na ordem das colunas do Kanban.
+  // Conclusão, cor e alternância de cada tarefa vêm do projeto da própria tarefa.
+  const { names: availableStatuses, isTaskDone, taskColor, forProject } = useTaskStatuses();
 
   // Se o status filtrado for renomeado/excluído, volta para "Todos"
   useEffect(() => {
@@ -50,9 +51,9 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
     }
 
     if (activeTab === 'pending') {
-      list = list.filter((t) => !isDoneStatus(t.status));
+      list = list.filter((t) => !isTaskDone(t));
     } else if (activeTab === 'completed') {
-      list = list.filter((t) => isDoneStatus(t.status));
+      list = list.filter((t) => isTaskDone(t));
     }
 
     if (filterStatus !== 'ALL') {
@@ -60,7 +61,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
     }
 
     return list;
-  }, [tasks, user, search, activeTab, filterStatus, isDoneStatus]);
+  }, [tasks, user, search, activeTab, filterStatus, isTaskDone]);
 
   const getProjectName = (projId: string) => {
     return projects.find((p) => p.id === projId)?.name || 'Geral';
@@ -70,8 +71,9 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
     return projects.find((p) => p.id === projId)?.color || '#6366f1';
   };
 
-  const isOverdue = (dateString?: string, status?: TaskStatus) => {
-    if (!dateString || isDoneStatus(status)) return false;
+  const isOverdue = (task: Task) => {
+    const dateString = task.dueDate;
+    if (!dateString || isTaskDone(task)) return false;
     const due = new Date(dateString);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -171,8 +173,9 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
           </div>
         ) : (
           myTasks.map((task) => {
-            const overdue = isOverdue(task.dueDate, task.status);
-            const isDone = isDoneStatus(task.status);
+            const overdue = isOverdue(task);
+            const isDone = isTaskDone(task);
+            const { initialStatus, doneStatus } = forProject(task.projectId);
             const toggleTarget = isDone ? initialStatus : doneStatus;
 
             return (
@@ -217,7 +220,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
                       </span>
                       <span className="text-slate-300">•</span>
                       <PriorityBadge priority={task.priority} size="sm" />
-                      <StatusBadge status={task.status} color={colorOf(task.status)} size="sm" />
+                      <StatusBadge status={task.status} color={taskColor(task)} size="sm" />
                     </div>
                   </div>
                 </div>

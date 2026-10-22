@@ -44,13 +44,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const { workspaces, activeWorkspace, setActiveWorkspaceId, projects, tasks } = useWorkspace();
-  const { isDone } = useTaskStatuses();
+  const { isTaskDone } = useTaskStatuses();
   const { user } = useAuth();
   const { unreadCount } = useNotifications();
   const [showWorkspaceDropdown, setShowWorkspaceDropdown] = useState(false);
 
   const myTasksCount = tasks.filter(
-    (t) => t.assigneeId === user?.uid && !isDone(t.status)
+    (t) => t.assigneeId === user?.uid && !isTaskDone(t)
   ).length;
 
   const activeProjects = useMemo(() => {

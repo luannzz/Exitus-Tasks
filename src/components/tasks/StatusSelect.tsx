@@ -1,31 +1,33 @@
 import React, { useMemo, useState } from 'react';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
-import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
+import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
 import { Check, X } from 'lucide-react';
 
 const CREATE_NEW_VALUE = '__create_new__';
 
 interface StatusSelectProps {
+  // Projeto da tarefa: as opções (e o status criado aqui) pertencem só a ele.
+  projectId: string;
   value: string;
   onChange: (status: string) => void;
   className?: string;
 }
 
-export const StatusSelect: React.FC<StatusSelectProps> = ({ value, onChange, className = '' }) => {
+export const StatusSelect: React.FC<StatusSelectProps> = ({ projectId, value, onChange, className = '' }) => {
   const { createStatus } = useWorkspace();
-  const { names } = useTaskStatuses();
+  const { names } = useProjectStatuses(projectId);
   const { showToast } = useNotifications();
 
   const [creating, setCreating] = useState(false);
   const [newStatusName, setNewStatusName] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Status do workspace na ordem das colunas do Kanban
+  // Status do projeto na ordem das colunas do Kanban
   const options = useMemo(() => {
     const combined = [...names];
-    // Garante que o valor atual sempre apareça (ex.: tarefa ainda não salva no workspace)
+    // Garante que o valor atual sempre apareça (ex.: tarefa ainda não salva no projeto)
     if (value && !combined.some((c) => statusKey(c) === statusKey(value))) {
       combined.push(value);
     }
@@ -42,11 +44,11 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({ value, onChange, cla
 
   const handleCreateStatus = async () => {
     const trimmed = newStatusName.trim();
-    if (!trimmed) return;
+    if (!trimmed || !projectId) return;
 
     setSaving(true);
     try {
-      const status = await createStatus(trimmed);
+      const status = await createStatus(projectId, trimmed);
       onChange(status.name);
       setCreating(false);
       setNewStatusName('');

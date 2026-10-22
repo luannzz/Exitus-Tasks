@@ -33,11 +33,12 @@ import {
 } from '../types/index.ts';
 import {
   DEFAULT_STATUS_COLOR,
+  buildInitialProjectStatuses,
   findStatus,
   getInitialStatus,
-  getPendingStatusWrites,
+  getPendingProjectStatusWrites,
   isDoneStatus,
-  resolveTaskStatuses,
+  resolveProjectStatuses,
   statusKey,
 } from '../utils/statusUtils.ts';
 
@@ -861,7 +862,6 @@ export const dbService = {
           joinedAt: new Date().toISOString(),
         };
         await setDoc(doc(db, 'workspaceMembers', memberId), stripUndefined(newMember));
-        await this._initWorkspaceStatusesSafely(wsId);
         return newWs;
       } catch (e) {
         console.error('TaskFlow: Firestore createWorkspace error:', e);
@@ -889,18 +889,7 @@ export const dbService = {
     };
     store.workspaceMembers.push(newMember);
     saveLocalStore(store);
-    await this._initWorkspaceStatusesSafely(wsId);
     return newWs;
-  },
-
-  // Inicializa os status de um workspace recém-criado. Uma falha aqui não impede
-  // a criação do workspace: a inicialização é repetida ao carregá-lo.
-  async _initWorkspaceStatusesSafely(workspaceId: string): Promise<void> {
-    try {
-      await this.ensureWorkspaceStatuses(workspaceId);
-    } catch (e) {
-      console.warn('TaskFlow: não foi possível inicializar os status do workspace:', e);
-    }
   },
 
   async updateWorkspace(workspaceId: string, data: Partial<Workspace>): Promise<void> {
@@ -1311,10 +1300,16 @@ export const dbService = {
       id,
       createdAt: new Date().toISOString(),
     };
+    // Todo projeto novo nasce com o próprio conjunto de status (modelo padrão).
+    const initialStatuses = buildInitialProjectStatuses(newProj.workspaceId, id);
 
     if (isFirebaseConfigured() && db) {
       try {
-        await setDoc(doc(db, 'projects', id), stripUndefined(newProj));
+        // Projeto e status no mesmo lote: nunca existe projeto novo sem status próprios.
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'projects', id), stripUndefined(newProj));
+        initialStatuses.forEach((st) => batch.set(doc(db!, 'statuses', st.id), stripUndefined(st)));
+        await batch.commit();
         return newProj;
       } catch (e) {
         console.error('TaskFlow: Firestore createProject error:', e);
@@ -1326,6 +1321,7 @@ export const dbService = {
 
     const store = getLocalStore();
     store.projects.unshift(newProj);
+    store.statuses.push(...initialStatuses);
     saveLocalStore(store);
     return newProj;
   },
@@ -1363,6 +1359,7 @@ export const dbService = {
     store.projects = store.projects.filter((p) => p.id !== projectId);
     store.tasks = store.tasks.filter((t) => t.projectId !== projectId);
     store.subtasks = store.subtasks.filter((s) => s.projectId !== projectId);
+    store.statuses = store.statuses.filter((s) => s.projectId !== projectId);
     saveLocalStore(store);
   },
 
@@ -1528,10 +1525,11 @@ export const dbService = {
         });
 
         // If completed notification
-        const wsStatuses = resolveTaskStatuses(
+        const wsStatuses = resolveProjectStatuses(
           store.statuses.filter((s) => s.workspaceId === prev.workspaceId),
           store.tasks.filter((t) => t.workspaceId === prev.workspaceId),
-          prev.workspaceId
+          prev.workspaceId,
+          prev.projectId
         );
         if (
           data.status !== undefined &&
@@ -1673,10 +1671,11 @@ export const dbService = {
     const newId = 'task_' + Date.now();
     const initialStatus =
       getInitialStatus(
-        resolveTaskStatuses(
+        resolveProjectStatuses(
           store.statuses.filter((s) => s.workspaceId === orig.workspaceId),
           store.tasks.filter((t) => t.workspaceId === orig.workspaceId),
-          orig.workspaceId
+          orig.workspaceId,
+          orig.projectId
         )
       ) || orig.status;
     const duplicatedTask: Task = {
@@ -1972,7 +1971,12 @@ export const dbService = {
         const taskData = taskSnap.exists() ? (taskSnap.data() as Task) : undefined;
         let taskIsDone = false;
         if (total === 0 && taskData) {
-          const wsStatuses = resolveTaskStatuses(await this.getStatuses(taskData.workspaceId), [], taskData.workspaceId);
+          const wsStatuses = resolveProjectStatuses(
+            await this.getStatuses(taskData.workspaceId),
+            [],
+            taskData.workspaceId,
+            taskData.projectId
+          );
           taskIsDone = isDoneStatus(wsStatuses, taskData.status);
         }
         const progress = total > 0 ? Math.round((completed / total) * 100) : taskIsDone ? 100 : 0;
@@ -2003,10 +2007,11 @@ export const dbService = {
 
     parent.subtasksCount = total;
     parent.completedSubtasksCount = completed;
-    const wsStatuses = resolveTaskStatuses(
+    const wsStatuses = resolveProjectStatuses(
       store.statuses.filter((s) => s.workspaceId === parent.workspaceId),
       [],
-      parent.workspaceId
+      parent.workspaceId,
+      parent.projectId
     );
     parent.progress =
       total > 0 ? Math.round((completed / total) * 100) : isDoneStatus(wsStatuses, parent.status) ? 100 : 0;
@@ -2238,10 +2243,13 @@ export const dbService = {
   },
 
   // STATUSES
-  // Todos os status do workspace (inclusive os criados a partir do modelo
-  // inicial) são documentos comuns em /statuses. task.status continua guardando
-  // o NOME do status (compatível com MCP/busca/IA), por isso renomear/excluir
-  // migra as tarefas afetadas na mesma operação.
+  // Cada projeto tem a própria lista de status: documentos em /statuses com
+  // `projectId` (ver resolveProjectStatuses). Documentos sem `projectId` são a
+  // lista legada do workspace, mantida intacta e usada apenas como modelo
+  // herdado pelos projetos ainda não inicializados. task.status continua
+  // guardando o NOME do status (compatível com MCP/busca/IA), resolvido dentro
+  // do projeto da tarefa; por isso renomear/excluir migra, na mesma operação,
+  // apenas as tarefas do projeto.
   async getStatuses(workspaceId: string): Promise<StatusItem[]> {
     if (isFirebaseConfigured() && db) {
       try {
@@ -2288,6 +2296,7 @@ export const dbService = {
   // visíveis (coluna de fallback) e são migradas ao repetir a ação.
   async _commitStatusChanges(
     workspaceId: string,
+    projectId: string,
     taskUpdates: { id: string; status: TaskStatus }[],
     statusSets: StatusItem[],
     statusDeletes: string[] = []
@@ -2304,7 +2313,9 @@ export const dbService = {
         taskChunks[i].forEach((t) => batch.update(doc(firestore, 'tasks', t.id), { status: t.status }));
         if (i === taskChunks.length - 1) {
           statusSets.forEach((st) =>
-            batch.set(doc(firestore, 'statuses', st.id), stripUndefined({ ...st, workspaceId }), { merge: true })
+            batch.set(doc(firestore, 'statuses', st.id), stripUndefined({ ...st, workspaceId, projectId }), {
+              merge: true,
+            })
           );
           statusDeletes.forEach((id) => batch.delete(doc(firestore, 'statuses', id)));
         }
@@ -2319,7 +2330,7 @@ export const dbService = {
     store.tasks = store.tasks.map((t) => (newStatusById.has(t.id) ? { ...t, status: newStatusById.get(t.id)! } : t));
     statusSets.forEach((st) => {
       const idx = store.statuses.findIndex((s) => s.id === st.id);
-      const merged = { ...(idx >= 0 ? store.statuses[idx] : {}), ...st, workspaceId } as StatusItem;
+      const merged = { ...(idx >= 0 ? store.statuses[idx] : {}), ...st, workspaceId, projectId } as StatusItem;
       if (idx >= 0) store.statuses[idx] = merged;
       else store.statuses.push(merged);
     });
@@ -2327,48 +2338,60 @@ export const dbService = {
     saveLocalStore(store);
   },
 
-  // Garante que todos os status exibidos existam como documentos com `order`:
-  // na primeira vez inicializa o workspace a partir de INITIAL_STATUS_TEMPLATE
-  // (+ status personalizados legados e status em uso nas tarefas); depois disso
-  // apenas registra status usados em tarefas que ainda não têm documento (ex.:
-  // criados via MCP). Nunca recria um status excluído que não esteja em uso.
-  async ensureWorkspaceStatuses(workspaceId: string): Promise<StatusItem[]> {
+  // Garante que todos os status exibidos no projeto existam como documentos do
+  // próprio projeto, com `order`. Num projeto ainda não inicializado, grava a
+  // cópia herdada da lista legada do workspace (+ status em uso nas tarefas do
+  // projeto); depois disso apenas registra status usados em tarefas que ainda
+  // não têm documento (ex.: criados via MCP). Chamado somente antes de uma
+  // alteração feita pelo usuário — nunca ao abrir o quadro.
+  async ensureProjectStatuses(workspaceId: string, projectId: string): Promise<StatusItem[]> {
     const { docs, tasks } = await this._loadStatusState(workspaceId);
-    const pending = getPendingStatusWrites(docs, tasks, workspaceId);
+    const pending = getPendingProjectStatusWrites(docs, tasks, workspaceId, projectId);
     if (pending.length === 0) return docs;
-    await this._commitStatusChanges(workspaceId, [], pending);
+    await this._commitStatusChanges(workspaceId, projectId, [], pending);
     const byId = new Map<string, StatusItem>(docs.map((d) => [d.id, d]));
     pending.forEach((p) => byId.set(p.id, { ...byId.get(p.id), ...p }));
     return Array.from(byId.values());
   },
 
-  // Estado já inicializado (todos os itens persistidos) para as operações de gerenciamento.
-  async _loadResolvedStatuses(workspaceId: string): Promise<{ list: StatusItem[]; tasks: Task[] }> {
-    await this.ensureWorkspaceStatuses(workspaceId);
+  // Estado já inicializado (todos os itens persistidos) para as operações de
+  // gerenciamento; `tasks` contém apenas as tarefas do projeto.
+  async _loadResolvedStatuses(
+    workspaceId: string,
+    projectId: string
+  ): Promise<{ list: StatusItem[]; tasks: Task[] }> {
+    if (!projectId) throw new Error('Projeto não informado.');
+    await this.ensureProjectStatuses(workspaceId, projectId);
     const { docs, tasks } = await this._loadStatusState(workspaceId);
-    return { list: resolveTaskStatuses(docs, tasks, workspaceId), tasks };
+    const projectTasks = tasks.filter((t) => t.projectId === projectId);
+    return { list: resolveProjectStatuses(docs, projectTasks, workspaceId, projectId), tasks: projectTasks };
   },
 
-  async createStatus(workspaceId: string, name: string, color: string = DEFAULT_STATUS_COLOR): Promise<StatusItem> {
+  async createStatus(
+    workspaceId: string,
+    projectId: string,
+    name: string,
+    color: string = DEFAULT_STATUS_COLOR
+  ): Promise<StatusItem> {
     const trimmed = name.trim();
     if (!trimmed) throw new Error('Nome do status é obrigatório.');
 
-    const { list } = await this._loadResolvedStatuses(workspaceId);
-    // Evita duplicados (case-insensitive): retorna o status já existente
+    const { list } = await this._loadResolvedStatuses(workspaceId, projectId);
+    // Evita duplicados no projeto (case-insensitive): retorna o status já existente
     const dup = findStatus(list, trimmed);
     if (dup) return dup;
 
     const order = list.reduce((max, s) => Math.max(max, s.order ?? -1), -1) + 1;
-    const newStatus: StatusItem = { id: 'status_' + Date.now(), workspaceId, name: trimmed, color, order };
-    await this._commitStatusChanges(workspaceId, [], [newStatus]);
+    const newStatus: StatusItem = { id: 'status_' + Date.now(), workspaceId, projectId, name: trimmed, color, order };
+    await this._commitStatusChanges(workspaceId, projectId, [], [newStatus]);
     return newStatus;
   },
 
-  async renameStatus(workspaceId: string, statusId: string, newName: string): Promise<void> {
+  async renameStatus(workspaceId: string, projectId: string, statusId: string, newName: string): Promise<void> {
     const trimmed = newName.trim();
     if (!trimmed) throw new Error('Nome do status é obrigatório.');
 
-    const { list, tasks } = await this._loadResolvedStatuses(workspaceId);
+    const { list, tasks } = await this._loadResolvedStatuses(workspaceId, projectId);
     const target = list.find((s) => s.id === statusId);
     if (!target) throw new Error('Status não encontrado.');
     const conflict = findStatus(list, trimmed);
@@ -2378,18 +2401,19 @@ export const dbService = {
     const affected = tasks
       .filter((t) => statusKey(t.status) === statusKey(target.name))
       .map((t) => ({ id: t.id, status: trimmed }));
-    await this._commitStatusChanges(workspaceId, affected, [{ ...target, name: trimmed }]);
+    await this._commitStatusChanges(workspaceId, projectId, affected, [{ ...target, name: trimmed }]);
   },
 
   async deleteStatus(
     workspaceId: string,
+    projectId: string,
     statusId: string,
     options: { moveTasksToId?: string; newDoneStatusId?: string | null; newDefaultStatusId?: string } = {}
   ): Promise<void> {
-    const { list, tasks } = await this._loadResolvedStatuses(workspaceId);
+    const { list, tasks } = await this._loadResolvedStatuses(workspaceId, projectId);
     const target = list.find((s) => s.id === statusId);
     if (!target) throw new Error('Status não encontrado.');
-    if (list.length <= 1) throw new Error('É necessário manter ao menos um status no workspace.');
+    if (list.length <= 1) throw new Error('É necessário manter ao menos um status no projeto.');
 
     const others = list.filter((s) => s.id !== statusId);
     const pick = (id?: string | null) => (id ? others.find((s) => s.id === id) : undefined);
@@ -2415,11 +2439,11 @@ export const dbService = {
     }
 
     const taskUpdates = destination ? affectedTasks.map((t) => ({ id: t.id, status: destination.name })) : [];
-    await this._commitStatusChanges(workspaceId, taskUpdates, statusSets, [statusId]);
+    await this._commitStatusChanges(workspaceId, projectId, taskUpdates, statusSets, [statusId]);
   },
 
-  async reorderStatuses(workspaceId: string, orderedIds: string[]): Promise<void> {
-    const { list } = await this._loadResolvedStatuses(workspaceId);
+  async reorderStatuses(workspaceId: string, projectId: string, orderedIds: string[]): Promise<void> {
+    const { list } = await this._loadResolvedStatuses(workspaceId, projectId);
     const byId = new Map<string, StatusItem>(list.map((s) => [s.id, s]));
     // Ids desconhecidos são ignorados e status ausentes da lista recebida
     // (ex.: criados por outro usuário nesse meio tempo) vão para o fim.
@@ -2431,19 +2455,24 @@ export const dbService = {
       .map((id, index) => ({ ...byId.get(id)!, order: index }))
       .filter((s) => byId.get(s.id)!.order !== s.order);
     if (changed.length === 0) return;
-    await this._commitStatusChanges(workspaceId, [], changed);
+    await this._commitStatusChanges(workspaceId, projectId, [], changed);
   },
 
-  // Define qual status exerce um papel especial (conclusão ou inicial). O papel
-  // é exclusivo: os demais status perdem o marcador.
-  async setStatusRole(workspaceId: string, statusId: string, role: 'isDone' | 'isDefault'): Promise<void> {
-    const { list } = await this._loadResolvedStatuses(workspaceId);
+  // Define qual status do projeto exerce um papel especial (conclusão ou
+  // inicial). O papel é exclusivo: os demais status do projeto perdem o marcador.
+  async setStatusRole(
+    workspaceId: string,
+    projectId: string,
+    statusId: string,
+    role: 'isDone' | 'isDefault'
+  ): Promise<void> {
+    const { list } = await this._loadResolvedStatuses(workspaceId, projectId);
     if (!list.some((s) => s.id === statusId)) throw new Error('Status não encontrado.');
     const changed = list
       .filter((s) => (s.id === statusId) !== !!s[role])
       .map((s) => ({ ...s, [role]: s.id === statusId }));
     if (changed.length === 0) return;
-    await this._commitStatusChanges(workspaceId, [], changed);
+    await this._commitStatusChanges(workspaceId, projectId, [], changed);
   },
 
   // NOTIFICATIONS

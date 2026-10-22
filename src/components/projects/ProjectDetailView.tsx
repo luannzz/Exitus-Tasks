@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Project, Task, TaskStatus, PriorityLevel } from '../../types/index.ts';
-import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
+import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
@@ -41,7 +41,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 }) => {
   const { tasks, updateTask, updateTaskStatus, updateTaskPriority, deleteProject, updateProject } =
     useWorkspace();
-  const { isDone, initialStatus } = useTaskStatuses();
+  const { isDone, initialStatus } = useProjectStatuses(project.id);
   const { showToast } = useNotifications();
 
   const [activeView, setActiveView] = useState<'kanban' | 'list' | 'calendar'>('kanban');
@@ -269,6 +269,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {/* View Content */}
       {activeView === 'kanban' && (
         <KanbanBoard
+          projectId={project.id}
           tasks={projectTasks}
           onSelectTask={onSelectTask}
           onUpdateTaskStatus={updateTaskStatus}
@@ -278,6 +279,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {activeView === 'list' && (
         <TaskListView
+          projectId={project.id}
           tasks={projectTasks}
           onSelectTask={onSelectTask}
           onUpdateTaskStatus={updateTaskStatus}

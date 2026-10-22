@@ -10,7 +10,7 @@ import {
   WorkspaceMember,
   ROLE_LABELS,
 } from '../../types/index.ts';
-import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
+import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
@@ -75,12 +75,13 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   onClose,
 }) => {
   const { tasks, projects, members, updateTask, deleteTask, duplicateTask } = useWorkspace();
-  const { isDone: isDoneStatus, initialStatus } = useTaskStatuses();
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
   const currentTask = tasks.find((t) => t.id === taskId);
   const project = projects.find((p) => p.id === currentTask?.projectId);
+  // Status do projeto da tarefa
+  const { isDone: isDoneStatus, initialStatus } = useProjectStatuses(currentTask?.projectId);
 
   // Local editable states
   const [title, setTitle] = useState('');
@@ -1235,6 +1236,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 Status
               </label>
               <StatusSelect
+                projectId={currentTask.projectId}
                 value={status}
                 onChange={(newStatus) => {
                   setStatus(newStatus);

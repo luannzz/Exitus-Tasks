@@ -17,7 +17,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
   onOpenNewProjectModal,
 }) => {
   const { projects, tasks, members } = useWorkspace();
-  const { isDone } = useTaskStatuses();
+  const { isTaskDone } = useTaskStatuses();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [showArchived, setShowArchived] = useState(false);
@@ -115,7 +115,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredProjects.map((project) => {
           const projectTasks = tasks.filter((t) => t.projectId === project.id);
-          const completedTasks = projectTasks.filter((t) => isDone(t.status)).length;
+          const completedTasks = projectTasks.filter((t) => isTaskDone(t)).length;
           const pct =
             projectTasks.length > 0
               ? Math.round((completedTasks / projectTasks.length) * 100)

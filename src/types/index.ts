@@ -60,8 +60,8 @@ export interface Project {
 
 export type TaskStatus = string;
 
-// Modelo usado UMA vez para inicializar os status de um workspace (ver
-// dbService.ensureWorkspaceStatuses). Depois de criados, esses status são
+// Modelo usado UMA vez para inicializar os status de um projeto novo (ver
+// buildInitialProjectStatuses). Depois de criados, esses status são
 // documentos comuns em /statuses: podem ser renomeados, excluídos e
 // reordenados. Nenhum nome é regra de negócio — os papéis especiais vêm
 // apenas dos marcadores `isDone` e `isDefault` do StatusItem.
@@ -146,6 +146,10 @@ export interface TagItem {
 export interface StatusItem {
   id: string;
   workspaceId: string;
+  // Projeto dono do status. Ausente apenas na lista legada do workspace (antes
+  // dos status por projeto), usada como modelo herdado pelos projetos ainda não
+  // inicializados — ver resolveProjectStatuses.
+  projectId?: string;
   name: string;
   color: string;
   // Posição da coluna no Kanban (0..n). Ausente apenas em workspaces ainda não

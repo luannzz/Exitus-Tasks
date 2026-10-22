@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StatusItem, Task, TaskStatus } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
-import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
+import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
 import { resolveMemberName } from '../../utils/memberName.ts';
 import { PriorityBadge } from '../ui/Badge.tsx';
@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 
 interface KanbanBoardProps {
+  // Projeto do quadro: as colunas são os status deste projeto.
+  projectId: string;
   tasks: Task[];
   onSelectTask: (task: Task) => void;
   onUpdateTaskStatus: (taskId: string, newStatus: TaskStatus) => void;
@@ -37,6 +39,7 @@ const COLUMN_DRAG_TYPE = 'application/x-prisma-status';
 const errorMessage = (err: unknown) => (err instanceof Error && err.message ? err.message : 'Não foi possível concluir a ação.');
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({
+  projectId,
   tasks,
   onSelectTask,
   onUpdateTaskStatus,
@@ -44,7 +47,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 }) => {
   const { userRole, members, tasks: workspaceTasks, renameStatus, deleteStatus, reorderStatuses, setStatusRole } = useWorkspace();
   const { showToast } = useNotifications();
-  const { list: columns, isDone } = useTaskStatuses();
+  const { list: columns, isDone } = useProjectStatuses(projectId);
   // Mesmas funções que a regra canWriteInWorkspace do Firestore permite escrever.
   const canManage = userRole === 'Owner' || userRole === 'Admin' || userRole === 'Member';
 
@@ -110,7 +113,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     // targetIndex refere-se à lista original; ajusta após remover a própria coluna
     ids.splice(targetIndex > from ? targetIndex - 1 : targetIndex, 0, columnId);
     if (ids.every((id, i) => id === columns[i].id)) return;
-    await runAction(() => reorderStatuses(ids)).catch(() => {});
+    await runAction(() => reorderStatuses(projectId, ids)).catch(() => {});
   };
 
   const handleDragOver = (e: React.DragEvent, columnId: string, index: number) => {
@@ -169,7 +172,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     savingNameRef.current = true;
     setSavingName(true);
     try {
-      await runAction(() => renameStatus(col.id, trimmed));
+      await runAction(() => renameStatus(projectId, col.id, trimmed));
       cancelRename();
     } catch {
       // Mantém o campo aberto para correção (ex.: nome duplicado)
@@ -180,7 +183,9 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   };
 
   const taskCountFor = (status: StatusItem | null) =>
-    status ? workspaceTasks.filter((t) => statusKey(t.status) === statusKey(status.name)).length : 0;
+    status
+      ? workspaceTasks.filter((t) => t.projectId === projectId && statusKey(t.status) === statusKey(status.name)).length
+      : 0;
 
   const isOverdue = (dateString?: string, status?: TaskStatus) => {
     if (!dateString || isDone(status)) return false;
@@ -359,7 +364,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                           disabled={!!col.isDefault}
                           onClick={() => {
                             setMenuColumnId(null);
-                            runAction(() => setStatusRole(col.id, 'isDefault')).catch(() => {});
+                            runAction(() => setStatusRole(projectId, col.id, 'isDefault')).catch(() => {});
                           }}
                         >
                           <Flag className="w-3.5 h-3.5 text-slate-400" />
@@ -372,7 +377,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                           disabled={!!col.isDone}
                           onClick={() => {
                             setMenuColumnId(null);
-                            runAction(() => setStatusRole(col.id, 'isDone')).catch(() => {});
+                            runAction(() => setStatusRole(projectId, col.id, 'isDone')).catch(() => {});
                           }}
                         >
                           <CheckCircle2 className="w-3.5 h-3.5 text-slate-400" />
@@ -503,7 +508,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       otherStatuses={columns.filter((c) => c.id !== statusToDelete?.id)}
       taskCount={taskCountFor(statusToDelete)}
       onClose={() => setStatusToDelete(null)}
-      onConfirm={(options) => runAction(() => deleteStatus(statusToDelete!.id, options))}
+      onConfirm={(options) => runAction(() => deleteStatus(projectId, statusToDelete!.id, options))}
     />
     </>
   );

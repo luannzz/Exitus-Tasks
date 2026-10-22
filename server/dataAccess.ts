@@ -1,5 +1,5 @@
 import type { Project, Task, Subtask, StatusItem } from '../src/types';
-import { statusKey } from '../src/utils/statusUtils';
+import { buildInitialProjectStatuses, isProjectStatusListInitialized, statusKey } from '../src/utils/statusUtils';
 
 /**
  * Firestore Admin data access for the MCP tools (read-only queries plus the
@@ -42,7 +42,24 @@ export async function getStatusesByWorkspace(
 }
 
 /**
- * Status do workspace que exerce um papel especial (isDefault = status das
+ * Documentos de status que valem para um projeto: os do próprio projeto quando
+ * ele já foi inicializado (status por projeto); senão, a lista legada do
+ * workspace (documentos sem projectId), que o projeto herda até ser
+ * personalizado — mesma regra de resolveProjectStatuses no frontend.
+ */
+export async function getProjectStatusDocs(
+  firestore: FirebaseFirestore.Firestore,
+  workspaceId: string,
+  projectId: string
+): Promise<StatusItem[]> {
+  const docs = await getStatusesByWorkspace(firestore, workspaceId);
+  return isProjectStatusListInitialized(docs, projectId)
+    ? docs.filter((s) => s.projectId === projectId)
+    : docs.filter((s) => !s.projectId);
+}
+
+/**
+ * Status do projeto que exerce um papel especial (isDefault = status das
  * novas tarefas; isDone = status de conclusão), lido apenas dos documentos em
  * /statuses — nunca de um nome fixo. Havendo mais de um marcado (ex.: gravação
  * concorrente), vale o de menor `order`, a mesma coluna exibida primeiro no Kanban.
@@ -51,9 +68,10 @@ export async function getStatusesByWorkspace(
 export async function getStatusByRole(
   firestore: FirebaseFirestore.Firestore,
   workspaceId: string,
+  projectId: string,
   role: 'isDefault' | 'isDone'
 ): Promise<StatusItem | undefined> {
-  const statuses = await getStatusesByWorkspace(firestore, workspaceId);
+  const statuses = await getProjectStatusDocs(firestore, workspaceId, projectId);
   return statuses
     .filter((s) => s[role] === true && typeof s.name === 'string' && s.name.trim().length > 0)
     .sort((a, b) => (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY))[0];
@@ -121,7 +139,13 @@ export async function createProjectDoc(
     id,
     createdAt: new Date().toISOString(),
   };
-  await firestore.collection('projects').doc(id).set(newProject);
+  // Projeto e seus status iniciais no mesmo lote (status por projeto).
+  const batch = firestore.batch();
+  batch.set(firestore.collection('projects').doc(id), newProject);
+  buildInitialProjectStatuses(newProject.workspaceId, id).forEach((st) =>
+    batch.set(firestore.collection('statuses').doc(st.id), st)
+  );
+  await batch.commit();
   return newProject;
 }
 
@@ -198,11 +222,11 @@ export async function syncSubtaskStats(firestore: FirebaseFirestore.Firestore, t
   const task = taskSnap.exists ? (taskSnap.data() as Task) : undefined;
 
   // Sem subtarefas, o progresso reflete se a tarefa está no status de conclusão
-  // do workspace (marcador isDone) — o nome do status não é regra de negócio.
+  // do projeto (marcador isDone) — o nome do status não é regra de negócio.
   // ('Concluído' acima é o status de SUBTAREFA, que é fixo: 'Pendente' | 'Concluído'.)
   let taskIsDone = false;
   if (total === 0 && task?.workspaceId) {
-    const doneStatus = await getStatusByRole(firestore, task.workspaceId, 'isDone');
+    const doneStatus = await getStatusByRole(firestore, task.workspaceId, task.projectId, 'isDone');
     taskIsDone = !!doneStatus && statusKey(doneStatus.name) === statusKey(task.status);
   }
   const progress = total > 0 ? Math.round((completed / total) * 100) : taskIsDone ? 100 : 0;

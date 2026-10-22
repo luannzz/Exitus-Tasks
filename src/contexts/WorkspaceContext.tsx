@@ -15,7 +15,7 @@ import {
 import { dbService } from '../firebase/dbService.ts';
 import { useAuth } from './AuthContext.tsx';
 import { useNotifications } from './NotificationContext.tsx';
-import { getPendingStatusWrites, resolveTaskStatuses } from '../utils/statusUtils.ts';
+import { resolveProjectStatuses, statusKey } from '../utils/statusUtils.ts';
 
 function dedupeById<T extends { id: string }>(items: T[]): T[] {
   const seen = new Set<string>();
@@ -58,14 +58,16 @@ interface WorkspaceContextType {
   removeMember: (memberId: string) => Promise<void>;
   createTag: (name: string, color: string) => Promise<TagItem>;
   deleteTag: (id: string) => Promise<void>;
-  createStatus: (name: string, color?: string) => Promise<StatusItem>;
-  renameStatus: (statusId: string, newName: string) => Promise<void>;
+  // Status são por projeto: toda operação afeta apenas o projeto informado.
+  createStatus: (projectId: string, name: string, color?: string) => Promise<StatusItem>;
+  renameStatus: (projectId: string, statusId: string, newName: string) => Promise<void>;
   deleteStatus: (
+    projectId: string,
     statusId: string,
     options?: { moveTasksToId?: string; newDoneStatusId?: string | null; newDefaultStatusId?: string }
   ) => Promise<void>;
-  reorderStatuses: (orderedIds: string[]) => Promise<void>;
-  setStatusRole: (statusId: string, role: 'isDone' | 'isDefault') => Promise<void>;
+  reorderStatuses: (projectId: string, orderedIds: string[]) => Promise<void>;
+  setStatusRole: (projectId: string, statusId: string, role: 'isDone' | 'isDefault') => Promise<void>;
   refreshData: (preferredWorkspaceId?: string) => Promise<void>;
 }
 
@@ -164,23 +166,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setProjects(dedupeById(projectsData));
       setTasks(dedupeById(tasksData));
       setTags(dedupeById(tagsData));
+      // Nada é gravado ao carregar: a lista de cada projeto é composta em memória
+      // (resolveProjectStatuses) e só é materializada no Firestore quando alguém
+      // altera os status daquele projeto.
       setStatuses(dedupeById(statusesData));
-
-      // Inicializa/registra no Firestore os status ainda não persistidos (workspace
-      // legado ou status usados em tarefas sem documento, ex.: criados via MCP).
-      // Só quem pode escrever no workspace (Owner/Admin/Member) grava; para os
-      // demais a lista é composta em memória a partir dos mesmos dados.
-      const myRole =
-        activeWorkspace.ownerId === user?.uid
-          ? 'Owner'
-          : membersData.find((m) => m.userId === user?.uid)?.role;
-      const canWrite = myRole === 'Owner' || myRole === 'Admin' || myRole === 'Member';
-      if (canWrite && getPendingStatusWrites(statusesData, tasksData, activeWorkspace.id).length > 0) {
-        dbService
-          .ensureWorkspaceStatuses(activeWorkspace.id)
-          .then((list) => setStatuses(dedupeById(list)))
-          .catch((err) => console.warn('Não foi possível inicializar os status do workspace:', err));
-      }
       setActivityLogs(dedupeById(activityLogsData));
 
       // Keep active project updated if it still exists
@@ -282,6 +271,8 @@ useEffect(() => {
   const createProject = async (data: Omit<Project, 'id' | 'createdAt'>) => {
     const proj = await dbService.createProject(data);
     setProjects((prev) => dedupeById([proj, ...prev]));
+    // Carrega os status iniciais gravados junto com o projeto.
+    await reloadStatuses();
     showToast(`Projeto "${proj.name}" criado com sucesso!`, 'success');
     return proj;
   };
@@ -299,6 +290,7 @@ useEffect(() => {
     await dbService.deleteProject(id);
     setProjects((prev) => prev.filter((p) => p.id !== id));
     setTasks((prev) => prev.filter((t) => t.projectId !== id));
+    setStatuses((prev) => prev.filter((s) => s.projectId !== id));
     if (activeProject?.id === id) {
       setActiveProject(null);
     }
@@ -391,69 +383,75 @@ useEffect(() => {
     showToast(`Tag "${target?.name ?? ''}" excluída.`, 'info');
   };
 
-  const createStatus = async (name: string, color?: string) => {
+  const createStatus = async (projectId: string, name: string, color?: string) => {
     if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
-    const existed = findResolvedStatus((s) => s.name.trim().toLowerCase() === name.trim().toLowerCase());
-    const status = await dbService.createStatus(activeWorkspace.id, name, color);
+    const existed = findResolvedStatus(projectId, (s) => statusKey(s.name) === statusKey(name));
+    const status = await dbService.createStatus(activeWorkspace.id, projectId, name, color);
     await reloadStatuses();
-    // Não avisa criação quando o status já existia (retornado sem duplicar)
+    // Não avisa criação quando o status já existia no projeto (retornado sem duplicar)
     if (!existed) {
       showToast(`Status "${status.name}" criado!`, 'success');
     }
     return status;
   };
 
-  // Busca na lista efetiva (inclui status ainda não materializados em documento).
-  const findResolvedStatus = (predicate: (s: StatusItem) => boolean) =>
-    resolveTaskStatuses(statuses, tasks, activeWorkspace?.id || '').find(predicate);
+  // Busca na lista efetiva do projeto (inclui status ainda não materializados em documento).
+  const findResolvedStatus = (projectId: string, predicate: (s: StatusItem) => boolean) =>
+    resolveProjectStatuses(statuses, tasks, activeWorkspace?.id || '', projectId).find(predicate);
 
   const reloadStatuses = async () => {
     if (!activeWorkspace) return;
-    // getStatuses() retorna [] em caso de erro de leitura; após a inicialização
-    // o workspace nunca fica sem status, então uma lista vazia não substitui a atual.
+    // getStatuses() retorna [] em caso de erro de leitura; uma lista vazia não
+    // substitui a atual (a lista legada e os projetos nunca ficam sem status).
     const list = await dbService.getStatuses(activeWorkspace.id);
     if (list.length > 0) setStatuses(dedupeById(list));
   };
 
-  // Aplica localmente a migração de tarefas feita no rename/exclusão de um status,
-  // para refletir de imediato sem esperar o onSnapshot.
-  const migrateLocalTaskStatus = (from: string, to: string) => {
-    const key = from.trim().toLowerCase();
-    setTasks((prev) => prev.map((t) => ((t.status || '').trim().toLowerCase() === key ? { ...t, status: to } : t)));
+  // Aplica localmente a migração de tarefas feita no rename/exclusão de um
+  // status — somente nas tarefas do projeto — sem esperar o onSnapshot.
+  const migrateLocalTaskStatus = (projectId: string, from: string, to: string) => {
+    const key = statusKey(from);
+    setTasks((prev) =>
+      prev.map((t) => (t.projectId === projectId && statusKey(t.status) === key ? { ...t, status: to } : t))
+    );
   };
 
-  const renameStatus = async (statusId: string, newName: string) => {
+  const renameStatus = async (projectId: string, statusId: string, newName: string) => {
     if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
-    const previous = findResolvedStatus((s) => s.id === statusId)?.name;
-    await dbService.renameStatus(activeWorkspace.id, statusId, newName);
-    if (previous) migrateLocalTaskStatus(previous, newName.trim());
+    const previous = findResolvedStatus(projectId, (s) => s.id === statusId)?.name;
+    await dbService.renameStatus(activeWorkspace.id, projectId, statusId, newName);
+    if (previous) migrateLocalTaskStatus(projectId, previous, newName.trim());
     await reloadStatuses();
     showToast(`Status renomeado para "${newName.trim()}".`, 'success');
   };
 
   const deleteStatus = async (
+    projectId: string,
     statusId: string,
     options?: { moveTasksToId?: string; newDoneStatusId?: string | null; newDefaultStatusId?: string }
   ) => {
     if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
-    const target = findResolvedStatus((s) => s.id === statusId);
+    const target = findResolvedStatus(projectId, (s) => s.id === statusId);
     const destination = options?.moveTasksToId
-      ? findResolvedStatus((s) => s.id === options.moveTasksToId)
+      ? findResolvedStatus(projectId, (s) => s.id === options.moveTasksToId)
       : undefined;
-    await dbService.deleteStatus(activeWorkspace.id, statusId, options);
-    if (target && destination) migrateLocalTaskStatus(target.name, destination.name);
+    await dbService.deleteStatus(activeWorkspace.id, projectId, statusId, options);
+    if (target && destination) migrateLocalTaskStatus(projectId, target.name, destination.name);
     await reloadStatuses();
     showToast(`Status "${target?.name ?? ''}" excluído.`, 'info');
   };
 
-  const reorderStatuses = async (orderedIds: string[]) => {
+  const reorderStatuses = async (projectId: string, orderedIds: string[]) => {
     if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
-    // Atualização otimista: a coluna já aparece na nova posição enquanto grava.
+    // Atualização otimista: a coluna já aparece na nova posição enquanto grava
+    // (apenas para status já materializados do projeto).
     const snapshot = statuses;
     const position = new Map(orderedIds.map((id, i) => [id, i]));
-    setStatuses((prev) => prev.map((s) => (position.has(s.id) ? { ...s, order: position.get(s.id) } : s)));
+    setStatuses((prev) =>
+      prev.map((s) => (s.projectId === projectId && position.has(s.id) ? { ...s, order: position.get(s.id) } : s))
+    );
     try {
-      await dbService.reorderStatuses(activeWorkspace.id, orderedIds);
+      await dbService.reorderStatuses(activeWorkspace.id, projectId, orderedIds);
       await reloadStatuses();
     } catch (err) {
       setStatuses(snapshot);
@@ -461,11 +459,11 @@ useEffect(() => {
     }
   };
 
-  const setStatusRole = async (statusId: string, role: 'isDone' | 'isDefault') => {
+  const setStatusRole = async (projectId: string, statusId: string, role: 'isDone' | 'isDefault') => {
     if (!activeWorkspace) throw new Error('Nenhum workspace selecionado');
-    await dbService.setStatusRole(activeWorkspace.id, statusId, role);
+    await dbService.setStatusRole(activeWorkspace.id, projectId, statusId, role);
     await reloadStatuses();
-    const name = findResolvedStatus((s) => s.id === statusId)?.name ?? '';
+    const name = findResolvedStatus(projectId, (s) => s.id === statusId)?.name ?? '';
     showToast(
       role === 'isDone' ? `"${name}" agora é o status de conclusão.` : `"${name}" agora é o status inicial.`,
       'success'

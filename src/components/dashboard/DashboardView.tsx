@@ -46,7 +46,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 }) => {
   const { projects, tasks, members, activityLogs, activeWorkspace, updateTask } = useWorkspace();
   const { user } = useAuth();
-  const { names: dashboardStatuses, isDone: isDoneStatus, doneStatus, initialStatus } = useTaskStatuses();
+  // Conclusão de cada tarefa vem da lista de status do projeto dela; a
+  // distribuição agrupa pelo nome, usando a união dos status dos projetos.
+  const { names: dashboardStatuses, isTaskDone, forProject } = useTaskStatuses();
 
   const uniqueProjects = useMemo(() => {
     const seen = new Set<string>();
@@ -59,19 +61,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const totalProjects = uniqueProjects.filter((p) => !p.isArchived).length;
   const totalTasks = tasks.length;
-  const pendingTasks = tasks.filter((t) => !isDoneStatus(t.status)).length;
+  const pendingTasks = tasks.filter((t) => !isTaskDone(t)).length;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   const overdueTasks = tasks.filter((t) => {
-    if (isDoneStatus(t.status) || !t.dueDate) return false;
+    if (isTaskDone(t) || !t.dueDate) return false;
     return new Date(t.dueDate) < today;
   });
 
   // "Minhas Tarefas Ativas": só as tarefas atribuídas ao usuário logado, não concluídas, por prazo
   const activeTasksList = tasks
-    .filter((t) => !!user?.uid && t.assigneeId === user.uid && !isDoneStatus(t.status))
+    .filter((t) => !!user?.uid && t.assigneeId === user.uid && !isTaskDone(t))
     .sort((a, b) => {
       if (!a.dueDate) return 1;
       if (!b.dueDate) return -1;
@@ -79,7 +81,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     })
     .slice(0, 6);
 
-  // Status distribution — mesma lista/ordem usada por Kanban/Lista/Minhas Tarefas (useTaskStatuses).
+  // Status distribution — união dos status dos projetos, na ordem das colunas (useTaskStatuses).
   const statusCounts = dashboardStatuses.map((status) => ({
     status,
     count: tasks.filter((t) => statusKey(t.status) === statusKey(status)).length,
@@ -95,7 +97,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const handleToggleTask = async (e: React.MouseEvent, task: Task) => {
     e.stopPropagation();
-    const wasDone = isDoneStatus(task.status);
+    const wasDone = isTaskDone(task);
+    const { initialStatus, doneStatus } = forProject(task.projectId);
     const newStatus = wasDone ? initialStatus : doneStatus;
     if (!newStatus) return;
     await updateTask(task.id, {
@@ -242,7 +245,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <tbody>
                 {activeTasksList.map((task) => {
                   const proj = projects.find((p) => p.id === task.projectId);
-                  const isDone = isDoneStatus(task.status);
+                  const isDone = isTaskDone(task);
                   const taskProgress = task.progress || (isDone ? 100 : task.subtasksCount ? Math.round(((task.completedSubtasksCount || 0) / task.subtasksCount) * 100) : 40);
 
                   return (
@@ -438,7 +441,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {uniqueProjects.map((proj) => {
             const projTasks = tasks.filter((t) => t.projectId === proj.id);
-            const projDone = projTasks.filter((t) => isDoneStatus(t.status)).length;
+            const projDone = projTasks.filter((t) => isTaskDone(t)).length;
             const pct =
               projTasks.length > 0 ? Math.round((projDone / projTasks.length) * 100) : 0;
 

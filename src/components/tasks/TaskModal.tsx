@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
+import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
+import { statusKey } from '../../utils/statusUtils.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
@@ -24,14 +25,15 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   defaultStatus,
 }) => {
   const { activeWorkspace, projects, members, createTask } = useWorkspace();
-  // Sem status explícito (ex.: "+" de uma coluna), usa o status inicial (isDefault)
-  const { initialStatus } = useTaskStatuses();
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [projectId, setProjectId] = useState(defaultProjectId || (projects[0]?.id || ''));
+  // Status do projeto selecionado. Sem status explícito (ex.: "+" de uma
+  // coluna), usa o status inicial (isDefault) desse projeto.
+  const { initialStatus, names: projectStatusNames } = useProjectStatuses(projectId);
   const [status, setStatus] = useState<TaskStatus>(defaultStatus || initialStatus || '');
   const [priority, setPriority] = useState<PriorityLevel>('Média');
   const [assigneeId, setAssigneeId] = useState('');
@@ -50,10 +52,21 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     }
   }, [defaultProjectId, projects]);
 
-  // A cada abertura, aplica o status recebido ou o status inicial atual do workspace
+  // A cada abertura, aplica o status recebido ou o status inicial atual do projeto
   React.useEffect(() => {
     if (isOpen) setStatus(defaultStatus || initialStatus || '');
   }, [isOpen, defaultStatus]);
+
+  // Ao trocar de projeto, um status que não existe no novo projeto volta para o
+  // status inicial dele (status não são compartilhados entre projetos).
+  React.useEffect(() => {
+    if (!isOpen) return;
+    setStatus((current) =>
+      current && projectStatusNames.some((n) => statusKey(n) === statusKey(current))
+        ? current
+        : initialStatus || ''
+    );
+  }, [projectId]);
 
   if (!isOpen) return null;
 
@@ -173,7 +186,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Status</label>
-            <StatusSelect value={status} onChange={(s) => setStatus(s)} />
+            <StatusSelect projectId={projectId} value={status} onChange={(s) => setStatus(s)} />
           </div>
 
           <div>

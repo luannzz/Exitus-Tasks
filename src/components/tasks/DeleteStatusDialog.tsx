@@ -8,7 +8,7 @@ const NO_DONE_STATUS = '__none__';
 interface DeleteStatusDialogProps {
   isOpen: boolean;
   status: StatusItem | null;
-  // Demais status do workspace (candidatos a destino / novo papel)
+  // Demais status do projeto (candidatos a destino / novo papel)
   otherStatuses: StatusItem[];
   taskCount: number;
   onClose: () => void;
@@ -84,7 +84,7 @@ export const DeleteStatusDialog: React.FC<DeleteStatusDialogProps> = ({
           <h4 className="text-base font-semibold text-slate-900">Excluir status "{status.name}"?</h4>
           <p className="text-sm text-slate-500 mt-1">
             {otherStatuses.length === 0
-              ? 'Este é o único status do workspace e não pode ser excluído.'
+              ? 'Este é o único status do projeto e não pode ser excluído.'
               : needsDestination
                 ? `${taskCount} ${taskCount === 1 ? 'tarefa usa' : 'tarefas usam'} este status. Elas serão movidas para o status escolhido abaixo — nenhuma tarefa será excluída.`
                 : 'Nenhuma tarefa usa este status. Esta ação não pode ser desfeita.'}

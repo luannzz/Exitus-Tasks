@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 
 interface TaskListViewProps {
+  // Projeto da lista (status do projeto); sem ele, usa a união dos status do workspace.
+  projectId?: string;
   tasks: Task[];
   onSelectTask: (task: Task) => void;
   onUpdateTaskStatus: (taskId: string, newStatus: TaskStatus) => void;
@@ -27,6 +29,7 @@ interface TaskListViewProps {
 }
 
 export const TaskListView: React.FC<TaskListViewProps> = ({
+  projectId,
   tasks,
   onSelectTask,
   onUpdateTaskStatus,
@@ -34,8 +37,10 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
 }) => {
   const { projects, members, tags } = useWorkspace();
 
-  // Status do workspace na ordem das colunas do Kanban
-  const { names: availableStatuses, isDone } = useTaskStatuses();
+  // Status na ordem das colunas do Kanban: do projeto, ou a união de todos os
+  // projetos; conclusão e opções de cada linha vêm do projeto da própria tarefa.
+  const { names: workspaceStatuses, forProject, isTaskDone } = useTaskStatuses();
+  const availableStatuses = projectId ? forProject(projectId).names : workspaceStatuses;
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -90,7 +95,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
 
       // Overdue
       if (onlyOverdue) {
-        if (isDone(t.status) || !t.dueDate) return false;
+        if (isTaskDone(t) || !t.dueDate) return false;
         const due = new Date(t.dueDate);
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -98,7 +103,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
       }
 
       // Completed
-      if (onlyCompleted && !isDone(t.status)) return false;
+      if (onlyCompleted && !isTaskDone(t)) return false;
 
       return true;
     });
@@ -112,7 +117,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
     filterTag,
     onlyOverdue,
     onlyCompleted,
-    isDone,
+    isTaskDone,
   ]);
 
   const sortedTasks = useMemo(() => {
@@ -171,8 +176,9 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
     return projects.find((p) => p.id === projId)?.color || '#6366f1';
   };
 
-  const isOverdue = (dateString?: string, status?: TaskStatus) => {
-    if (!dateString || isDone(status)) return false;
+  const isOverdue = (task: Task) => {
+    const dateString = task.dueDate;
+    if (!dateString || isTaskDone(task)) return false;
     const due = new Date(dateString);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -408,7 +414,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                 </tr>
               ) : (
                 sortedTasks.map((task) => {
-                  const overdue = isOverdue(task.dueDate, task.status);
+                  const overdue = isOverdue(task);
 
                   return (
                     <tr
@@ -487,7 +493,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                           }
                           className="bg-transparent border border-transparent hover:border-slate-200 rounded p-1 text-xs font-semibold focus:outline-none"
                         >
-                          {availableStatuses.map((s) => (
+                          {forProject(task.projectId).names.map((s) => (
                             <option key={s} value={s}>
                               {s}
                             </option>

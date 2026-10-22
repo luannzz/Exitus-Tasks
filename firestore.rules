@@ -231,15 +231,29 @@ service cloud.firestore {
       allow delete: if canWriteInWorkspace(resource.data.workspaceId);
     }
 
-    // 9b. Status personalizados (/statuses/{statusId})
+    // 9b. Status do Kanban (/statuses/{statusId})
+    // - Status por projeto: documentos com projectId. Documentos sem projectId
+    //   são a lista legada do workspace (modelo herdado pelos projetos ainda
+    //   não personalizados) e continuam válidos.
     // - Leitura: membros do workspace.
     // - Criação/Edição/Exclusão: Member, Admin ou Owner.
-    // - Imutabilidade: workspaceId imutável no update.
+    // - Criação com projectId: o projeto precisa existir (inclusive quando é
+    //   criado no mesmo lote — getAfter) e pertencer ao mesmo workspace.
+    // - Imutabilidade: workspaceId e projectId imutáveis no update.
+    function statusProjectMatchesWorkspace(data) {
+      return !('projectId' in data) || (
+        data.projectId is string &&
+        getAfter(/databases/$(database)/documents/projects/$(data.projectId)).data.workspaceId == data.workspaceId
+      );
+    }
+
     match /statuses/{statusId} {
       allow read: if isWorkspaceMember(resource.data.workspaceId);
-      allow create: if canWriteInWorkspace(request.resource.data.workspaceId);
+      allow create: if canWriteInWorkspace(request.resource.data.workspaceId) &&
+                       statusProjectMatchesWorkspace(request.resource.data);
       allow update: if canWriteInWorkspace(resource.data.workspaceId) &&
-                       request.resource.data.workspaceId == resource.data.workspaceId;
+                       request.resource.data.workspaceId == resource.data.workspaceId &&
+                       request.resource.data.get('projectId', null) == resource.data.get('projectId', null);
       allow delete: if canWriteInWorkspace(resource.data.workspaceId);
     }
 

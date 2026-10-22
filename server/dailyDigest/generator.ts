@@ -1,5 +1,5 @@
 import type { PriorityLevel, Project, StatusItem, Subtask, Task } from '../../src/types';
-import { isDoneStatus, resolveTaskStatuses } from '../../src/utils/statusUtils';
+import { isDoneStatus, resolveProjectStatuses } from '../../src/utils/statusUtils';
 import {
   getProjectsByWorkspace,
   getStatusesByWorkspace,
@@ -134,7 +134,7 @@ function compareItems(a: DigestItem, b: DigestItem): number {
 /**
  * Monta o resumo a partir de dados já carregados. Função pura (testável sem
  * Firestore). Conclusão de tarefa vem SEMPRE do marcador `isDone` dos status
- * do workspace (resolveTaskStatuses + isDoneStatus), nunca de nomes fixos.
+ * do projeto da tarefa (resolveProjectStatuses + isDoneStatus), nunca de nomes fixos.
  */
 export function buildDailyDigest(input: BuildDailyDigestInput): DailyDigest {
   const { userId, today } = input;
@@ -143,17 +143,19 @@ export function buildDailyDigest(input: BuildDailyDigestInput): DailyDigest {
   const projectsById = new Map(input.projects.map((p) => [p.id, p]));
   const parentById = new Map([...input.parentTasks, ...input.tasks].map((t) => [t.id, t]));
 
+  // Status são por projeto: cada tarefa é avaliada na lista do próprio projeto.
   const statusListCache = new Map<string, StatusItem[]>();
-  const statusesFor = (workspaceId: string): StatusItem[] => {
-    let list = statusListCache.get(workspaceId);
+  const statusesFor = (workspaceId: string, projectId: string): StatusItem[] => {
+    const key = `${workspaceId}/${projectId}`;
+    let list = statusListCache.get(key);
     if (!list) {
       const wsTasks = [...parentById.values()].filter((t) => t.workspaceId === workspaceId);
-      list = resolveTaskStatuses(input.statusesByWorkspace[workspaceId] ?? [], wsTasks, workspaceId);
-      statusListCache.set(workspaceId, list);
+      list = resolveProjectStatuses(input.statusesByWorkspace[workspaceId] ?? [], wsTasks, workspaceId, projectId);
+      statusListCache.set(key, list);
     }
     return list;
   };
-  const taskIsDone = (t: Task) => isDoneStatus(statusesFor(t.workspaceId), t.status);
+  const taskIsDone = (t: Task) => isDoneStatus(statusesFor(t.workspaceId, t.projectId), t.status);
 
   const project = (projectId: string, workspaceId: string) => {
     const p = projectsById.get(projectId);

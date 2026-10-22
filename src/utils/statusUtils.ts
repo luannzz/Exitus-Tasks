@@ -65,7 +65,8 @@ export function resolveTaskStatuses(
     ...extra,
   });
 
-  const wsDocs = docs.filter((s) => !workspaceId || s.workspaceId === workspaceId);
+  // Apenas a lista legada do workspace: status de projeto são resolvidos por resolveProjectStatuses.
+  const wsDocs = docs.filter((s) => !s.projectId && (!workspaceId || s.workspaceId === workspaceId));
 
   if (isStatusListInitialized(wsDocs)) {
     [...wsDocs]
@@ -109,17 +110,104 @@ export function resolveTaskStatuses(
   });
 }
 
-// Itens da lista efetiva que ainda precisam ser gravados: sem documento ou sem `order`.
-export function getPendingStatusWrites(
+// ---------------------------------------------------------------------------
+// Status por projeto
+//
+// Cada projeto tem sua própria lista em /statuses (documentos com `projectId`).
+// Um projeto está inicializado quando ao menos um documento dele possui `order`.
+// Enquanto não estiver (projetos anteriores à separação por projeto), a lista
+// do projeto é HERDADA da lista legada do workspace (documentos sem
+// `projectId`), com ids determinísticos do projeto — assim o quadro continua
+// idêntico ao de antes e a primeira alteração materializa a cópia do projeto
+// sem tocar na lista legada nem nos demais projetos.
+// ---------------------------------------------------------------------------
+
+export function isProjectStatusListInitialized(docs: StatusItem[], projectId: string): boolean {
+  return isStatusListInitialized(docs.filter((s) => s.projectId === projectId));
+}
+
+/**
+ * Lista efetiva e ordenada dos status de UM projeto. `tasks` pode conter
+ * tarefas de qualquer projeto: só as do próprio projeto entram (status em uso
+ * sem documento aparecem no fim, como na lista do workspace).
+ */
+export function resolveProjectStatuses(
   docs: StatusItem[],
-  tasks: { status: TaskStatus }[],
-  workspaceId: string
+  tasks: { status: TaskStatus; projectId?: string }[],
+  workspaceId: string,
+  projectId: string
+): StatusItem[] {
+  const projectTasks = tasks.filter((t) => t.projectId === projectId);
+  const projectDocs = docs.filter(
+    (s) => s.projectId === projectId && (!workspaceId || s.workspaceId === workspaceId)
+  );
+
+  let base: StatusItem[];
+  if (isStatusListInitialized(projectDocs)) {
+    base = [...projectDocs].sort((a, b) => {
+      const ao = typeof a.order === 'number' ? a.order : Number.POSITIVE_INFINITY;
+      const bo = typeof b.order === 'number' ? b.order : Number.POSITIVE_INFINITY;
+      return ao - bo || a.id.localeCompare(b.id);
+    });
+  } else {
+    // Herança da lista legada (já ordenada); status em uso no workspace inteiro
+    // não entram — só os das tarefas do próprio projeto, adicionados abaixo.
+    base = resolveTaskStatuses(docs, [], workspaceId).map((s) => ({
+      ...s,
+      id: buildStatusDocId(projectId, s.name),
+      projectId,
+    }));
+  }
+
+  const seen = new Set<string>();
+  const result: StatusItem[] = [];
+  const add = (item: StatusItem) => {
+    const name = item.name?.trim();
+    const key = statusKey(name);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    result.push({ ...item, name, workspaceId, projectId });
+  };
+  base.forEach(add);
+  projectTasks.forEach((t) =>
+    add({ id: buildStatusDocId(projectId, t.status), workspaceId, projectId, name: t.status, color: DEFAULT_STATUS_COLOR })
+  );
+
+  let next = 0;
+  return result.map((s) => {
+    const order = typeof s.order === 'number' && s.order >= next ? s.order : next;
+    next = order + 1;
+    return { ...s, order };
+  });
+}
+
+// Itens da lista efetiva do projeto que ainda precisam ser gravados.
+export function getPendingProjectStatusWrites(
+  docs: StatusItem[],
+  tasks: { status: TaskStatus; projectId?: string }[],
+  workspaceId: string,
+  projectId: string
 ): StatusItem[] {
   const byId = new Map(docs.map((d) => [d.id, d]));
-  return resolveTaskStatuses(docs, tasks, workspaceId).filter((s) => {
+  return resolveProjectStatuses(docs, tasks, workspaceId, projectId).filter((s) => {
     const existing = byId.get(s.id);
-    return !existing || existing.order !== s.order;
+    return !existing || existing.order !== s.order || existing.projectId !== projectId;
   });
+}
+
+// Conjunto inicial de status de um projeto NOVO (sempre o modelo padrão, nunca
+// herdado da lista legada do workspace).
+export function buildInitialProjectStatuses(workspaceId: string, projectId: string): StatusItem[] {
+  return INITIAL_STATUS_TEMPLATE.map((t, order) => ({
+    id: buildStatusDocId(projectId, t.name),
+    workspaceId,
+    projectId,
+    name: t.name,
+    color: t.color,
+    order,
+    ...(t.isDone ? { isDone: true } : {}),
+    ...(t.isDefault ? { isDefault: true } : {}),
+  }));
 }
 
 export function findStatus(list: StatusItem[], name: string | undefined | null): StatusItem | undefined {
