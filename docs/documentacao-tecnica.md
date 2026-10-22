@@ -1,14 +1,15 @@
-# Task Flow — Documentação Técnica
+# Prisma — Documentação Técnica
 
-*Levantamento técnico · base de código atual — commit `408b440` · branch `main` · 14/09/2026*
+*Levantamento técnico · base de código atual — commit `2853e53` · branch `main` · 22/10/2026*
 
-Gerenciador de projetos, tarefas e colaboração em equipe com Kanban, lista, subtarefas, comentários com menções, workspaces multiusuário e inteligência artificial contextual (Task Flow IA, sobre Gemini). Desde a integração descrita em [§23](#23-visão-geral-do-mcp), o mesmo backend também expõe um servidor **MCP** (Model Context Protocol) com OAuth 2.1 próprio, permitindo que agentes de IA externos consultem e — desde a adição mais recente — criem e atualizem projetos, tarefas e subtarefas do workspace do usuário autenticado. Este documento descreve exclusivamente o que existe hoje no código-fonte — nenhuma alteração foi feita no repositório da aplicação para produzi-lo.
+Gerenciador de projetos, tarefas e colaboração em equipe com Kanban, lista, subtarefas, comentários com menções, workspaces multiusuário e inteligência artificial contextual (Prisma IA, sobre Gemini). O acesso é restrito a contas corporativas **@px.com.br**, criadas pelo administrador. O backend também envia um **resumo diário de tarefas por e-mail** e expõe um servidor **MCP** (Model Context Protocol) com OAuth 2.1 próprio, permitindo que agentes de IA externos consultem, criem e atualizem projetos, tarefas e subtarefas do workspace do usuário autenticado ([§23](#23-visão-geral-do-mcp)). Este documento descreve exclusivamente o que existe hoje no código-fonte.
 
 | | |
 |---|---|
-| **Frontend** | React 19 + Vite 6 + TS 5.8 |
+| **Frontend** | React 19 + Vite 6 + TS 5.8 · Exitus Design System 2.0 |
 | **Backend** | Express 4 (Node, ESM) |
 | **Dados** | Firebase / Firestore |
+| **Acesso** | Firebase Auth · somente e-mail/senha @px.com.br |
 | **IA** | Gemini (`@google/genai`) |
 | **E-mail** | Brevo (padrão) ou Resend, via `server/emailProvider.ts` |
 | **Agentes de IA** | MCP · OAuth 2.1 |
@@ -17,10 +18,10 @@ Gerenciador de projetos, tarefas e colaboração em equipe com Kanban, lista, su
 
 **Visão geral** — [01](#01-stack-tecnológico) Stack tecnológico · [02](#02-arquitetura) Arquitetura · [03](#03-estrutura-de-pastas) Estrutura de pastas
 **Identidade & acesso** — [04](#04-autenticação) Autenticação · [05](#05-workspaces-membros--permissões) Workspaces & permissões · [06](#06-convites) Convites
-**Gestão de trabalho** — [07](#07-projetos--tarefas) Projetos & tarefas · [08](#08-kanban-lista--minhas-tarefas) Kanban, Lista & Minhas Tarefas · [09](#09-subtarefas) Subtarefas · [10](#10-comentários-menções--histórico) Comentários & histórico · [11](#11-status-personalizados--tags) Status & tags
+**Gestão de trabalho** — [07](#07-projetos--tarefas) Projetos & tarefas · [08](#08-kanban-lista--minhas-tarefas) Kanban, Lista & Minhas Tarefas · [09](#09-subtarefas) Subtarefas · [10](#10-comentários-menções--histórico) Comentários & histórico · [11](#11-status-por-projeto--tags) Status & tags
 **Comunicação** — [12](#12-notificações--caixa-de-entrada) Notificações & Inbox · [13](#13-dashboard) Dashboard
-**Inteligência & busca** — [14](#14-task-flow-ia) Task Flow IA · [15](#15-busca-global) Busca global
-**Plataforma** — [16](#16-backend--api) Backend & API · [17](#17-firestore-collections--regras) Firestore & regras · [18](#18-e-mails) E-mails · [19](#19-variáveis-de-ambiente) Variáveis de ambiente
+**Inteligência & busca** — [14](#14-prisma-ia) Prisma IA · [15](#15-busca-global) Busca global
+**Plataforma** — [16](#16-backend--api) Backend & API · [17](#17-firestore-collections--regras) Firestore & regras · [18](#18-e-mails-convites-redefinição-de-senha-e-resumo-diário) E-mails & resumo diário · [19](#19-variáveis-de-ambiente) Variáveis de ambiente
 **Operação** — [20](#20-desenvolvimento-local--deploy) Dev local & deploy · [21](#21-principais-fluxos-do-sistema) Fluxos do sistema · [22](#22-observações-técnicas) Observações técnicas
 **MCP & automação** — [23](#23-visão-geral-do-mcp) Visão geral do MCP · [24](#24-oauth-21-do-mcp) OAuth 2.1 do MCP · [25](#25-autorização-por-workspace) Autorização por workspace · [26](#26-acesso-a-dados-dataaccessts) Acesso a dados · [27](#27-tools-de-consulta-somente-leitura) Tools de consulta · [28](#28-tools-de-mutação-criação-e-atualização) Tools de mutação · [29](#29-o-que-o-mcp-ainda-não-faz) Fora de escopo hoje
 
@@ -32,97 +33,144 @@ Projeto único em TypeScript/ESM (`"type": "module"`) que combina um SPA React c
 
 | Pacote | Versão | Papel |
 |---|---|---|
-| react / react-dom | 19.0.1 | UI (sem router — navegação por estado) |
+| react / react-dom | 19.0.1 | UI (sem router — navegação por estado e por `pathname`) |
 | vite | 6.2.3 | Build & dev server (middleware mode) |
 | typescript | ~5.8.2 | Tipagem, `noEmit: true` |
-| @tailwindcss/vite | 4.1.14 | Tailwind CSS 4 via plugin Vite (sem config file) |
+| @tailwindcss/vite | 4.1.14 | Tailwind CSS 4 via plugin Vite; tokens do design system em `src/index.css` |
 | express | 4.21.2 | Servidor HTTP + API REST |
 | firebase | 12.18.0 | SDK client (Auth + Firestore) |
-| firebase-admin | 14.3.0 | SDK server (verificação de token, escrita privilegiada) |
+| firebase-admin | 14.3.0 | SDK server (verificação de token, links de redefinição de senha, escrita privilegiada) |
 | @google/genai | 2.4.0 | Cliente Gemini (usado só no backend) |
-| resend | 6.26.0 | Provedor de e-mail alternativo (`EMAIL_PROVIDER=resend`) |
-| **@modelcontextprotocol/sdk** | **1.30.0** | **Servidor MCP + provider/rotas OAuth 2.1 (ver §23)** |
-| **zod** | **4.6.2** | **Validação dos parâmetros de entrada de cada tool MCP** |
-| **jsonwebtoken** | **9.0.3** | **Assinatura/verificação dos access tokens JWT do OAuth do MCP** |
-| **pkce-challenge** | **6.0.0** | **Verificação do PKCE (S256) no fluxo OAuth do MCP** |
+| resend | 6.26.0 | Provedor de e-mail alternativo (`EMAIL_PROVIDER=resend`); o Brevo é chamado via `fetch` |
+| @modelcontextprotocol/sdk | 1.30.0 | Servidor MCP + provider/rotas OAuth 2.1 (ver §23) |
+| zod | 4.6.2 | Validação dos parâmetros de entrada de cada tool MCP |
+| jsonwebtoken | 9.0.3 | Assinatura/verificação dos access tokens JWT do OAuth do MCP |
+| pkce-challenge | 6.0.0 | Verificação do PKCE (S256) no fluxo OAuth do MCP |
+| dotenv | 17.2.3 | Carrega `.env` no servidor e no script de migração |
 | tsx / esbuild | 4.21.0 / 0.25.0 | Execução TS em dev / bundling do server em produção |
 | lucide-react / motion | 0.546.0 / 12.23.24 | Ícones e animações de interface |
 
-Alias de import `@/*` aponta para a raiz do projeto (`tsconfig.json` / `vite.config.ts`). Testes rodam com `bun test` (`npm run lint` continua sendo só `tsc --noEmit`) — hoje cobrem exclusivamente o backend OAuth/MCP (`server/oauth/*.test.ts`, `server/workspaceAuthz.test.ts`) e o client SDK (`src/firebase/dbService.test.ts`); não há testes de componentes React.
+Não há biblioteca de cron: o agendamento do resumo diário usa `setInterval` (§18). Alias de import `@/*` aponta para a raiz do projeto. Testes rodam com `bun test` (`npm run lint` é só `tsc --noEmit`) — cobrem backend (OAuth/MCP, autorização, restrição de domínio, redefinição de senha, resumo diário, e-mail de convite, migração de status) e utilitários/serviços do client (`statusUtils`, `emailDomain`, status por projeto em `dbService`); não há testes de componentes React.
 
 ## 02. Arquitetura
 
 Monólito Express: o mesmo processo Node serve o app React (SPA client-side, sem SSR) e a API REST, sempre na porta `3000` (`0.0.0.0`). Em desenvolvimento, o Vite roda em *middleware mode* dentro do próprio Express, com HMR real; em produção, o Express serve os estáticos de `dist/` com fallback de SPA.
 
 ```
-React SPA  →  Express (server.ts)  →  Firebase, Gemini, Brevo
+React SPA  →  Express (server.ts)  →  Firebase, Gemini, Brevo/Resend
 Contexts       Serve o build/Vite +      Firestore (dados), Firebase Auth,
-(Auth,         rotas /api/*. Verifica    API Gemini (IA) e API Brevo
-Notification,  ID tokens Firebase e      (e-mail) — só o backend fala
-Workspace) →   reautoriza cada ação      com Gemini e Brevo.
-componentes    por workspace.
-por domínio.
+(Auth,         rotas /api/*. Verifica    API Gemini (IA) e provedor de
+Notification,  ID tokens Firebase,       e-mail — só o backend fala com
+Workspace) →   exige @px.com.br e        Gemini e com o provedor.
+componentes    reautoriza cada ação
+por domínio.   por workspace.
 ```
 
 ### Bootstrap do frontend
-`src/main.tsx` monta `src/App.tsx`, que aninha os providers `AuthProvider → NotificationProvider → WorkspaceProvider` em torno do conteúdo principal. Não há roteamento por URL: a seção ativa (Dashboard, Kanban, Lista, Projetos, Equipe, Inbox…) é um estado do *Sidebar*. A exceção é o token de convite: capturado de `?inviteToken=` na URL, guardado em `sessionStorage` e a URL é limpa com `history.replaceState`.
+`src/main.tsx` escolhe o que renderizar pelo `window.location.pathname`: `/authorize` → `OAuthAuthorizeRoute` (consentimento OAuth do MCP, §24); `/redefinir-senha` → `PasswordResetPage` (§04); qualquer outro caminho → `App`. `App.tsx` aninha os providers `AuthProvider → NotificationProvider → WorkspaceProvider`. Dentro do app não há roteamento por URL: a seção ativa (Painel, Caixa de Entrada, Projetos, Minhas Tarefas, Equipe…) é um estado do *Sidebar*. Dois parâmetros de URL são tratados por `App.tsx`:
+
+- `?inviteToken=` — guardado em `sessionStorage` (`pending_invite_token`), removido da URL com `history.replaceState` e validado para alimentar o contexto do convite (§06).
+- `?task=&workspace=` — *deep link* vindo do e-mail de resumo diário; aplicado depois do login e do carregamento dos workspaces, só troca para um workspace do qual o usuário já é membro, e abre a tarefa.
 
 ### Modo duplo: Firebase configurado × modo local
-Todo o acesso a dados passa por `src/firebase/dbService.ts`, que checa `isFirebaseConfigured()` em cada operação. Quando não há configuração válida do Firebase (nenhuma env var `VITE_FIREBASE_*` nem config salva localmente), o app inteiro opera em **modo offline**, persistindo tudo em `localStorage` (prefixo `taskflow_data_`). Quando o Firebase está configurado, leituras e assinaturas em tempo real são feitas **exclusivamente** no Firestore — o fallback local nunca é lido de volta nesse modo (ponto relevante para bugs de persistência, ver §22).
+Todo o acesso a dados passa por `src/firebase/dbService.ts`, que checa `isFirebaseConfigured()` em cada operação. Sem configuração válida do Firebase (nenhuma env var `VITE_FIREBASE_*` nem config salva localmente), o app inteiro opera em **modo offline**, persistindo tudo em `localStorage` (prefixo `taskflow_data_`). Com o Firebase configurado, leituras e assinaturas em tempo real são feitas **exclusivamente** no Firestore, e erros de escrita de usuários autenticados chegam à UI em vez de caírem silenciosamente para o `localStorage`.
 
 ### Segundo consumidor: o servidor MCP
-O mesmo processo Express também responde em `POST /mcp` a clientes MCP externos (agentes de IA), autenticados via OAuth 2.1 próprio (nunca pelo Firebase ID Token do SPA). Esse caminho não passa por `dbService.ts` nem pelo modo local: fala diretamente com o Firestore via Firebase Admin, sempre exigindo Firestore configurado. Arquitetura completa em §23.
+O mesmo processo Express também responde em `POST /mcp` a clientes MCP externos (agentes de IA), autenticados via OAuth 2.1 próprio (nunca pelo Firebase ID Token do SPA). Esse caminho não passa por `dbService.ts` nem pelo modo local: fala diretamente com o Firestore via Firebase Admin. Arquitetura completa em §23.
 
 ## 03. Estrutura de pastas
 
 ```
 src/
-├── main.tsx, App.tsx, index.css        # bootstrap do SPA
-├── contexts/                           # estado global via React Context
-│   ├── AuthContext.tsx                 # sessão / métodos de login
+├── main.tsx, App.tsx, index.css        # bootstrap do SPA; index.css = tokens do design system
+├── contexts/
+│   ├── AuthContext.tsx                 # sessão: user, signIn, resetPassword, signOut
 │   ├── NotificationContext.tsx         # notificações + toasts
-│   └── WorkspaceContext.tsx            # workspace ativo, tarefas, projetos, membros…
+│   └── WorkspaceContext.tsx            # workspace ativo, tarefas, projetos, membros, status, tags…
 ├── firebase/
 │   ├── config.ts                       # init do SDK client
-│   ├── authService.ts                  # login/cadastro/reset (Firebase ou local)
+│   ├── authService.ts                  # login, redefinição de senha, restrição de domínio
 │   └── dbService.ts                    # TODA a camada de acesso a dados (Firestore + fallback local)
 ├── services/
 │   ├── aiService.ts                    # chamadas a /api/ai/* + fallback heurístico
-│   └── invitationApiService.ts         # chamadas a /api/invitations/*
-├── types/index.ts                      # todas as interfaces de domínio
-├── utils/statusUtils.ts                # composeTaskStatuses — usado por Kanban/Lista/StatusSelect
+│   ├── invitationApiService.ts         # chamadas a /api/invitations/*
+│   └── oauthAuthorizeApiService.ts     # chamadas a /api/oauth/authorize/*
+├── hooks/useTaskStatuses.ts            # status por projeto (useTaskStatuses / useProjectStatuses)
+├── types/index.ts                      # interfaces de domínio + INITIAL_STATUS_TEMPLATE
+├── utils/
+│   ├── statusUtils.ts                  # resolução da lista de status de cada projeto
+│   ├── emailDomain.ts                  # regra única @px.com.br (isAllowedEmail)
+│   ├── memberName.ts                   # resolveMemberName — nome atual do membro
+│   └── dateUtils.ts
 └── components/
-    ├── auth/        AuthModal
+    ├── auth/        AuthModal, PasswordResetPage, OAuthAuthorizeRoute, OAuthAuthorizePage
     ├── layout/      Sidebar, Header
     ├── dashboard/   DashboardView
     ├── inbox/       InboxView
     ├── projects/    ProjectsOverviewView, ProjectDetailView, ProjectModal, ProjectSummaryAIModal
     ├── tasks/       KanbanBoard, TaskListView, MyTasksView, TaskCalendarView,
-    │                TaskModal, TaskDetailModal, StatusSelect, TagPicker,
-    │                CommentText, MentionAutocomplete
+    │                TaskModal, TaskDetailModal, StatusSelect, DeleteStatusDialog,
+    │                TagPicker, CommentText, MentionAutocomplete
     ├── team/        TeamView, InvitationsList, AcceptInviteModal
     ├── search/      GlobalSearchModal
     ├── workspace/   WorkspaceModal
-    └── ui/          Avatar, Badge, ConfirmDialog, EmptyState, Modal, ProgressBar
+    └── ui/          Avatar, Badge, Conexoes, ConfirmDialog, EmptyState, Logo, Modal, ProgressBar
 ```
 
-Fora de `src/`: `server.ts` (raiz — Express + rotas de API e o endpoint `/mcp`), `server/emailService.ts` (template do e-mail de convite) e `server/emailProvider.ts` (envio via Brevo/Resend, só server-side), `server/dataAccess.ts` e `server/workspaceAuthz.ts` (acesso a dados e autorização usados pelas tools MCP, ver §25/§26), `server/oauth/` (provider OAuth 2.1 do MCP, ver §24) e `server/mcp/` (servidor e tools MCP, ver §23).
+Fora de `src/`:
+
+```
+server.ts                      # Express: rotas /api/*, /mcp, OAuth, SPA, agendador do resumo diário
+server/
+├── authContext.ts             # verifyAuthToken (exige @px.com.br) e isUidFromAllowedDomain (MCP)
+├── emailProvider.ts           # envio via Brevo/Resend (só server-side)
+├── emailService.ts            # template e envio do e-mail de convite
+├── passwordReset/             # rota de redefinição de senha, rate limiter e template (§04/§18)
+├── dailyDigest/               # gerador, template e agendador do resumo diário (§18)
+├── migrations/projectStatuses.ts  # migração opcional para status por projeto (§11)
+├── dataAccess.ts, workspaceAuthz.ts  # acesso a dados e autorização das tools MCP (§25/§26)
+├── oauth/                     # provider OAuth 2.1 do MCP (§24)
+└── mcp/                       # servidor e tools MCP (§23)
+scripts/migrate-project-statuses.ts   # CLI da migração de status (§11)
+```
 
 ## 04. Autenticação
 
-Implementada em `src/firebase/authService.ts` e exposta via `useAuth()` (`AuthContext.tsx`). Métodos visíveis hoje na UI de login (`AuthModal.tsx`): **e-mail/senha** (login e cadastro), **Google** (popup) e **recuperação de senha**.
+Implementada em `src/firebase/authService.ts` e exposta via `useAuth()` (`AuthContext.tsx`: `user, loading, signIn, resetPassword, signOut`). A tela de login (`AuthModal.tsx`) tem só dois modos: **entrar com e-mail e senha** e **esqueci minha senha**. Não há cadastro público, login com Google nem login de demonstração — as contas são criadas pelo administrador no Firebase Authentication, e o rodapé da tela orienta "Acesso exclusivo para contas @px.com.br… Fale com o administrador".
 
-### Modo Firebase × modo local
-Cada função de `authService` verifica `isFirebaseConfigured()`: com Firebase, usa `signInWithEmailAndPassword`, `createUserWithEmailAndPassword` + `updateProfile`, `signInWithPopup(GoogleAuthProvider)` e `sendPasswordResetEmail`. Sem Firebase configurado, usuários simulados são mantidos em `localStorage` (`taskflow_registered_users`, sessão em `taskflow_current_user`) e o login com senha ≥ 6 caracteres sem cadastro prévio **cria a conta automaticamente**.
+### Restrição de domínio (@px.com.br)
+A regra única está em `src/utils/emailDomain.ts` (`ALLOWED_EMAIL_DOMAIN = 'px.com.br'`, `isAllowedEmail()`): domínio exato, sem diferenciar maiúsculas, exatamente um `@` — rejeita `@sub.px.com.br`, `@px.com.br.x` e `@xpx.com.br`. Ela é aplicada em camadas:
 
-### Sessão
-`onAuthStateChange` assina `onAuthStateChanged` do Firebase (ou lê o `localStorage` uma vez, em modo offline). A cada mudança de sessão, `dbService.ensureUserWorkspaceAccess(profile)` roda em segundo plano para sincronizar o documento `users/{uid}` e garantir vínculo ao workspace padrão quando aplicável. Mensagens de erro (`auth/*`) são traduzidas para pt-BR por `formatAuthErrorMessage`.
+| Camada | Onde |
+|---|---|
+| UI | `AuthModal` valida antes de enviar |
+| `authService` | antes de chamar o Firebase; de novo sobre o e-mail que o Firebase autenticou (senão faz `signOut`); em `onAuthStateChanged` (sessões persistidas fora do domínio são encerradas); na sessão local, em `getCurrentUser`, `resetPassword` e `verifyPasswordResetCode` |
+| API | `verifyAuthToken` (`server/authContext.ts`) devolve `null` → 401 para tokens fora do domínio — vale para todas as rotas `/api/*` protegidas e para `/api/oauth/authorize/*` |
+| MCP | `isUidFromAllowedDomain` recusa tokens OAuth de usuários fora do domínio em `/mcp` (erro JSON-RPC `-32001`, *fail closed*, com cache) |
+| Firestore | `isAuthenticated()` em `firestore.rules` exige `request.auth.token.email` casando com `[^@]+@px[.]com[.]br` — o mesmo teste de `emailDomain.test.ts` garante a paridade |
 
-> **Nota:** `signInWithDemoGoogle` e `signInAsDemo` continuam existindo em `authService.ts`/`AuthContext.tsx` — não foram removidos do serviço. Numa tarefa recente, o botão de UI "Entrar como Demonstração (1-Clique)" foi removido de `AuthModal.tsx`; hoje `signInWithDemoGoogle` só é acionado como *fallback* interno de `signInWithGoogle` quando o Firebase não está configurado, e a partir do card de "domínio não autorizado". `signInAsDemo` ficou sem nenhum chamador na UI atual.
+### Redefinição de senha
+O envio é feito pelo backend, não pelo `sendPasswordResetEmail` do client:
+
+1. `authService.resetPassword` chama `POST /api/auth/password-reset` com `{ email }`. A UI mostra sempre a mesma mensagem genérica ("Se houver uma conta…").
+2. O handler (`server/passwordReset/passwordReset.ts`) aplica limite por IP (5 a cada 15 min → 429), valida o e-mail (string ≤ 254 caracteres, `isAllowedEmail` → senão 400), aplica limite global (60/hora, para preservar a cota diária do Brevo) e **responde 202 imediatamente**, com a mesma mensagem genérica.
+3. Depois da resposta — para que nem conteúdo nem tempo revelem se a conta existe — aplica o limite por e-mail (3/hora, excedente descartado em silêncio) e roda `processPasswordResetRequest`: `getUserByEmail` no Admin SDK (conta inexistente, desativada ou fora do domínio → nada é enviado), `generatePasswordResetLink(email)`, extração do `oobCode` e montagem do link próprio `<PASSWORD_RESET_PAGE_URL>?mode=resetPassword&oobCode=…&lang=pt-BR`. O e-mail ("Redefinição de senha - Prisma", válido por 1 hora e de uso único) sai pelo provedor configurado. Os logs mascaram o e-mail e nunca contêm o `oobCode` nem o link.
+4. A página `/redefinir-senha` (`PasswordResetPage.tsx`) lê `mode`/`oobCode` uma vez e limpa a URL, valida o código com `verifyPasswordResetCode` (que também revalida o domínio), pede nova senha + confirmação (mínimo 6 caracteres) e chama `confirmPasswordReset` — a senha é trocada na mesma conta (mesmo UID).
+
+Os rate limiters (`rateLimiter.ts`, janela fixa, até 10 mil chaves) ficam **em memória, por instância**.
+
+### Sessão e nome do usuário
+`onAuthStateChange` assina `onAuthStateChanged` do Firebase. A cada sessão, `dbService.ensureUserWorkspaceAccess(profile)` sincroniza `users/{uid}` (e-mail, foto, `lastLoginAt`; `createdAt` só na criação) e garante o vínculo ao workspace padrão quando aplicável. **O `displayName` salvo em `users/{uid}` é a fonte de verdade do nome**: ele só é gravado a partir do Firebase Auth quando o documento ainda não tem nome, e o valor salvo substitui o nome do Auth na sessão (é dele que vem o "Olá, …" do Dashboard). Para renomear alguém, basta alterar `users/{uid}.displayName` no Firestore. Mensagens de erro `auth/*` são traduzidas para pt-BR por `formatAuthErrorMessage`.
+
+### Modo local
+Sem Firebase configurado, usuários simulados ficam em `localStorage` (`taskflow_registered_users`, sessão em `taskflow_current_user`); o login com senha ≥ 6 caracteres de um e-mail @px.com.br ainda não registrado **cria a conta automaticamente**. A redefinição de senha só confere se o e-mail existe localmente, e a página `/redefinir-senha` informa que o recurso não está disponível nesse ambiente.
 
 ## 05. Workspaces, membros & permissões
 
 Um workspace (`id, name, description, ownerId, createdAt, updatedAt`) agrupa projetos, tarefas, membros, status, tags e notificações. `WorkspaceContext.tsx` carrega a lista de workspaces do usuário (`getWorkspaces(uid)` — filtrando por vínculo de membership, nunca por *list* aberto) e, ao trocar o workspace ativo, dispara em paralelo `getMembers / getProjects / getTasks / getTags / getStatuses / getWorkspaceActivityLogs`. Um listener (`dbService.subscribe`) reexecuta essas cargas quando há mudanças no Firestore.
+
+### Nome dos membros
+`getMembers` lê `workspaceMembers` e, se nenhum membro for Owner, inclui o dono a partir de `workspaces.ownerId` + `users/{ownerId}`. Em seguida, o `displayName` de cada membro é substituído pelo de `users/{userId}` quando houver. Tarefas, subtarefas, projetos, comentários e o histórico guardam uma cópia do nome do momento em que foram salvos (`assigneeName`, `creatorName`, `leadName`, `userName`); `resolveMemberName` (`src/utils/memberName.ts`) exibe o nome atual do membro e só usa a cópia quando a pessoa não está mais no workspace. Assim, uma renomeação em `users/{uid}` aparece em todo o app, inclusive em tarefas antigas.
 
 ### Papéis
 `WorkspaceRole`: **Owner**, **Admin**, **Member**, **Viewer** — rotulados em pt-BR (`ROLE_LABELS`: Proprietário / Admin / Membro / Visualizador) mas gravados em inglês no Firestore, para casar com `firestore.rules`. O papel efetivo do usuário é calculado no client: `ownerId === user.uid` vence sempre como Owner; caso contrário, busca-se o registro em `workspaceMembers` (por `userId` ou `email`), com Viewer como padrão se não encontrado.
@@ -132,73 +180,102 @@ Um workspace (`id, name, description, ownerId, createdAt, updatedAt`) agrupa pro
 | Excluir workspace | ✓ | — | — | — |
 | Gerenciar membros / convites | ✓ | ✓* | — | — |
 | Criar/editar projetos, tarefas, status, tags | ✓ | ✓ | ✓ | — |
+| Excluir projetos | ✓ | ✓ | — | — |
 | Ler dados do workspace | ✓ | ✓ | ✓ | ✓ |
 
-\* Admin não pode promover a Owner nem rebaixar/remover o Owner (imposto tanto pela UI de `TeamView.tsx` quanto pelas regras do Firestore, ver §17). A checagem explícita de papel mais visível no frontend é `canManageTeam = userRole === 'Owner' || userRole === 'Admin'`, em `TeamView.tsx`; as demais restrições de escrita não têm gate no frontend — são impostas pelas regras do Firestore.
+\* Admin não pode promover a Owner nem rebaixar/remover o Owner (imposto tanto pela UI de `TeamView.tsx` quanto pelas regras do Firestore, ver §17). No frontend, os gates explícitos são `canManageTeam` (Owner/Admin) em `TeamView.tsx`, o gerenciamento de colunas do Kanban (Owner/Admin/Member) e o gerenciamento de tags (todos exceto Viewer); as demais restrições são impostas pelas regras do Firestore.
 
 ## 06. Convites
 
 Gerenciados inteiramente pelo backend Express — as regras do Firestore bloqueiam `create/update/delete` de `workspaceInvitations` no client, então todo o ciclo de vida passa pelas rotas `/api/invitations/*` usando o Firebase Admin SDK.
 
 **Fluxo — Convite de membro**
-1. **Criação** — `TeamView` chama `POST /api/invitations` com e-mail, papel e Bearer token. O backend valida que o solicitante é Owner/Admin, gera um token, grava o *hash* em `workspaceInvitations` (`status: 'pending'`) e, se solicitado (botão "Enviar por e-mail"), envia o convite pelo provedor de e-mail configurado. Com "Gerar link de convite" nenhum e-mail é enviado; nos dois casos o link é exibido para cópia.
-2. **Validação pública do link** — O convidado abre `?inviteToken=`; `GET /api/invitations/validate` (sem auth) retorna metadados (workspace, convidante, papel, e-mail) exibidos no `AuthModal` via `invitationContext`, pré-preenchendo o e-mail.
-3. **Aceite** — Após login/cadastro com o mesmo e-mail e e-mail verificado, `POST /api/invitations/accept` roda uma transação atômica: valida status/expiração/correspondência de e-mail, cria o documento em `workspaceMembers` e marca o convite como `accepted`.
-4. **Reenvio / cancelamento** — `POST /api/invitations/:id/resend` gera novo token e reenvia e-mail (incrementa `resendCount`); o link novo é sempre exibido no modal, mesmo se o e-mail falhar (o link anterior deixa de valer); `POST /api/invitations/:id/cancel` marca `status: 'cancelled'`. Ambos restritos a Owner/Admin.
+1. **Criação** — `TeamView` chama `POST /api/invitations` com e-mail, papel e Bearer token. O backend valida que o solicitante é Owner/Admin, gera um token, grava o *hash* em `workspaceInvitations` (`status: 'pending'`) e, se solicitado ("Enviar por e-mail"), envia o convite pelo provedor de e-mail. Com "Gerar link de convite" nenhum e-mail é enviado; nos dois casos o link é exibido para cópia.
+2. **Validação pública do link** — O convidado abre `?inviteToken=`; `GET /api/invitations/validate` (sem auth) retorna metadados (workspace, convidante, papel, e-mail). Deslogado, o `AuthModal` mostra um banner "Convite" e pré-preenche o e-mail ("Faça login com o e-mail do convite para continuar") — não há opção de cadastro, então a conta do convidado precisa já ter sido criada pelo administrador.
+3. **Aceite** — Logado, o usuário vê o `AcceptInviteModal`. Se o e-mail da sessão for diferente do convite, o modal oferece trocar de conta. `POST /api/invitations/accept` exige **e-mail verificado** no Firebase Auth e e-mail igual ao do convite, e roda uma transação atômica: valida status/expiração, cria o documento em `workspaceMembers` (nome = `displayName` do Auth ou prefixo do e-mail) e marca o convite como `accepted`. O app então troca para o workspace.
+4. **Reenvio / cancelamento** — `POST /api/invitations/:id/resend` gera novo token (validade de 7 dias) e reenvia o e-mail (incrementa `resendCount`); o link novo é sempre exibido no modal, mesmo se o e-mail falhar (o link anterior deixa de valer). `POST /api/invitations/:id/cancel` marca `status: 'cancelled'`. Ambos restritos a Owner/Admin.
+
+> **Atenção:** como o app não envia mais e-mail de verificação, as contas criadas pelo administrador precisam ter `emailVerified = true` no Firebase Auth para conseguir aceitar convites. A criação de convite também não restringe o domínio do convidado: um convite para e-mail fora de @px.com.br é criado, mas nunca poderá ser aceito.
 
 ## 07. Projetos & tarefas
 
 ### Projetos
-`Project`: `id, workspaceId, name, description, color, leadId, leadName?, memberIds[], status, priority, startDate?, dueDate?, createdAt, updatedAt?`. `ProjectStatus` é fechado: *Planejamento · Em andamento · Em pausa · Concluído · Cancelado*. UI em `src/components/projects/`: listagem (`ProjectsOverviewView`), criação/edição (`ProjectModal`) e detalhe (`ProjectDetailView`, com o botão "Resumo Task Flow IA"). CRUD via `WorkspaceContext` (`createProject/updateProject/deleteProject`); excluir um projeto também remove localmente as tarefas com aquele `projectId`.
+`Project`: `id, workspaceId, name, description, color, leadId, leadName?, memberIds[], status, priority, startDate?, dueDate?, createdAt, updatedAt?`. `ProjectStatus` (status do **projeto**, não das tarefas) é fechado: *Planejamento · Em andamento · Em pausa · Concluído · Cancelado*. UI em `src/components/projects/`: listagem (`ProjectsOverviewView`), criação/edição (`ProjectModal`) e detalhe (`ProjectDetailView`, com o Kanban do projeto e o botão "Resumo Prisma IA"). CRUD via `WorkspaceContext` (`createProject/updateProject/deleteProject`). `createProject` grava o projeto e sua lista inicial de status de tarefa na mesma `writeBatch` (§11); excluir um projeto remove localmente as tarefas com aquele `projectId`.
 
 ### Tarefas
-`Task`: `id, workspaceId, projectId, title, description, assigneeId?/Name?/Photo?, creatorId, creatorName?, collaboratorIds[], status (string livre), priority, createdAt, startDate?, dueDate?, tags[], subtasksCount, completedSubtasksCount, progress (0–100), attachments?[]`. `PriorityLevel`: *Baixa · Média · Alta · Urgente*.
+`Task`: `id, workspaceId, projectId, title, description, assigneeId?/Name?/Photo?, creatorId, creatorName?, collaboratorIds[], status (nome de um status do projeto), priority, createdAt, startDate?, dueDate?, completedAt?, tags[], subtasksCount, completedSubtasksCount, progress (0–100), attachments?[]`. `PriorityLevel`: *Baixa · Média · Alta · Urgente*.
 
-- **Criação** (`TaskModal.tsx`): projeto, título, descrição, status (`StatusSelect`), prioridade — com botão de sugestão por IA —, responsável, datas e tags (`TagPicker`).
+- **Criação** (`TaskModal.tsx`): projeto, título, descrição, status (`StatusSelect`, padrão = status inicial do projeto), prioridade — com botão "IA Sugerir" —, responsável, datas e tags (`TagPicker`).
 - **Detalhe/edição** (`TaskDetailModal.tsx`): auto-save por campo (`handleFieldChange → updateTask`); abas de Subtarefas, Comentários, Anexos e Histórico; ações de duplicar (`duplicateTask`) e excluir.
 - `progress`, `subtasksCount` e `completedSubtasksCount` são **derivados** das subtarefas — recalculados no `dbService` a cada criação/toggle/remoção, nunca editados manualmente.
+- Nomes de responsável e criador são exibidos com `resolveMemberName` (§05).
 
 ## 08. Kanban, Lista & Minhas Tarefas
 
-`KanbanBoard.tsx`, `TaskListView.tsx` e `MyTasksView.tsx` compartilham a mesma composição de status através de `composeTaskStatuses(statuses, tasks)` (`src/utils/statusUtils.ts`).
+Todas as telas usam o hook `useTaskStatuses()` (`src/hooks/useTaskStatuses.ts`), que resolve a lista de status **de cada projeto** (§11) e expõe `names` (união dos status de todos os projetos, na ordem das colunas — usada em filtros do workspace inteiro), `forProject(projectId)` (`list, names, doneStatus, initialStatus, isDone, colorOf`) e `isTaskDone(task)` (avalia cada tarefa contra a lista do próprio projeto). `useProjectStatuses(projectId)` devolve o escopo de um projeto.
 
-> **Corrigido:** A função combina, sem duplicar: status padrão do sistema (exceto "Concluído") + status personalizados do workspace + status já em uso nas tarefas como *fallback* (mesmo que ausentes do workspace) — e sempre reposiciona "Concluído" como última coluna/opção. Antes, Kanban e Lista só liam a coleção `statuses`, então um status presente apenas em `task.status` não aparecia como coluna nem como filtro.
+- **Kanban** (`KanbanBoard.tsx`, dentro do `ProjectDetailView`): uma coluna por status do projeto, na ordem salva; drag-and-drop de tarefas chama `onUpdateTaskStatus`. Owner/Admin/Member gerenciam as colunas: arrastar para reordenar, duplo clique para renomear e menu com "Definir como status inicial", "Definir como status de conclusão" e "Excluir status".
+- **Lista** (`TaskListView.tsx`): dentro de um projeto usa os status dele; na visão geral usa a união. O dropdown de cada linha usa os status do projeto da tarefa. Há filtros de projeto, prioridade, responsável, tag, busca textual, atrasadas/concluídas, ordenação e edição inline de status/prioridade.
+- **Minhas Tarefas** (`MyTasksView.tsx`): tarefas do usuário logado (por `assigneeId`); o toggle de conclusão alterna entre o status inicial e o de conclusão do projeto da tarefa.
+- **Calendário** (`TaskCalendarView.tsx`): tarefas por data, sem depender de status.
 
-- **Kanban**: uma coluna por status resultante de `composeTaskStatuses`; drag-and-drop chama `onUpdateTaskStatus` (atalho de `updateTask`) ao soltar em outra coluna.
-- **Lista**: mesma composição alimenta o filtro de status; há também filtros de projeto, prioridade, responsável, tag, busca textual, atrasadas/concluídas, ordenação e edição inline de status/prioridade por linha.
-- **Minhas Tarefas**: mesma composição para seu filtro de status, aplicado sobre as tarefas do usuário logado (por `assigneeId`).
-
-`StatusSelect.tsx` (usado em `TaskModal`/`TaskDetailModal`) usa a mesma função como base e ainda garante que o valor atual da tarefa sempre apareça, inserido antes de "Concluído" — necessário porque, na criação de uma tarefa nova, ela ainda não existe em `tasks` para alimentar o fallback.
+`StatusSelect.tsx` recebe o `projectId`, lista os status do projeto (mais o valor atual da tarefa, se ele não estiver na lista) e oferece "+ Criar novo status…", que cria o status **naquele projeto**.
 
 ## 09. Subtarefas
 
-`Subtask`: `id, taskId, workspaceId, projectId, title, status ('Pendente' | 'Concluído'), assigneeId?, assigneeName?, dueDate?, priority?, createdAt`.
+`Subtask`: `id, taskId, workspaceId, projectId, title, status ('Pendente' | 'Concluído'), assigneeId?, assigneeName?, dueDate?, priority?, createdAt`. Subtarefas não usam os status personalizados: seu status continua fixo.
 
 - **Manual**: `handleAddSubtask → dbService.createSubtask`.
-- **Por IA**: `handleGenerateAISubtasks` chama `aiService.generateSubtasks(título, descrição, projeto)`, popula uma lista de sugestões; o usuário aceita uma (`handleAcceptAISubtask`) ou todas (`handleAcceptAllAISubtasks`) — cada aceite vira uma chamada normal a `createSubtask`. Botão correspondente: **"Sugerir Subtarefas"**.
+- **Por IA**: no card "Prisma IA" da aba Subtarefas, o botão **"Sugerir Subtarefas"** chama `aiService.generateSubtasks(título, descrição, projeto)` e popula "Sugestões da IA"; o usuário aceita uma (`handleAcceptAISubtask`) ou todas (`handleAcceptAllAISubtasks`) — cada aceite vira uma chamada normal a `createSubtask`.
 
 Toda mutação real de subtarefa (`createSubtask`, `toggleSubtask`, `deleteSubtask`) recalcula `subtasksCount / completedSubtasksCount / progress` na tarefa-pai e registra uma entrada em `ActivityLog`. `updateSubtask` (client SDK) permite editar apenas título, prioridade, responsável e prazo.
 
 ## 10. Comentários, menções & histórico
 
 ### Comentários
-`TaskComment`: `id, taskId, workspaceId, userId, userName, userPhoto?, text, createdAt` — texto sempre armazenado como string simples. A formatação (negrito/itálico/sublinhado/lista) é aplicada como marcadores de texto (`**negrito**`, `__sublinhado__`, `*itálico*`, `- item`) via toolbar em `TaskDetailModal.tsx`, e reconstruída em nós React por `CommentText.tsx` — nunca via `dangerouslySetInnerHTML`. Links `http(s)://` também são detectados e renderizados como âncoras.
+`TaskComment`: `id, taskId, workspaceId, userId, userName, userPhoto?, text, createdAt` — texto sempre armazenado como string simples. A formatação (negrito/itálico/sublinhado/lista) é aplicada como marcadores de texto (`**negrito**`, `__sublinhado__`, `*itálico*`, `- item`) via toolbar em `TaskDetailModal.tsx`, e reconstruída em nós React por `CommentText.tsx` — nunca via `dangerouslySetInnerHTML`. Links `http(s)://` também são detectados e renderizados como âncoras. O autor é exibido com o nome atual (`resolveMemberName`).
 
 ### Menções
 Ao digitar `@algo`, `MentionAutocomplete` sugere membros reais do workspace. Ao publicar, `extractMentionedMemberIds` identifica quem foi citado — **incluindo o Owner, sem exceção** — e dispara uma notificação tipo `mention` para cada mencionado (exceto o autor) via `dbService.createNotification`.
 
 ### Histórico (Activity Log)
-`ActivityLog`: `id, taskId, workspaceId, userId, userName, action, details, createdAt` — gravado internamente (`_logActivity`) a cada subtarefa criada/editada/concluída/removida e a cada comentário adicionado/removido. Lido por tarefa (aba "Histórico") e por workspace inteiro (`getWorkspaceActivityLogs`, alimenta o card "Atividade da Equipe" do Dashboard).
+`ActivityLog`: `id, taskId, workspaceId, userId, userName, action, details, createdAt` — gravado internamente (`_logActivity`) a cada subtarefa criada/editada/concluída/removida e a cada comentário adicionado/removido. Lido por tarefa (aba "Histórico") e por workspace inteiro (`getWorkspaceActivityLogs`, alimenta o card "Atividade da Equipe" do Dashboard). Nos dois lugares o nome exibido é o atual do membro.
 
-## 11. Status personalizados & tags
+## 11. Status por projeto & tags
 
-`StatusItem { id, workspaceId, name, color }` e `TagItem { id, workspaceId, name, color }` — ambos criados por membros com permissão de escrita, persistidos nas coleções `statuses` e `tags` do Firestore.
+### Status de tarefa por projeto
+Cada projeto tem sua própria lista de status de tarefa, guardada na coleção `statuses`:
 
-> **Corrigido:** `dbService.createStatus` engolia silenciosamente erros de escrita no Firestore e caía para um *fallback* só em `localStorage` — que, com Firebase configurado, `getStatuses` nunca volta a ler. Isso fazia um status recém-criado "sumir" após reload. Agora, com Firebase configurado, uma falha em `setDoc` propaga o erro em vez de ser tratada como sucesso.
+`StatusItem { id, workspaceId, projectId?, name, color, order?, isDone?, isDefault? }` — sem `projectId`, o documento pertence à lista legada do workspace (anterior aos status por projeto). `Task.status` guarda o **nome** do status.
 
-> **Gap conhecido:** `createTag` mantém o mesmo padrão antigo (engole erro do Firestore e cai para `localStorage`) — sujeito ao mesmo risco de "tag fantasma" após reload, ainda não corrigido.
+- **Lista inicial** — todo projeto novo recebe `INITIAL_STATUS_TEMPLATE` (`src/types/index.ts`): *Backlog · A fazer (inicial) · Em andamento · Em revisão · Concluído (conclusão)*, com `order` 0–4. Vale tanto para projetos criados pela UI quanto por `create_project` no MCP.
+- **Papéis, não nomes** — nenhum nome é regra de negócio. O status de **conclusão** é o marcado com `isDone` e o **inicial** é o marcado com `isDefault` (na falta dele, o primeiro status não concluído). Uma tarefa está concluída quando seu status tem `isDone` na lista do **próprio projeto** — o mesmo critério é usado no Dashboard, na Lista, em Minhas Tarefas e no resumo diário do servidor. Um projeto pode ficar sem status de conclusão.
+- **Projetos antigos** — `resolveProjectStatuses` (`src/utils/statusUtils.ts`): se o projeto já tem lista própria (algum documento com `order`), usa os documentos dele ordenados; senão, herda a lista legada do workspace, com IDs determinísticos por projeto. Em ambos os casos, status usados por tarefas do projeto mas sem documento entram no fim da lista. A cópia herdada só é gravada (`ensureProjectStatuses`) na primeira alteração feita pelo usuário — abrir o quadro não escreve nada.
 
-`StatusSelect.tsx` lista as opções via `composeTaskStatuses` e oferece "+ Criar novo status…", que chama `createStatus` do contexto. Tags são atribuídas à tarefa por `TagPicker.tsx` (seleção múltipla) — não há uma tela dedicada de gerenciamento de tags fora desse seletor.
+Operações em `dbService` (expostas sem `workspaceId` pelo `WorkspaceContext`):
+
+| Função | Comportamento |
+|---|---|
+| `createStatus(ws, projectId, name, color)` | Duplicata (sem diferenciar maiúsculas) devolve o existente; senão cria `status_<ts>` no fim da lista |
+| `renameStatus` | Recusa conflito de nome e move as tarefas do projeto para o novo nome |
+| `reorderStatuses(ws, projectId, ids)` | Regrava `order` |
+| `setStatusRole(ws, projectId, id, 'isDone' \| 'isDefault')` | Papel exclusivo: desmarca o anterior |
+| `deleteStatus(ws, projectId, id, opções)` | Não exclui o último status; se houver tarefas nele, exige o destino delas; se for o inicial, exige novo inicial; se for o de conclusão, novo de conclusão é opcional |
+
+As alterações que mexem em tarefas usam `writeBatch` em lotes de 450. `DeleteStatusDialog.tsx` é a UI da exclusão: "Mover tarefas para…", escolha do novo status inicial e/ou de conclusão (com a opção "Nenhum", que mostra um aviso) e botão "Mover e excluir" — **tarefas nunca são excluídas**.
+
+### Migração opcional
+`scripts/migrate-project-statuses.ts` (lógica em `server/migrations/projectStatuses.ts`) grava, para cada projeto ainda sem lista própria, exatamente a lista que ele já exibe (herdada + status usados pelas tarefas), um batch por projeto. Só **adiciona** documentos em `statuses`: não altera tarefas, não mexe na lista legada e pula projetos já inicializados. É opcional, porque o app faz o mesmo na primeira alteração de status de cada projeto.
+
+```
+$ npx tsx scripts/migrate-project-statuses.ts [--workspace=<id>]          # simulação (padrão)
+$ npx tsx scripts/migrate-project-statuses.ts --apply [--workspace=<id>]  # grava
+```
+
+Credenciais: `FIREBASE_SERVICE_ACCOUNT_KEY` ou Application Default Credentials; projeto: `VITE_FIREBASE_PROJECT_ID`, `FIREBASE_PROJECT_ID` ou `tasks-exitus`. Recomenda-se exportar o Firestore antes de rodar com `--apply`.
+
+### Tags
+`TagItem { id, workspaceId, name, color }`, na coleção `tags`, atribuídas à tarefa por `TagPicker.tsx` (seleção múltipla, `Task.tags[]` guarda os nomes). O próprio `TagPicker` tem um modo de gerenciamento (todos exceto Viewer) que mostra quantas tarefas usam cada tag e permite excluí-la, com confirmação: `dbService.deleteTag` remove o nome da tag de `tags[]` de todas as tarefas do workspace (lotes de 450) e apaga o documento da tag. `createTag` evita duplicatas sem diferenciar maiúsculas e, para usuários autenticados, propaga erros do Firestore em vez de cair para o `localStorage`.
 
 ## 12. Notificações & Caixa de Entrada
 
@@ -208,34 +285,34 @@ Ao digitar `@algo`, `MentionAutocomplete` sugere membros reais do workspace. Ao 
 
 `InboxView.tsx` renderiza a caixa de entrada com `TYPE_META` mapeando cada tipo a ícone/cor, seções "Não lidas"/"Lidas", destaque extra para menções e ações em lote (marcar todas como lidas, limpar tudo).
 
-> Distinção importante: notificações são pessoais (por `userId`); `activityLogs` é a trilha de atividade do workspace inteiro, exibida separadamente no Dashboard.
+> Distinção importante: notificações são pessoais (por `userId`); `activityLogs` é a trilha de atividade do workspace inteiro, exibida separadamente no Dashboard. Notificações in-app não geram e-mail — o único e-mail recorrente é o resumo diário (§18).
 
 ## 13. Dashboard
 
-`DashboardView.tsx` consome apenas dados já carregados em `useWorkspace()` (`projects, tasks, members, activityLogs`) — nenhuma consulta própria ao Firestore.
+`DashboardView.tsx` consome apenas dados já carregados (`useWorkspace()`, `useAuth()`, `useTaskStatuses()`) — nenhuma consulta própria ao Firestore. Conclusão e atraso usam `isTaskDone` (status de conclusão do projeto de cada tarefa).
 
-- **4 métricas**: Projetos Ativos, Tarefas Pendentes, Velocidade Média (taxa de conclusão), Atrasadas — todas calculadas no client a partir dos arrays já em memória.
-- **Minhas Tarefas Ativas**: até 6 tarefas não concluídas, ordenadas por prazo, com toggle de conclusão inline.
-- **Card "Insight de Task Flow IA"**: texto heurístico calculado no client a partir do número de tarefas atrasadas — **não chama a API do Gemini**; "Analisando…" é um `setTimeout` local, não uma requisição real.
-- **Atividade da Equipe**: últimos 5 `activityLogs`, com nomes/fotos e títulos de tarefa resolvidos localmente.
-- **Distribuição por Status / Prioridade**: gráficos de contagem fixos nos 5 status padrão e 4 prioridades.
-- **Grid de Projetos**: um card por projeto com progresso (tarefas concluídas / total).
+- **Boas-vindas**: banner "Painel da Equipe" com "Olá, <primeiro nome>!" (do `displayName` da sessão, §04), o nome do workspace e o botão "Nova tarefa". Decorado com o grafismo `Conexoes`.
+- **3 métricas**: Projetos Ativos, Tarefas Pendentes e Atrasadas.
+- **Minhas Tarefas Ativas**: até 6 tarefas do usuário não concluídas, ordenadas por prazo, com toggle de conclusão inline (status inicial ↔ status de conclusão do projeto).
+- **Atividade da Equipe**: últimos 5 `activityLogs`, com nome atual, foto e título da tarefa resolvidos localmente.
+- **Distribuição por Status**: contagem por nome de status, usando a união dos status de todos os projetos — status personalizados aparecem.
+- **Distribuição por Prioridade**: Urgente, Alta, Média, Baixa.
+- **Projetos do Workspace**: um card por projeto com status, descrição e progresso (tarefas concluídas / total).
 
-> **Gap conhecido:** o gráfico "Distribuição por Status" usa uma lista fixa dos 5 status padrão — diferente de Kanban/Lista/Minhas Tarefas, ele **não** usa `composeTaskStatuses`, então um status personalizado (ex.: "Redação") não aparece nesse gráfico específico.
+> Não existe mais card de insight de IA no Dashboard.
 
-## 14. Task Flow IA
+## 14. Prisma IA
 
-Integração real com o Gemini, executada **somente no backend** — a chave `GEMINI_API_KEY` nunca chega ao client. Os rótulos de interface foram renomeados (de "Gemini" para "Task Flow IA"); a lógica, os prompts e a API permanecem inalterados.
+Integração real com o Gemini, executada **somente no backend** — a chave `GEMINI_API_KEY` nunca chega ao client. Na interface, o recurso se chama "Prisma IA".
 
 | Rótulo na UI | Onde aparece | Rota chamada |
 |---|---|---|
-| "Insight de Task Flow IA" | Dashboard | nenhuma (heurística local, ver §13) |
-| "Resumo Task Flow IA" | ProjectDetailView → ProjectSummaryAIModal | `/api/ai/summarize-project` |
-| "Task Flow IA" + "Sugerir Subtarefas" | TaskDetailModal (aba Subtarefas) | `/api/ai/subtasks` |
-| Sugestão de prioridade | TaskModal | `/api/ai/suggest-priority` |
-| Melhorar descrição | TaskModal / TaskDetailModal | `/api/ai/task-description` |
+| "Resumo Prisma IA" | ProjectDetailView → ProjectSummaryAIModal | `/api/ai/summarize-project` |
+| Card "Prisma IA" + "Sugerir Subtarefas" | TaskDetailModal (aba Subtarefas) | `/api/ai/subtasks` |
+| "IA Sugerir" (prioridade) | TaskModal | `/api/ai/suggest-priority` |
+| "✨ Estruturar com IA" (descrição) | TaskDetailModal | `/api/ai/task-description` |
 
-`src/services/aiService.ts` chama essas rotas via `fetch` e, em caso de falha de rede, retorna um *fallback* heurístico local (texto fixo) para manter a UI responsiva. No servidor, `getAIClient()` inicializa o `GoogleGenAI` preguiçosamente; sem `GEMINI_API_KEY`, toda rota já responde com heurística (`source: 'heuristic'`) sem tentar a API. Com a chave presente, o prompt (em português, pedindo JSON puro sem *markdown fences*) é enviado com `model: 'gemini-flash-latest'` e `config.responseMimeType: 'application/json'`; a resposta é parseada com `JSON.parse` (`source: 'gemini'`). Erros de chamada caem em `source: 'fallback'`. Não há uso de `responseSchema` estruturado do SDK — a validação do formato é só via instrução textual do prompt.
+Todas as rotas `/api/ai/*` exigem **Bearer token** (`verifyAuthToken`, 401 sem token ou fora de @px.com.br). `src/services/aiService.ts` chama essas rotas via `fetch` e, em caso de falha de rede, retorna um *fallback* heurístico local para manter a UI responsiva. No servidor, `getAIClient()` inicializa o `GoogleGenAI` preguiçosamente; sem `GEMINI_API_KEY`, toda rota responde com heurística (`source: 'heuristic'`) sem tentar a API. Com a chave, o prompt (em português, pedindo JSON puro) é enviado com `model: 'gemini-flash-latest'` e `config.responseMimeType: 'application/json'`; a resposta é parseada com `JSON.parse` (`source: 'gemini'`). Erros de chamada caem em `source: 'fallback'`. Não há uso de `responseSchema` — a validação do formato é só via instrução textual do prompt.
 
 ## 15. Busca global
 
@@ -243,10 +320,11 @@ Integração real com o Gemini, executada **somente no backend** — a chave `GE
 
 ## 16. Backend & API
 
-`server.ts` inicializa o Firebase Admin (`applicationDefault()` ou `FIREBASE_SERVICE_ACCOUNT_KEY`) e expõe as rotas abaixo, todas sob `/api`. Rotas protegidas leem `Authorization: Bearer <idToken>`; `verifyAuthToken` tenta `getAuth().verifyIdToken()` e, se indisponível, cai para a REST pública `identitytoolkit.googleapis.com`. Autorização por workspace nunca confia no cliente — `verifyWorkspaceAdminOrOwner()` sempre revalida o papel contra o Firestore.
+`server.ts` inicializa o Firebase Admin (`FIREBASE_SERVICE_ACCOUNT_KEY` ou Application Default Credentials) e expõe as rotas abaixo. Rotas protegidas leem `Authorization: Bearer <idToken>`; `verifyAuthToken` (`server/authContext.ts`) valida o token e **recusa e-mails fora de @px.com.br**. Autorização por workspace nunca confia no cliente — `verifyWorkspaceAdminOrOwner()` sempre revalida o papel contra o Firestore.
 
 | Método | Rota | Proteção | Função |
 |---|---|---|---|
+| POST | `/api/auth/password-reset` | pública · rate limit (IP, e-mail, global) | envia o e-mail de redefinição de senha (§04) |
 | GET | `/api/health` | pública | status + se `GEMINI_API_KEY` está configurada |
 | GET | `/api/config/firebase` | pública | expõe a config pública do Firebase client |
 | GET | `/api/invitations/validate` | pública | valida token de convite (hash SHA-256) |
@@ -255,44 +333,67 @@ Integração real com o Gemini, executada **somente no backend** — a chave `GE
 | POST | `/api/invitations/:id/cancel` | Bearer · Owner/Admin | cancela convite pendente |
 | POST | `/api/invitations/:id/resend` | Bearer · Owner/Admin | novo token + reenvio de e-mail |
 | POST | `/api/workspaces/ensure-owner` | Bearer · dono padrão | garante workspace/membro Owner padrão |
-| POST | `/api/ai/subtasks` | pública | Gemini/heurística — gera subtarefas |
-| POST | `/api/ai/summarize-project` | pública | Gemini/heurística — resumo de projeto |
-| POST | `/api/ai/suggest-priority` | pública | Gemini/heurística — sugere prioridade |
-| POST | `/api/ai/task-description` | pública | Gemini/heurística — gera/melhora descrição |
+| POST | `/api/daily-digest/run` | Bearer `DAILY_DIGEST_CRON_SECRET` | executa o resumo diário (§18) |
+| POST | `/api/ai/subtasks` | Bearer | Gemini/heurística — gera subtarefas |
+| POST | `/api/ai/summarize-project` | Bearer | Gemini/heurística — resumo de projeto |
+| POST | `/api/ai/suggest-priority` | Bearer | Gemini/heurística — sugere prioridade |
+| POST | `/api/ai/task-description` | Bearer | Gemini/heurística — gera/melhora descrição |
 | GET | `/api/oauth/authorize/details` | Bearer (Firebase ID Token) | valida client_id/redirect_uri/PKCE e devolve dados para a tela de consentimento OAuth |
 | POST | `/api/oauth/authorize/decision` | Bearer (Firebase ID Token) | aprova/recusa o consentimento; se aprovado, emite o authorization code |
 
-Todas as rotas de IA respondem sempre 200 com um `source` indicando a origem (`gemini | heuristic | fallback`) — a API nunca quebra a UI por falta de chave ou erro do modelo. As duas rotas `/api/oauth/authorize/*` só existem quando o Firestore Admin está configurado (ver §24); nesse caso o servidor também expõe, **fora** do prefixo `/api`, `POST /mcp` (protocolo MCP em si), `/register` (DCR), `/token` e as rotas de metadata `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource` — todas detalhadas em §23–§24.
+As rotas de IA respondem 200 com um `source` indicando a origem (`gemini | heuristic | fallback`) — a API nunca quebra a UI por falta de chave ou erro do modelo. As duas rotas `/api/oauth/authorize/*` só existem quando o Firestore Admin está configurado (ver §24); nesse caso o servidor também expõe, **fora** do prefixo `/api`, `POST /mcp` (protocolo MCP em si), `/register` (DCR), `/token` e as rotas de metadata `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource` — todas detalhadas em §23–§24.
+
+Na inicialização, o servidor chama `ensureDefaultWorkspaceAndOwner` e, se o resumo diário estiver habilitado, inicia seu agendador (§18).
 
 ## 17. Firestore: collections & regras
 
 Config do client (`src/firebase/config.ts`) vem das env vars `VITE_FIREBASE_*` ou de um config salvo em `localStorage` (tela de setup manual); sem nenhum dos dois, `isFirebaseConfigured()` retorna `false` e o app cai no modo local (§02).
 
+Em todas as regras, "autenticado" (`isAuthenticated()`) significa **logado com e-mail @px.com.br** — contas de outros domínios não leem nem escrevem nada.
+
 | Collection | Campos principais | Leitura | Escrita (client) |
 |---|---|---|---|
-| users | uid, email, displayName, photoURL, createdAt | qualquer autenticado | só o próprio usuário |
-| workspaces | name, description, ownerId | membros (get; list bloqueado) | create: ownerId=self · update/delete: Owner |
-| workspaceMembers | workspaceId, userId, email, role, joinedAt | membros do workspace | create bloqueado (só backend) · update/delete: Admin/Owner |
+| users | uid, email, displayName, photoURL, createdAt, lastLoginAt, dailyDigest? | qualquer autenticado | só o próprio usuário; delete bloqueado |
+| workspaces | name, description, ownerId | membros (get; list bloqueado) | create: ownerId=self · update: Admin/Owner (ownerId imutável) · delete: Owner |
+| workspaceMembers | workspaceId, userId, email, displayName, role, joinedAt | o próprio ou membros do workspace | create: só bootstrap do Owner (`{ws}_{uid}`) — demais via backend · update: Admin/Owner, só displayName/photoURL/role, nunca de/para Owner · delete: Admin/Owner ou o próprio, nunca o Owner |
 | workspaceInvitations | email, role, status, tokenHash, expiresAt | Admin/Owner | bloqueada — só backend (Admin SDK) |
-| projects | name, status, priority, memberIds | membros | Member/Admin/Owner |
-| tasks | title, status, priority, assigneeId, tags[] | membros | Member/Admin/Owner (creatorId imutável) |
-| subtasks | taskId, title, status | membros | Member/Admin/Owner |
-| comments | taskId, userId, text | membros | criar: Member+ · editar/excluir: autor ou Admin/Owner |
-| tags / statuses | workspaceId, name, color | membros | Member/Admin/Owner |
+| projects | name, status, priority, memberIds | membros | create/update: Member+ · delete: Admin/Owner |
+| tasks | title, status, priority, assigneeId, tags[] | membros | create: Member+ com creatorId=self · update: Member+ (creatorId imutável) · delete: criador ou Admin/Owner |
+| subtasks | taskId, title, status | membros | Member/Admin/Owner (taskId imutável) |
+| comments | taskId, userId, text | membros | criar: Member+ · editar: autor · excluir: autor ou Admin/Owner |
+| tags | workspaceId, name, color | membros | Member/Admin/Owner |
+| statuses | workspaceId, projectId?, name, color, order, isDone, isDefault | membros | Member/Admin/Owner; na criação, o `projectId` precisa ser de um projeto do mesmo workspace; `projectId` imutável |
 | notifications | userId, type, read, createdBy | só o destinatário | self ou outro membro do mesmo workspace |
-| activityLogs | taskId, userId, action, details | membros | create: operador do workspace · update/delete: bloqueados (append-only) |
+| activityLogs | taskId, userId, action, details | membros | create: Member+ com userId=self · update/delete: bloqueados (append-only) |
 
-Regras em `firestore.rules` (raiz do repo). Há um `firestore.indexes.json` no repositório (vazio/mínimo); não há `storage.rules`. Funções auxiliares reutilizadas: `isAuthenticated`, `isWorkspaceMember`, `getMemberRole`, `isWorkspaceOwner`, `isWorkspaceAdminOrOwner`, `canWriteInWorkspace` (Owner/Admin/Member — exclui Viewer).
+Regras em `firestore.rules` (raiz do repo). Há um `firestore.indexes.json` no repositório (vazio/mínimo); não há `storage.rules`. Funções auxiliares: `isAuthenticated` (com o domínio), `isUser`, `isWorkspaceMember`, `getMemberRole`, `isWorkspaceOwner`, `isWorkspaceAdminOrOwner`, `canWriteInWorkspace` (Owner/Admin/Member — exclui Viewer) e `statusProjectMatchesWorkspace`.
 
 > `workspaceId` é imutável em updates em todas as coleções de domínio; Owner nunca pode ser removido de `workspaceMembers` nem rebaixado por um Admin.
 
-> **Info:** as três coleções do provider OAuth do MCP — `oauthClients`, `oauthAuthorizationCodes`, `oauthRefreshTokens` — não têm nenhuma entrada em `firestore.rules`. Isso não é uma lacuna: sem uma regra `match` correspondente, o Firestore nega leitura/escrita por padrão a qualquer cliente não-Admin, então essas coleções já ficam bloqueadas para o SDK client (e para as tools MCP também, que não as tocam). Só são lidas/escritas pelo backend via Firebase Admin, que ignora `firestore.rules` por completo — ver §24.
+> **Info:** as coleções só de servidor — `oauthClients`, `oauthAuthorizationCodes`, `oauthRefreshTokens` (OAuth do MCP, §24) e `dailyDigestDeliveries` (resumo diário, §18) — não têm entrada em `firestore.rules`. Sem uma regra `match` correspondente, o Firestore nega leitura/escrita a qualquer cliente não-Admin; só o backend, via Firebase Admin, acessa essas coleções.
 
-## 18. E-mails
+## 18. E-mails: convites, redefinição de senha e resumo diário
 
-`server/emailProvider.ts` é a camada de envio, compartilhada pelo resumo diário e pelos convites: `getConfiguredEmailProvider()` lê `EMAIL_PROVIDER` (`brevo`, padrão, ou `resend`), `EMAIL_PROVIDER_API_KEY` e `EMAIL_FROM` (só no backend — a chave nunca chega ao client). O plano gratuito do Brevo (300 e-mails/dia) é compartilhado entre convites e resumo diário.
+`server/emailProvider.ts` é a camada de envio compartilhada: `getConfiguredEmailProvider()` lê `EMAIL_PROVIDER` (`brevo`, padrão, ou `resend`), `EMAIL_PROVIDER_API_KEY` e `EMAIL_FROM` (só no backend). O Brevo é chamado via `fetch` em `https://api.brevo.com/v3/smtp/email`. O plano gratuito do Brevo (300 e-mails/dia) é compartilhado entre os três tipos de e-mail.
 
-`server/emailService.ts` monta o e-mail de convite (HTML + texto) e o envia por essa camada. `sendInvitationEmail(params)` é chamado em três pontos de `server.ts`: ao criar um convite com envio de e-mail habilitado (convite novo ou renovação de um pendente), e ao reenviar um convite existente. Se o envio falhar, o convite **permanece válido** no Firestore — a API responde 502 com o `inviteUrl`, e a tela de equipe exibe o link para cópia com um aviso de que o e-mail não foi enviado. Não há notificação por e-mail para menções, comentários ou atribuições — esses eventos ficam só na Caixa de Entrada in-app.
+| E-mail | Template | Quando |
+|---|---|---|
+| Convite | `server/emailService.ts` | criação com envio e reenvio de convite (§06) |
+| Redefinição de senha | `server/passwordReset/template.ts` | "Esqueci minha senha" (§04) |
+| Resumo diário | `server/dailyDigest/template.ts` | dias úteis, no horário de cada usuário |
+
+**Convite** — `sendInvitationEmail(params)` é chamado ao criar um convite com envio habilitado e ao reenviar. Se o envio falhar, o convite **permanece válido** — a API responde 502 com o `inviteUrl`, e a tela de equipe exibe o link para cópia.
+
+### Resumo diário
+Cada usuário recebe um e-mail ("Seu Resumo de Tarefas — <data> | Prisma") só com as tarefas e subtarefas **atribuídas a ele**, em workspaces dos quais ainda é membro, nas seções *Atrasados*, *Vencem hoje*, *Próximos itens* (7 dias) e *Em andamento* (sem prazo ou prazo além de 7 dias) — até 15 itens por seção (50 em *Em andamento*). Tarefa concluída = status com `isDone` no projeto; subtarefa concluída = `'Concluído'`. Os itens têm *deep link* `?task=&workspace=` e o botão "Abrir o Prisma" leva a `PUBLIC_APP_URL`. Sem nada pendente, nenhum e-mail é enviado.
+
+- **Quando** — fuso `America/Sao_Paulo`, segunda a sexta, a partir da hora preferida do usuário (padrão 8h).
+- **Como** — `server/dailyDigest/scheduler.ts`: `setInterval` a cada 15 min (e uma vez ~1 min após o boot), com trava contra execuções sobrepostas. Só é iniciado se `DAILY_DIGEST_ENABLED=true` e houver Firestore e provedor de e-mail configurados. Percorre todos os documentos de `users`; o endereço vem do Firebase Auth (com `users/{uid}.email` como fallback).
+- **Sem duplicidade** — antes de enviar, cria `dailyDigestDeliveries/{uid}_{AAAA-MM-DD}` com `create()`, que falha se o documento já existir. O status vai de `sending` para `sent` (com provedor e `messageId`) ou `skipped_empty`; em caso de falha, o documento é apagado para permitir nova tentativa.
+- **Disparo externo** — `POST /api/daily-digest/run` com `Authorization: Bearer <DAILY_DIGEST_CRON_SECRET>` (comparação em tempo constante; 503 sem segredo, 401 se errado). Corpo opcional `{ uid?, force?, dryRun? }`: `force` exige `uid` e ignora dia, hora, preferência e duplicidade; `dryRun` monta o resumo sem enviar. Serve para um cron externo (ex.: cron-job.org) acordar a instância gratuita do Render; pode rodar junto com o agendador interno, já que a trava de entrega evita envios duplos.
+- **Preferências** — `users/{uid}.dailyDigest = { enabled, hour (0–23) }`; ausente = ativado às 8h. **Não há tela para isso**: para desativar ou mudar o horário de alguém, edite o campo no Firestore.
+
+Não há e-mail para menções, comentários ou atribuições — esses eventos ficam só na Caixa de Entrada in-app.
 
 ## 19. Variáveis de ambiente
 
@@ -302,16 +403,20 @@ Documentadas em `.env.example` (raiz do repo); valores reais ficam em `.env`, ig
 |---|---|---|
 | GEMINI_API_KEY | backend | chave da API Gemini — chamadas reais de IA |
 | VITE_FIREBASE_API_KEY / AUTH_DOMAIN / PROJECT_ID / STORAGE_BUCKET / MESSAGING_SENDER_ID / APP_ID | build-time (client) + runtime via `/api/config/firebase` | configuração pública do Firebase client |
-| FIREBASE_SERVICE_ACCOUNT_KEY | backend | credencial do Admin SDK (JSON/base64); sem ela usa Application Default Credentials |
-| FIREBASE_PROJECT_ID | backend | fallback de project id do Admin SDK |
-| EMAIL_PROVIDER | backend | provedor de e-mail (convites e resumo diário): `brevo` (padrão) ou `resend` |
+| FIREBASE_SERVICE_ACCOUNT_KEY | backend, script de migração | credencial do Admin SDK (JSON/base64); sem ela usa Application Default Credentials |
+| FIREBASE_PROJECT_ID | backend | fallback de project id do Admin SDK (padrão `tasks-exitus`) — não está no `.env.example` |
+| EMAIL_PROVIDER | backend | provedor de e-mail: `brevo` (padrão) ou `resend` |
 | EMAIL_PROVIDER_API_KEY | backend | chave da API do provedor de e-mail |
 | EMAIL_FROM | backend | remetente verificado no provedor, ex.: `Prisma <voce@empresa.com.br>` |
-| APP_URL / PUBLIC_APP_URL | backend | URL pública usada para montar links de convite |
+| PUBLIC_APP_URL | backend | URL pública canônica para links de convite e do resumo diário |
+| SHARED_APP_URL / APP_URL | backend | fallbacks da URL pública (`APP_URL` é ignorada se contiver `ais-dev-`); `SHARED_APP_URL` não está no `.env.example` |
+| PASSWORD_RESET_PAGE_URL | backend | URL da página `/redefinir-senha` (https, sem query); padrão `https://task-flow-uthv.onrender.com/redefinir-senha` |
+| DAILY_DIGEST_ENABLED | backend | `true` liga o agendador do resumo diário |
+| DAILY_DIGEST_CRON_SECRET | backend | segredo Bearer de `/api/daily-digest/run` |
 | NODE_ENV | backend | alterna Vite middleware (dev) × estáticos de `dist/` (produção) |
-| DISABLE_HMR | vite.config.ts | desliga HMR/file-watch (ambiente de execução do agente) |
-| **MCP_OAUTH_JWT_SECRET** | backend (server/oauth) | assina/verifica os access tokens JWT do OAuth do MCP — sem ela, `/mcp` responde 503 (ver §24) |
-| **MCP_ISSUER_URL** | backend (server/oauth) | URL emissora (`iss`) usada nos metadados OAuth e nos claims do access token; padrão `https://task-flow-uthv.onrender.com` |
+| DISABLE_HMR | vite.config.ts | desliga HMR/file-watch |
+| MCP_OAUTH_JWT_SECRET | backend (server/oauth) | assina/verifica os access tokens JWT do OAuth do MCP — sem ela, `/mcp` responde 503 (ver §24) |
+| MCP_ISSUER_URL | backend (server/oauth) | URL emissora (`iss`) usada nos metadados OAuth e nos claims do access token; padrão `https://task-flow-uthv.onrender.com` |
 
 ## 20. Desenvolvimento local & deploy
 
@@ -320,6 +425,7 @@ Documentadas em `.env.example` (raiz do repo); valores reais ficam em `.env`, ig
 $ npm install
 $ npm run dev      # tsx server.ts — Express + Vite middleware (HMR), porta 3000
 $ npm run lint     # tsc --noEmit
+$ npm test         # bun test
 ```
 
 **Produção**
@@ -330,12 +436,20 @@ $ npm run build
 $ npm run start    # node dist/server.cjs — serve dist/ + /api/*, porta 3000
 ```
 
-Não há `Dockerfile` nem workflows de CI (`.github/workflows`) no repositório. Há, sim, `firebase.json` (aponta `firestore.rules` e `firestore.indexes.json`, banco `southamerica-east1`) e `.firebaserc` (projeto padrão `tasks-exitus`) — usados só para deploy das regras/índices do Firestore via Firebase CLI, não para hospedar a aplicação. Comentários em `server.ts` e `.env.example` (URLs `ais-dev-*`/`ais-pre-*`, injeção automática de `GEMINI_API_KEY`/`APP_URL`) indicam ambiente de hospedagem Google AI Studio / Cloud Run; o valor padrão de `MCP_ISSUER_URL` (`https://task-flow-uthv.onrender.com`, ver §24) sugere que a instância pública também já foi hospedada no Render.
+Não há `Dockerfile` nem workflows de CI (`.github/workflows`) no repositório. Há `firebase.json` (aponta `firestore.rules` e `firestore.indexes.json`, banco `southamerica-east1`) e `.firebaserc` (projeto padrão `tasks-exitus`) — usados só para deploy das regras/índices via Firebase CLI. **Mudanças em `firestore.rules` (como a restrição de domínio e os status por projeto) só valem depois de `firebase deploy --only firestore:rules`.** Os valores padrão de URLs (`task-flow-uthv.onrender.com`) indicam que a instância pública está hospedada no Render.
+
+**Administração de contas** — usuários são criados pelo administrador no Firebase Authentication (e-mail @px.com.br, com `emailVerified` marcado para poderem aceitar convites). O nome exibido é editado em `users/{uid}.displayName` no Firestore.
 
 ## 21. Principais fluxos do sistema
 
+**Fluxo — Primeiro acesso de um colaborador**
+1. **Conta** — O administrador cria a conta @px.com.br no Firebase Authentication.
+2. **Senha** — O colaborador usa "Esqueci minha senha"; o backend envia o link e ele define a senha em `/redefinir-senha`.
+3. **Login** — Ao entrar, `users/{uid}` é criado/sincronizado; o nome pode ser ajustado depois em `displayName`.
+4. **Workspace** — Um Owner/Admin o convida (fluxo abaixo) para entrar num workspace.
+
 **Fluxo — Tarefa nova com subtarefas geradas por IA**
-1. **Criação** — Usuário abre `TaskModal`, preenche título/descrição/projeto; pode pedir sugestão de prioridade à IA antes de salvar (`/api/ai/suggest-priority`).
+1. **Criação** — Usuário abre `TaskModal`, preenche título/descrição/projeto; o status vem preenchido com o status inicial do projeto; pode pedir sugestão de prioridade à IA (`/api/ai/suggest-priority`).
 2. **Persistência** — `createTask` grava em `tasks` com `progress: 0` e contadores zerados.
 3. **Sugerir Subtarefas** — No detalhe da tarefa, aciona `/api/ai/subtasks` (Gemini ou heurística); sugestões aparecem para aprovação individual ou em lote.
 4. **Progresso automático** — Cada subtarefa aceita/concluída recalcula `progress` da tarefa-pai e gera uma entrada em `ActivityLog`.
@@ -347,23 +461,34 @@ Não há `Dockerfile` nem workflows de CI (`.github/workflows`) no repositório.
 
 **Fluxo — Convite → ingresso no workspace**
 1. **Owner/Admin convida** — `POST /api/invitations` grava o convite e dispara e-mail pelo provedor configurado (se escolhido "Enviar por e-mail").
-2. **Convidado abre o link** — Token capturado da URL → `sessionStorage`; `/api/invitations/validate` alimenta o contexto do `AuthModal`.
-3. **Login/cadastro** — Com o mesmo e-mail do convite; exige e-mail verificado no Firebase Auth.
-4. **Aceite atômico** — `POST /api/invitations/accept` cria o vínculo em `workspaceMembers` e marca o convite como aceito, numa única transação.
+2. **Convidado abre o link** — Token capturado da URL → `sessionStorage`; `/api/invitations/validate` alimenta o banner do `AuthModal`.
+3. **Login** — Com a conta @px.com.br do mesmo e-mail do convite (já criada pelo administrador e com e-mail verificado).
+4. **Aceite atômico** — No `AcceptInviteModal`, `POST /api/invitations/accept` cria o vínculo em `workspaceMembers` e marca o convite como aceito, numa única transação.
+
+**Fluxo — Resumo diário**
+1. **Agendamento** — A cada 15 min (ou por chamada externa a `/api/daily-digest/run`), o servidor percorre os usuários.
+2. **Elegibilidade** — Dia útil, hora ≥ hora preferida, resumo ativado e ainda não enviado hoje (trava em `dailyDigestDeliveries`).
+3. **Envio** — Monta as seções a partir das tarefas/subtarefas atribuídas ao usuário e envia pelo provedor; sem pendências, registra `skipped_empty`.
 
 ## 22. Observações técnicas
 
 Pontos de atenção identificados durante o levantamento — úteis para priorização futura, não bloqueiam o uso atual do sistema.
 
-> **Gap:** Dashboard → "Distribuição por Status" ignora status personalizados (§13).
+> **Gap:** aceitar convite exige `emailVerified`, mas o app não tem mais fluxo de verificação de e-mail — contas criadas sem esse campo marcado não conseguem aceitar convites (§06).
 
-> **Gap:** `createTag` ainda pode "perder" uma tag após reload se a escrita no Firestore falhar silenciosamente — mesmo padrão que existia em `createStatus` antes da correção (§11).
+> **Gap:** `POST /api/invitations` aceita e-mails de qualquer domínio; convites fora de @px.com.br nunca podem ser aceitos (§06).
 
-> **Gap:** `signInAsDemo` permanece no `authService`/`AuthContext` sem nenhum chamador na UI atual (§04) — candidato a remoção caso não haja plano de reuso.
+> **Gap:** não há tela para o usuário desativar o resumo diário ou mudar o horário — só editando `users/{uid}.dailyDigest` no Firestore (§18).
 
-> **Info:** o card "Insight de Task Flow IA" do Dashboard não chama a API de IA — é um texto heurístico local (§13/§14); só "Resumo Task Flow IA", "Sugerir Subtarefas", sugestão de prioridade e melhoria de descrição chamam o Gemini de fato.
+> **Gap:** `deleteProject` não apaga os documentos de status do projeto no Firestore (só no modo local) — ficam órfãos na coleção `statuses`.
 
-> **Info:** todas as rotas `/api/ai/*` estão publicamente acessíveis (sem `verifyAuthToken`) — diferente das rotas de convites/workspace, que exigem Bearer token.
+> **Gap:** `create_task`/`update_task` no MCP aceitam qualquer nome de status, sem validar contra a lista do projeto; um nome desconhecido aparece como coluna extra no Kanban (§28).
+
+> **Info:** os rate limiters da redefinição de senha ficam em memória, por instância — reiniciar o servidor zera os contadores, e várias instâncias não compartilham limites (§04).
+
+> **Info:** restos do nome antigo "TaskFlow" ainda aparecem fora da UI do app: descrições/nome das tools e do servidor MCP (`taskflow-mcp-server`, "TaskFlow MCP Server"), o workspace padrão "TaskFlow HQ", os prompts enviados ao Gemini e as chaves de `localStorage` (`taskflow_*`). O título do modal de resumo de projeto ainda diz "Resumo Inteligente Gemini", e o cabeçalho mostra "Proprietário" para todo usuário.
+
+> **Info:** o comentário de `.env.example` sobre `MCP_OAUTH_JWT_SECRET` ainda fala em "etapa futura", e `FIREBASE_PROJECT_ID`/`SHARED_APP_URL` são lidas pelo código mas não estão documentadas lá (§19).
 
 ---
 
@@ -409,7 +534,7 @@ Cada arquivo de tool exporta uma única função `registerXxxTool(server, ctx)`,
 4. **Troca por tokens** — `POST /token` (`tokenHandler` do SDK MCP) troca o código — validando `code_verifier` contra o `code_challenge` salvo — por um **access token JWT** (HS256, assinado com `MCP_OAUTH_JWT_SECRET`, claims `iss/aud/sub/client_id/scope/jti`, **TTL de 1 hora**) e um **refresh token** (persistido só como hash em `oauthRefreshTokens`, **TTL de 30 dias**, rotacionado a cada uso via `grant_type=refresh_token`). O código só pode ser trocado uma vez (`used: true` após o uso).
 
 ### Verificação em /mcp
-O middleware `mcpBearerAuth` usa `requireBearerAuth({ verifier: oauthProvider, resourceMetadataUrl })` do SDK MCP, que já cuida do header `WWW-Authenticate`/401 padrão. Ele chama `provider.verifyAccessToken(token)`, que verifica a assinatura/expiração do JWT e devolve `extra.firebaseUid = claims.sub` — esse valor (nunca um dado enviado pelo cliente) é o único repassado ao `McpToolContext` de cada requisição, e é a partir dele que `resolveUserWorkspace`/`getWorkspaceRole` (§25) determinam workspace e papel.
+O middleware `mcpBearerAuth` usa `requireBearerAuth({ verifier: oauthProvider, resourceMetadataUrl })` do SDK MCP, que já cuida do header `WWW-Authenticate`/401 padrão. Ele chama `provider.verifyAccessToken(token)`, que verifica a assinatura/expiração do JWT e devolve `extra.firebaseUid = claims.sub` — esse valor (nunca um dado enviado pelo cliente) é o único repassado ao `McpToolContext` de cada requisição, e é a partir dele que `resolveUserWorkspace`/`getWorkspaceRole` (§25) determinam workspace e papel. Antes de criar o servidor MCP, `server.ts` também confere com `isUidFromAllowedDomain` se esse usuário tem e-mail @px.com.br; caso contrário, responde com erro JSON-RPC `-32001` (§04).
 
 > Metadados do authorization server (`/.well-known/oauth-authorization-server`) e do resource server (`/.well-known/oauth-protected-resource`) são gerados pelos helpers `createOAuthMetadata`/`mcpAuthMetadataRouter` do próprio SDK MCP, sem rotas customizadas. Emissor (`iss`) configurável via `MCP_ISSUER_URL` (ver §19).
 
@@ -433,6 +558,9 @@ Tools sem um ID de recurso de entrada (`get_workspace_info`, `list_projects`, `l
 | Função | Tipo | O que faz |
 |---|---|---|
 | `getProjectsByWorkspace` | leitura | Todos os projetos de um workspace |
+| `getStatusesByWorkspace` | leitura | Todos os documentos de `statuses` de um workspace |
+| `getProjectStatusDocs` | leitura | Lista de status do projeto: os documentos próprios, se inicializada; senão, a lista legada do workspace (§11) |
+| `getStatusByRole` | leitura | Status com o papel pedido (`isDefault`/`isDone`) de menor `order`, ou `undefined` |
 | `getProjectById` | leitura | Um projeto por ID, ou `null` |
 | `getTasksByWorkspace` | leitura | Tarefas de um workspace, com `projectId` opcional |
 | `getTaskById` | leitura | Uma tarefa por ID, ou `null` |
@@ -440,13 +568,13 @@ Tools sem um ID de recurso de entrada (`get_workspace_info`, `list_projects`, `l
 | `getSubtaskById` | leitura | Uma subtarefa por ID, ou `null` |
 | `getUserDisplayName` | leitura | Lê `users/{uid}.displayName`; `undefined` (nunca string vazia) se ausente |
 | `searchWorkspaceContent` | leitura | Carrega projetos+tarefas do workspace e filtra em memória por substring (case-insensitive) |
-| `createProjectDoc` | escrita | Gera `id: 'proj_' + Date.now()`, grava com `createdAt` |
+| `createProjectDoc` | escrita | Gera `id: 'proj_' + Date.now()`, grava com `createdAt` e, no mesmo batch, a lista inicial de status do projeto (§11) |
 | `createTaskDoc` | escrita | Gera `id: 'task_' + Date.now()`, zera `subtasksCount/completedSubtasksCount/progress` |
 | `createSubtaskDoc` | escrita | Gera `id: 'sub_' + Date.now() + '_' + rand`; sempre chama `syncSubtaskStats` depois |
 | `updateTaskDoc` | escrita | `tasks/{id}.update(updates)` — só os campos passados pela tool |
 | `updateSubtaskDoc` | escrita | `subtasks/{id}.update(updates)`; se `updates.status` foi informado, chama `syncSubtaskStats` em seguida |
 
-`syncSubtaskStats` (privada do módulo) espelha `dbService._syncSubtaskStats`/`toggleSubtask`: relê todas as subtarefas da tarefa-pai, recalcula `subtasksCount`, `completedSubtasksCount` e `progress` (arredondado; 100 se a própria tarefa já estiver "Concluído" e não houver subtarefas) e grava na tarefa via `update()`. É a única forma de manter esses contadores corretos quando a subtarefa é criada ou tem o status alterado por uma tool MCP, já que esse caminho não passa pelo `dbService.ts` do frontend.
+`syncSubtaskStats` (privada do módulo) espelha `dbService._syncSubtaskStats`/`toggleSubtask`: relê todas as subtarefas da tarefa-pai, recalcula `subtasksCount`, `completedSubtasksCount` e `progress` (arredondado; 100 se o status da própria tarefa for o de conclusão do projeto e não houver subtarefas) e grava na tarefa via `update()`. É a única forma de manter esses contadores corretos quando a subtarefa é criada ou tem o status alterado por uma tool MCP, já que esse caminho não passa pelo `dbService.ts` do frontend.
 
 > Nenhuma função de escrita aqui aceita nem propaga `undefined`: cada tool só inclui no objeto de atualização os campos efetivamente informados (via atribuição condicional, não `stripUndefined`), então um campo omitido nunca chega ao `.set()`/`.update()` do Admin SDK.
 
@@ -494,16 +622,16 @@ Todas exigem que o papel do usuário no workspace do recurso permita escrita —
 | `update_subtask` | `subtaskId, title?, status?, priority?, assigneeId?, dueDate?` | workspace real do `subtaskId` (via sua tarefa-pai) |
 
 ### create_project
-Workspace resolvido pelo próprio usuário (não há recurso-pai). Defaults quando omitidos: `description: ''`, `color: '#3B82F6'`, `status: 'Planejamento'`, `priority: 'Média'`, `memberIds: []`; `leadId` ausente vira o próprio usuário autenticado. `leadName` é resolvido via `getUserDisplayName(leadId)` e só incluído se encontrado. Grava via `createProjectDoc`.
+Workspace resolvido pelo próprio usuário (não há recurso-pai). Defaults quando omitidos: `description: ''`, `color: '#3B82F6'`, `status: 'Planejamento'`, `priority: 'Média'`, `memberIds: []`; `leadId` ausente vira o próprio usuário autenticado. `leadName` é resolvido via `getUserDisplayName(leadId)` e só incluído se encontrado. Grava via `createProjectDoc`, que também cria a lista inicial de status do projeto.
 
 ### create_task
-`projectId` obrigatório (uso interno, via `list_projects`) — o projeto é buscado por ID e seu `workspaceId` real vira o da tarefa (nunca um valor à parte). `creatorId` é sempre o usuário autenticado (nunca um parâmetro); `creatorName` resolvido via `getUserDisplayName`, com `'Usuário'` como fallback. `assigneeId` opcional (uso interno) resolve `assigneeName` do mesmo jeito, omitido se não encontrado. Defaults: `status: 'Backlog'`, `priority: 'Média'`, `tags: []`, `collaboratorIds: []`. Grava via `createTaskDoc` (contadores de subtarefa zerados).
+`projectId` obrigatório (uso interno, via `list_projects`) — o projeto é buscado por ID e seu `workspaceId` real vira o da tarefa (nunca um valor à parte). `creatorId` é sempre o usuário autenticado (nunca um parâmetro); `creatorName` resolvido via `getUserDisplayName`, com `'Usuário'` como fallback. `assigneeId` opcional (uso interno) resolve `assigneeName` do mesmo jeito, omitido se não encontrado. Sem `status` informado, usa o **status inicial do projeto** (`getStatusByRole(..., 'isDefault')`); se o projeto não tiver status inicial, a tool devolve erro e não cria nada. Um `status` informado é aceito como qualquer string não vazia, sem validação contra a lista do projeto. Demais defaults: `priority: 'Média'`, `tags: []`, `collaboratorIds: []`. Grava via `createTaskDoc` (contadores de subtarefa zerados).
 
 ### create_subtask
 `taskId` obrigatório (uso interno) — a tarefa é buscada por ID; `workspaceId` e `projectId` da subtarefa vêm **dela**, nunca de parâmetros (o modelo não precisa nem pode informá-los). Default `status: 'Pendente'`. Grava via `createSubtaskDoc`, que sempre recalcula `subtasksCount/completedSubtasksCount/progress` da tarefa-pai depois (§26).
 
 ### update_task
-`taskId` obrigatório; todos os demais campos são opcionais e só os informados são alterados — os demais permanecem exatamente como estavam (atualização parcial via `.update()`, nunca um `.set()` que sobrescreveria o documento inteiro). `workspaceId`, `creatorId` e `projectId` nunca fazem parte do payload de atualização — permanecem imutáveis, no mesmo espírito das restrições de `firestore.rules` para `tasks` (§17), mesmo essas regras não se aplicando ao Admin SDK. Informar `assigneeId` resolve `assigneeName` de novo; nenhum campo informado → erro ("nenhum campo para atualizar"). `status` aceita qualquer string não vazia (mesmo campo livre do `Task.status` do domínio, §07) — a tool não valida contra a lista de status do workspace.
+`taskId` obrigatório; todos os demais campos são opcionais e só os informados são alterados — os demais permanecem exatamente como estavam (atualização parcial via `.update()`, nunca um `.set()` que sobrescreveria o documento inteiro). `workspaceId`, `creatorId` e `projectId` nunca fazem parte do payload de atualização — permanecem imutáveis, no mesmo espírito das restrições de `firestore.rules` para `tasks` (§17), mesmo essas regras não se aplicando ao Admin SDK. Informar `assigneeId` resolve `assigneeName` de novo; nenhum campo informado → erro ("nenhum campo para atualizar"). `status` aceita qualquer string não vazia (mesmo campo livre do `Task.status` do domínio, §07) — a tool não valida contra a lista de status do projeto; um nome desconhecido aparece como coluna extra no Kanban.
 
 ### update_subtask
 `subtaskId` obrigatório; mesmo padrão de atualização parcial do `update_task`, mas sobre os campos que `Subtask` realmente tem: `title`, `status` (enum `'Pendente' | 'Concluído'`), `priority`, `assigneeId` e `dueDate` — não existem `description` nem `startDate` em subtarefa. `workspaceId` e `taskId` nunca são alterados. Quando `status` está entre os campos atualizados, `updateSubtaskDoc` automaticamente recalcula os contadores/progresso da tarefa-pai (§26) — o mesmo efeito que `dbService.toggleSubtask` tem no client SDK (§09).
@@ -514,12 +642,12 @@ As 11 tools registradas em `server/mcp/server.ts` hoje são exatamente as listad
 
 > **Não implementado:** **create_workspace** (ou qualquer criação/edição de workspace) — um agente MCP só pode operar dentro do workspace já resolvido para o usuário autenticado (§25); não há como criar um novo workspace, renomear o existente, nem gerenciar membros/convites por essa via.
 
-> **Não implementado:** **Exclusão** de qualquer entidade — não existem `delete_project`, `delete_task` nem `delete_subtask`. Uma vez criado por uma tool MCP, um registro só pode ser removido pela UI do TaskFlow (client SDK).
+> **Não implementado:** **Exclusão** de qualquer entidade — não existem `delete_project`, `delete_task` nem `delete_subtask`. Uma vez criado por uma tool MCP, um registro só pode ser removido pela UI do Prisma (client SDK).
 
-> **Não implementado:** nenhuma outra mutação de domínio: sem tools para comentários (§10), status/tags personalizados (§11), anexos, notificações, convites/membros (§06) ou duplicação de tarefa. Também não há uma tool de listagem de membros do workspace — por isso `leadId`/`assigneeId` são sempre opcionais e de uso interno: o modelo só consegue atribuí-los quando já conhece o `uid` por outro meio da conversa, nunca "escolhendo" um membro por nome através do MCP.
+> **Não implementado:** nenhuma outra mutação de domínio: sem tools para comentários (§10), gerenciamento de status/tags (§11), anexos, notificações, convites/membros (§06) ou duplicação de tarefa. Também não há uma tool de listagem de membros do workspace — por isso `leadId`/`assigneeId` são sempre opcionais e de uso interno: o modelo só consegue atribuí-los quando já conhece o `uid` por outro meio da conversa, nunca "escolhendo" um membro por nome através do MCP.
 
 Qualquer uma dessas capacidades, se adicionada no futuro, seguiria o mesmo padrão descrito em §23–§26: um novo arquivo em `server/mcp/tools/`, autorização via `workspaceAuthz.ts` e acesso ao Firestore via `dataAccess.ts` — nunca importando `src/firebase/dbService.ts` do frontend.
 
 ---
 
-*Documento gerado por leitura direta do código-fonte em `/home/user/Exitus-Tasks` — nenhum arquivo de aplicação foi alterado, nenhum commit foi criado para produzi-lo. commit `408b440` · branch `main` · 14/09/2026.*
+*Documento gerado por leitura direta do código-fonte. commit `2853e53` · branch `main` · 22/10/2026.*
