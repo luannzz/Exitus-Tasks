@@ -527,26 +527,15 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             <span className="text-xs text-slate-400 font-mono">#{currentTask.id.slice(-6)}</span>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleDuplicate}
-              title="Duplicar Tarefa"
-              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded-full transition-colors text-xs flex items-center gap-1"
-            >
-              <Copy className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Duplicar</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleDelete}
-              title="Excluir Tarefa"
-              className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-full transition-colors text-xs flex items-center gap-1 ml-1"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Excluir</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar"
+            title="Fechar"
+            className="w-10 h-10 grid place-items-center shrink-0 text-slate-600 bg-white border border-slate-200 hover:border-brand-600 hover:text-slate-900 rounded-full transition-colors ml-4 -mr-1"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Modal Main Content (2 columns on desktop) */}
@@ -1213,133 +1202,157 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
           </div>
 
           {/* Right Column: Properties Sidebar */}
-          <div className="lg:col-span-4 p-6 bg-slate-50/40 space-y-5">
-            {/* Progress Calculator Display */}
-            <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-sm">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  Progresso
-                </span>
-                <span className="text-xs font-bold text-brand-700">{calculatedProgress}%</span>
+          <div className="lg:col-span-4 p-6 bg-slate-50/40 flex flex-col">
+            <div className="space-y-5">
+              {/* Progress Calculator Display */}
+              <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-sm">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    Progresso
+                  </span>
+                  <span className="text-xs font-bold text-brand-700">{calculatedProgress}%</span>
+                </div>
+                <ProgressBar progress={calculatedProgress} size="md" color="brand" />
+                <p className="text-[11px] text-slate-400 mt-2">
+                  {totalSubtasks > 0
+                    ? `Calculado: ${completedSubtasks} de ${totalSubtasks} subtarefas concluídas`
+                    : 'Nenhuma subtarefa adicionada'}
+                </p>
               </div>
-              <ProgressBar progress={calculatedProgress} size="md" color="brand" />
-              <p className="text-[11px] text-slate-400 mt-2">
-                {totalSubtasks > 0
-                  ? `Calculado: ${completedSubtasks} de ${totalSubtasks} subtarefas concluídas`
-                  : 'Nenhuma subtarefa adicionada'}
-              </p>
-            </div>
-
-            {/* Status Selector */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
-                Status
-              </label>
-              <StatusSelect
-                projectId={currentTask.projectId}
-                value={status}
-                onChange={(newStatus) => {
-                  setStatus(newStatus);
-                  handleFieldChange({ status: newStatus });
+  
+              {/* Status Selector */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                  Status
+                </label>
+                <StatusSelect
+                  projectId={currentTask.projectId}
+                  value={status}
+                  onChange={(newStatus) => {
+                    setStatus(newStatus);
+                    handleFieldChange({ status: newStatus });
+                  }}
+                />
+              </div>
+  
+              {/* Priority Selector */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                  Prioridade
+                </label>
+                <select
+                  value={priority}
+                  onChange={(e) => {
+                    const newPriority = e.target.value as PriorityLevel;
+                    setPriority(newPriority);
+                    handleFieldChange({ priority: newPriority });
+                  }}
+                  className="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                >
+                  <option value="Baixa">Baixa</option>
+                  <option value="Média">Média</option>
+                  <option value="Alta">Alta</option>
+                  <option value="Urgente">Urgente</option>
+                </select>
+              </div>
+  
+              {/* Assignee Selector */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                  Responsável
+                </label>
+                <select
+                  value={assigneeId}
+                  onChange={(e) => {
+                    const newId = e.target.value;
+                    const member = members.find((m) => m.userId === newId);
+                    setAssigneeId(newId);
+                    handleFieldChange({
+                      assigneeId: newId,
+                      assigneeName: member?.displayName || '',
+                      assigneePhoto: member?.photoURL,
+                    });
+                  }}
+                  className="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                >
+                  <option value="">Não atribuído</option>
+                  {members.map((m) => (
+                    <option key={m.id} value={m.userId}>
+                      {m.displayName} ({ROLE_LABELS[m.role] || m.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+  
+              {/* Dates: Start and Due Date */}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                    Início
+                  </label>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => {
+                      setStartDate(e.target.value);
+                      handleFieldChange({ startDate: e.target.value });
+                    }}
+                    className="w-full text-xs bg-white border border-slate-200 rounded-lg p-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  />
+                </div>
+  
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                    Prazo
+                  </label>
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => {
+                      setDueDate(e.target.value);
+                      handleFieldChange({ dueDate: e.target.value });
+                    }}
+                    className="w-full text-xs bg-white border border-slate-200 rounded-lg p-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  />
+                </div>
+              </div>
+  
+              {/* Tags selector */}
+              <TagPicker
+                selectedTags={selectedTags}
+                onChange={(updated) => {
+                  setSelectedTags(updated);
+                  handleFieldChange({ tags: updated });
                 }}
               />
-            </div>
-
-            {/* Priority Selector */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
-                Prioridade
-              </label>
-              <select
-                value={priority}
-                onChange={(e) => {
-                  const newPriority = e.target.value as PriorityLevel;
-                  setPriority(newPriority);
-                  handleFieldChange({ priority: newPriority });
-                }}
-                className="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-              >
-                <option value="Baixa">Baixa</option>
-                <option value="Média">Média</option>
-                <option value="Alta">Alta</option>
-                <option value="Urgente">Urgente</option>
-              </select>
-            </div>
-
-            {/* Assignee Selector */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
-                Responsável
-              </label>
-              <select
-                value={assigneeId}
-                onChange={(e) => {
-                  const newId = e.target.value;
-                  const member = members.find((m) => m.userId === newId);
-                  setAssigneeId(newId);
-                  handleFieldChange({
-                    assigneeId: newId,
-                    assigneeName: member?.displayName || '',
-                    assigneePhoto: member?.photoURL,
-                  });
-                }}
-                className="w-full text-xs font-medium bg-white border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-              >
-                <option value="">Não atribuído</option>
-                {members.map((m) => (
-                  <option key={m.id} value={m.userId}>
-                    {m.displayName} ({ROLE_LABELS[m.role] || m.role})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Dates: Start and Due Date */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
-                  Início
-                </label>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => {
-                    setStartDate(e.target.value);
-                    handleFieldChange({ startDate: e.target.value });
-                  }}
-                  className="w-full text-xs bg-white border border-slate-200 rounded-lg p-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
-                  Prazo
-                </label>
-                <input
-                  type="date"
-                  value={dueDate}
-                  onChange={(e) => {
-                    setDueDate(e.target.value);
-                    handleFieldChange({ dueDate: e.target.value });
-                  }}
-                  className="w-full text-xs bg-white border border-slate-200 rounded-lg p-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                />
+  
+              {/* Metadata Footer */}
+              <div className="pt-4 border-t border-slate-200/80 text-[11px] text-slate-400 space-y-1">
+                <p>Criada por: {resolveMemberName(members, currentTask.creatorId, currentTask.creatorName) || 'Sistema'}</p>
+                <p>Data de criação: {new Date(currentTask.createdAt).toLocaleDateString('pt-BR')}</p>
               </div>
             </div>
 
-            {/* Tags selector */}
-            <TagPicker
-              selectedTags={selectedTags}
-              onChange={(updated) => {
-                setSelectedTags(updated);
-                handleFieldChange({ tags: updated });
-              }}
-            />
-
-            {/* Metadata Footer */}
-            <div className="pt-4 border-t border-slate-200/80 text-[11px] text-slate-400 space-y-1">
-              <p>Criada por: {resolveMemberName(members, currentTask.creatorId, currentTask.creatorName) || 'Sistema'}</p>
-              <p>Data de criação: {new Date(currentTask.createdAt).toLocaleDateString('pt-BR')}</p>
+            {/* Actions Footer: mt-auto ancora no fim da coluna mesmo com conteúdo curto */}
+            <div className="mt-auto pt-6 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleDuplicate}
+                title="Duplicar Tarefa"
+                className="flex-1 h-10 px-4 text-sm font-bold text-slate-900 bg-white border-[1.5px] border-slate-300 hover:border-brand-600 rounded-full transition-colors flex items-center justify-center gap-2"
+              >
+                <Copy className="w-4 h-4" />
+                Duplicar
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                title="Excluir Tarefa"
+                className="flex-1 h-10 px-4 text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-xs rounded-full transition-colors flex items-center justify-center gap-2"
+              >
+                <Trash2 className="w-4 h-4" />
+                Excluir
+              </button>
             </div>
           </div>
         </div>
