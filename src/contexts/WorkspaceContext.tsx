@@ -329,10 +329,17 @@ useEffect(() => {
 
   const duplicateTask = async (id: string) => {
     if (!user) return null;
-    const newTask = await dbService.duplicateTask(id, { uid: user.uid, displayName: user.displayName });
+    let newTask: Task | null = null;
+    try {
+      newTask = await dbService.duplicateTask(id, { uid: user.uid, displayName: user.displayName });
+    } catch (e) {
+      console.error(e);
+    }
     if (newTask) {
       setTasks((prev) => dedupeById([newTask, ...prev]));
       showToast('Tarefa duplicada com sucesso!', 'success');
+    } else {
+      showToast('Não foi possível duplicar a tarefa.', 'error');
     }
     return newTask;
   };

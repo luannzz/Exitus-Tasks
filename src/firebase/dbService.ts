@@ -1688,6 +1688,63 @@ export const dbService = {
   },
 
   async duplicateTask(taskId: string, user: { uid: string; displayName: string }): Promise<Task | null> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const origSnap = await getDoc(doc(db, 'tasks', taskId));
+        if (!origSnap.exists()) return null;
+        const orig = { ...origSnap.data(), id: origSnap.id } as Task;
+
+        const [{ docs, tasks }, subtasksToCopy] = await Promise.all([
+          this._loadStatusState(orig.workspaceId),
+          this.getSubtasks(taskId, orig.workspaceId),
+        ]);
+        const initialStatus =
+          getInitialStatus(resolveProjectStatuses(docs, tasks, orig.workspaceId, orig.projectId)) || orig.status;
+
+        const newId = 'task_' + Date.now();
+        const now = new Date().toISOString();
+        const duplicatedTask: Task = {
+          ...orig,
+          id: newId,
+          title: `${orig.title} (Cópia)`,
+          creatorId: user.uid,
+          creatorName: user.displayName,
+          createdAt: now,
+          status: initialStatus,
+          progress: 0,
+          subtasksCount: subtasksToCopy.length,
+          completedSubtasksCount: 0,
+        };
+
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'tasks', newId), stripUndefined(duplicatedTask));
+        subtasksToCopy.forEach((st, i) => {
+          const subId = 'sub_' + Date.now() + '_' + i;
+          batch.set(
+            doc(db!, 'subtasks', subId),
+            stripUndefined({ ...st, id: subId, taskId: newId, status: 'Pendente', createdAt: now })
+          );
+        });
+        await batch.commit();
+
+        await this._logActivity({
+          taskId: newId,
+          workspaceId: orig.workspaceId,
+          userId: user.uid,
+          userName: user.displayName,
+          action: 'Criou a tarefa',
+          details: `Tarefa "${duplicatedTask.title}" duplicada de "${orig.title}".`,
+        });
+        notifyLocalListeners();
+        return duplicatedTask;
+      } catch (e) {
+        console.error('TaskFlow: Firestore duplicateTask error:', e);
+        if (isAuthenticatedFirestoreUser()) {
+          throw e;
+        }
+      }
+    }
+
     const store = getLocalStore();
     const orig = store.tasks.find((t) => t.id === taskId);
     if (!orig) return null;
