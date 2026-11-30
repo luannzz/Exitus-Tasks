@@ -1,0 +1,538 @@
+[
+ {
+  "id": "00",
+  "type": "title",
+  "title": "Manual de uso do Prisma",
+  "kicker": "Vídeo tutorial",
+  "caption": "Projetos, tarefas e equipe em um só lugar",
+  "say": "Olá! Neste vídeo você vai conhecer o Prisma, o sistema de gestão de projetos e tarefas da equipe. Vamos ver os conceitos principais e, depois, cada tela, passo a passo."
+ },
+ {
+  "id": "01",
+  "type": "concepts",
+  "title": "Os conceitos do Prisma",
+  "kicker": "Antes de começar",
+  "say": "Primeiro, quatro conceitos. O workspace é o espaço de trabalho geral, onde estão todos os setores da empresa. Dentro dele, cada setor é um projeto: Comercial, Marketing, Tráfego Pago, e assim por diante. Cada projeto reúne as tarefas daquele setor, com responsável, prioridade e prazo. E cada tarefa pode ser quebrada em subtarefas, que calculam sozinhas o progresso."
+ },
+ {
+  "id": "02",
+  "img": "01-login",
+  "title": "Entrando no Prisma",
+  "kicker": "Acesso",
+  "caption": "Somente contas @px.com.br · contas criadas pelo administrador",
+  "pins": [
+   [
+    36.4,
+    47.5
+   ],
+   [
+    54.7,
+    53
+   ]
+  ],
+  "focus": [
+   50,
+   45
+  ],
+  "say": "O acesso é exclusivo para contas arroba p x ponto com ponto b r, criadas pelo administrador. No primeiro acesso, clique em Esqueceu a senha, informe seu e-mail e siga o link que chega na sua caixa de entrada para definir a senha. Depois, é só entrar com e-mail e senha."
+ },
+ {
+  "id": "03",
+  "img": "03-painel",
+  "title": "A interface",
+  "kicker": "Visão geral",
+  "caption": "Barra lateral para navegar · cabeçalho para ações rápidas",
+  "pins": [
+   [
+    0.5,
+    11.1
+   ],
+   [
+    3.4,
+    21.5
+   ],
+   [
+    2.7,
+    56.8
+   ],
+   [
+    19.1,
+    3.5
+   ],
+   [
+    71.8,
+    3.5
+   ],
+   [
+    84.2,
+    6.2,
+    "up"
+   ]
+  ],
+  "focus": [
+   40,
+   30
+  ],
+  "say": "Esta é a tela principal. À esquerda, a barra lateral: no topo, o seletor de workspace; depois, o menu com Painel, Caixa de Entrada, Projetos, Minhas Tarefas, Calendário e Equipe; e, abaixo, a lista de projetos, ou seja, os setores, cada um com o número de tarefas. No cabeçalho ficam a busca, o botão Nova Tarefa e o sino de notificações."
+ },
+ {
+  "id": "04",
+  "img": "03-painel",
+  "title": "Painel",
+  "kicker": "Tela inicial",
+  "caption": "Indicadores, suas tarefas ativas e atividade da equipe",
+  "pins": [
+   [
+    21.4,
+    43.9
+   ],
+   [
+    47.7,
+    43.9
+   ],
+   [
+    74,
+    43.9
+   ],
+   [
+    21.4,
+    63.3
+   ],
+   [
+    76.7,
+    63.3
+   ]
+  ],
+  "focus": [
+   62,
+   55
+  ],
+  "say": "O Painel é um resumo do workspace inteiro. Os três indicadores mostram quantos setores estão ativos, as tarefas pendentes e as tarefas atrasadas. Logo abaixo, suas tarefas ativas, ordenadas por prazo, que você pode concluir ali mesmo, e a atividade recente da equipe."
+ },
+ {
+  "id": "05",
+  "img": "03b-painel-baixo",
+  "title": "Painel",
+  "kicker": "Tela inicial",
+  "caption": "Distribuição por status e prioridade · progresso de cada setor",
+  "pins": [
+   [
+    21.1,
+    21.3
+   ],
+   [
+    60.6,
+    21.3
+   ],
+   [
+    22.8,
+    56.4
+   ]
+  ],
+  "focus": [
+   58,
+   50
+  ],
+  "say": "Rolando a página, você vê a distribuição das tarefas por status e por prioridade, e um cartão para cada setor, com a barra de progresso das tarefas."
+ },
+ {
+  "id": "06",
+  "img": "06-caixa-entrada",
+  "title": "Caixa de Entrada",
+  "kicker": "Notificações",
+  "caption": "Menções, atribuições, comentários e prazos — em tempo real",
+  "pins": [
+   [
+    23.9,
+    25.8
+   ],
+   [
+    58.3,
+    13.9
+   ]
+  ],
+  "focus": [
+   45,
+   40
+  ],
+  "say": "Na Caixa de Entrada chegam as notificações destinadas a você: menções, novas tarefas atribuídas, comentários, prazos próximos e atrasos. Clique em uma notificação para abrir a tarefa. Você também pode marcar todas como lidas ou limpar a lista."
+ },
+ {
+  "id": "07",
+  "img": "04-troca-workspace",
+  "title": "Workspace",
+  "kicker": "Espaços de trabalho",
+  "caption": "O espaço geral, onde ficam todos os setores",
+  "pins": [
+   [
+    0.5,
+    11.1
+   ],
+   [
+    1.6,
+    24.6
+   ]
+  ],
+  "focus": [
+   25,
+   30
+  ],
+  "say": "O workspace é o espaço geral da empresa: todos os setores, tarefas e pessoas ficam dentro dele. O nome do workspace aparece no topo da barra lateral. Se você participar de mais de um, clique no nome para trocar. Lembre-se: os dados de um workspace não se misturam com os de outro."
+ },
+ {
+  "id": "08",
+  "img": "08-projetos",
+  "title": "Projetos são os setores",
+  "kicker": "Projetos",
+  "caption": "Comercial, Marketing, Tráfego Pago… cada setor é um projeto",
+  "pins": [
+   [
+    20.7,
+    23.3
+   ],
+   [
+    80.3,
+    13.9
+   ],
+   [
+    93.3,
+    16.3,
+    "up"
+   ]
+  ],
+  "focus": [
+   60,
+   35
+  ],
+  "say": "Em Todos os Projetos você vê cada setor em um cartão: Comercial, Marketing, Tráfego Pago. Cada cartão mostra o responsável pelo setor e o progresso das tarefas. Dá para buscar, filtrar e ver setores arquivados, que não estão mais em uso."
+ },
+ {
+  "id": "09",
+  "img": "10-novo-projeto",
+  "title": "Cadastrar um setor",
+  "kicker": "Projetos",
+  "caption": "Nome do setor, descrição, cor, responsável e membros",
+  "pins": [
+   [
+    33.6,
+    32.1
+   ],
+   [
+    33.6,
+    49.5
+   ],
+   [
+    33.6,
+    56.4
+   ],
+   [
+    57.9,
+    79.3
+   ]
+  ],
+  "focus": [
+   66,
+   55
+  ],
+  "say": "Para cadastrar um novo setor, clique em Novo Projeto. Dê o nome do setor, descreva o que ele cuida, escolha uma cor, o responsável e as pessoas que trabalham nele."
+ },
+ {
+  "id": "10",
+  "img": "11-projeto-kanban",
+  "title": "Quadro Kanban",
+  "kicker": "Dentro do projeto",
+  "caption": "Cada coluna é um status · arraste as tarefas do setor entre elas",
+  "pins": [
+   [
+    24.7,
+    26.1
+   ],
+   [
+    19.7,
+    37.2
+   ],
+   [
+    61.9,
+    47.6,
+    "up"
+   ],
+   [
+    44.7,
+    55.6
+   ]
+  ],
+  "focus": [
+   45,
+   50
+  ],
+  "say": "Ao abrir um setor, você vê os indicadores e o quadro Kanban com todas as tarefas dele. Cada coluna é um status, e cada cartão é uma tarefa. Para mudar o status, basta arrastar o cartão para outra coluna. O botão mais, no topo da coluna, cria uma tarefa já naquele status."
+ },
+ {
+  "id": "11",
+  "img": "12-menu-coluna",
+  "title": "Personalize as colunas",
+  "kicker": "Dentro do projeto",
+  "caption": "Renomear · mover · status inicial · status de conclusão · excluir",
+  "pins": [
+   [
+    43.9,
+    62.3
+   ],
+   [
+    43.9,
+    65.8
+   ],
+   [
+    43.9,
+    70.4
+   ]
+  ],
+  "focus": [
+   75,
+   62
+  ],
+  "say": "As colunas podem ser personalizadas em cada setor. No menu de três pontos você renomeia, move, exclui e define dois papéis importantes: o status inicial, onde as tarefas novas entram, e o status de conclusão, que indica quando uma tarefa está feita. Excluir um status nunca apaga tarefas: o Prisma pergunta para onde movê-las."
+ },
+ {
+  "id": "12",
+  "img": "14-lista-filtros",
+  "title": "Lista e Calendário",
+  "kicker": "Dentro do projeto",
+  "caption": "Filtros por status, prioridade, responsável, projeto e tag",
+  "pins": [
+   [
+    30.7,
+    39.6,
+    "up"
+   ],
+   [
+    90.8,
+    46.2
+   ],
+   [
+    20.8,
+    62.1
+   ]
+  ],
+  "focus": [
+   55,
+   40
+  ],
+  "say": "No modo Lista, as tarefas aparecem em tabela. Você pode ordenar as colunas, mudar status e prioridade direto na linha, e usar os filtros por status, prioridade, responsável, projeto, tag, atrasadas ou concluídas. Já o modo Calendário mostra as tarefas nos dias do mês."
+ },
+ {
+  "id": "13",
+  "img": "17-nova-tarefa",
+  "title": "Criar uma tarefa",
+  "kicker": "Tarefas",
+  "caption": "Projeto, título, descrição, status, prioridade, responsável, datas e tags",
+  "pins": [
+   [
+    33.6,
+    24.3
+   ],
+   [
+    33.6,
+    32.9
+   ],
+   [
+    33.6,
+    53.8
+   ],
+   [
+    33.6,
+    74.7
+   ]
+  ],
+  "focus": [
+   30,
+   40
+  ],
+  "say": "Para criar uma tarefa, clique em Nova Tarefa. Escolha o projeto, ou seja, o setor, escreva um título claro e detalhe a descrição. Depois, defina status, prioridade, responsável, datas e tags."
+ },
+ {
+  "id": "14",
+  "img": "18-tarefa-detalhe",
+  "title": "Detalhes da tarefa",
+  "kicker": "Tarefas",
+  "caption": "Tudo é salvo automaticamente · as subtarefas calculam o progresso",
+  "pins": [
+   [
+    20.3,
+    20.8
+   ],
+   [
+    61.6,
+    21.5
+   ],
+   [
+    61.6,
+    35.2
+   ],
+   [
+    20.3,
+    46
+   ],
+   [
+    20.3,
+    62.9
+   ]
+  ],
+  "focus": [
+   45,
+   40
+  ],
+  "say": "Clique em uma tarefa para abrir os detalhes. Tudo é salvo automaticamente ao alterar um campo. À direita ficam progresso, status, prioridade, responsável, datas e tags. À esquerda, a descrição e as abas de subtarefas, comentários, anexos e histórico. Na aba Subtarefas, você adiciona os passos da entrega e marca cada um como concluído. O progresso da tarefa é calculado sozinho."
+ },
+ {
+  "id": "16",
+  "img": "20b-mencao",
+  "title": "Comentários e menções",
+  "kicker": "Colaboração",
+  "caption": "Use @ para chamar um colega — ele é notificado na hora",
+  "pins": [
+   [
+    20.3,
+    86
+   ],
+   [
+    20.3,
+    80.7
+   ]
+  ],
+  "focus": [
+   30,
+   70
+  ],
+  "say": "Na aba Comentários, a conversa fica registrada junto da entrega. Digite arroba e o nome de um colega para mencioná-lo: ele recebe uma notificação na hora. Para compartilhar arquivos com a equipe, cole o link do arquivo no comentário."
+ },
+ {
+  "id": "18",
+  "img": "26-minhas-tarefas",
+  "title": "Minhas Tarefas",
+  "kicker": "Sua fila pessoal",
+  "caption": "Pendentes, concluídas e todas · conclua com um clique",
+  "pins": [
+   [
+    21.1,
+    24.1
+   ],
+   [
+    20.5,
+    34.1
+   ]
+  ],
+  "focus": [
+   50,
+   35
+  ],
+  "say": "Em Minhas Tarefas você vê só o que está sob a sua responsabilidade, em todos os setores. Use as abas Pendentes, Concluídas e Todas, e marque a caixinha para concluir uma tarefa."
+ },
+ {
+  "id": "19",
+  "img": "27-calendario",
+  "title": "Calendário",
+  "kicker": "Cronograma",
+  "caption": "Prazos de todos os setores do workspace",
+  "pins": [
+   [
+    87.7,
+    22.4
+   ],
+   [
+    21.5,
+    66.5
+   ]
+  ],
+  "focus": [
+   55,
+   55
+  ],
+  "say": "O Calendário reúne os prazos de todos os setores. É ótimo para enxergar semanas sobrecarregadas. Clique em uma tarefa para abri-la."
+ },
+ {
+  "id": "20",
+  "img": "28-equipe",
+  "title": "Equipe e papéis",
+  "kicker": "Equipe",
+  "caption": "Proprietário · Admin · Membro · Visualizador",
+  "pins": [
+   [
+    22.4,
+    23.4
+   ],
+   [
+    74.8,
+    23.4
+   ],
+   [
+    86.6,
+    13.9
+   ]
+  ],
+  "focus": [
+   55,
+   40
+  ],
+  "say": "Em Equipe e Membros você vê quem participa do workspace. Existem quatro papéis. O Proprietário tem controle total. O Admin administra projetos e a equipe. O Membro cria e toca projetos e tarefas. E o Visualizador tem acesso somente leitura, ideal para quem só precisa acompanhar."
+ },
+ {
+  "id": "21",
+  "img": "29-convidar",
+  "title": "Convidar um membro",
+  "kicker": "Equipe",
+  "caption": "Convite por e-mail ou link · válido por 7 dias",
+  "pins": [
+   [
+    35.8,
+    42.1
+   ],
+   [
+    35.8,
+    48.9
+   ],
+   [
+    53.3,
+    71.2
+   ]
+  ],
+  "focus": [
+   40,
+   35
+  ],
+  "say": "Proprietários e admins convidam pessoas pelo botão Convidar Membro. Informe o e-mail corporativo, escolha o papel e envie por e-mail, ou gere um link para mandar pelo chat. O convite vale por sete dias. O convidado abre o link, entra com o mesmo e-mail e confirma."
+ },
+ {
+  "id": "22",
+  "img": "30-busca",
+  "title": "Busca global",
+  "kicker": "Atalho Ctrl K",
+  "caption": "Projetos, tarefas, membros e tags do workspace ativo",
+  "pins": [
+   [
+    28.1,
+    21
+   ]
+  ],
+  "focus": [
+   60,
+   35
+  ],
+  "say": "Para encontrar qualquer coisa, use a busca global, com o atalho Control K. Ela procura projetos, tarefas, membros e tags do workspace ativo."
+ },
+ {
+  "id": "23",
+  "type": "email",
+  "title": "Resumo diário por e-mail",
+  "kicker": "Toda manhã",
+  "say": "E, de segunda a sexta, a partir das oito da manhã, você recebe um e-mail com as suas tarefas atrasadas, as que vencem hoje e as dos próximos dias. Por isso, mantenha sempre o responsável e o prazo preenchidos."
+ },
+ {
+  "id": "24",
+  "type": "title",
+  "title": "Pronto para começar!",
+  "kicker": "Resumo",
+  "caption": "Consulte o manual em PDF para todos os detalhes",
+  "say": "Recapitulando: o workspace é o espaço geral, cada setor é um projeto, e as tarefas de cada setor ficam dentro dele, com responsável e prazo. Converse nos comentários e acompanhe tudo pelo Painel. Para todos os detalhes, consulte o manual em PDF. Bom trabalho com o Prisma!"
+ }
+]

@@ -3,3 +3,8 @@
 !.env.example
 node_modules/
 dist/
+
+# Manual de uso: PDF e vídeo ficam no Google Drive (só a fonte é versionada)
+docs/manual-de-uso/*.pdf
+docs/manual-de-uso/*.mp4
+docs/manual-de-uso/*.srt

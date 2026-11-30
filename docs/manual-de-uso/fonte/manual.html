@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Manual do Prisma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --anil: #3B6AE0; --noite: #162C75; --brisa: #E9EFFD; --nevoa: #F4F7FC;
+    --tinta: #0F172A; --texto: #334155; --suave: #64748B; --linha: #E2E8F0;
+    --ok: #059669; --alerta: #B45309; --perigo: #BE123C;
+  }
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  @page :first { margin: 0; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Outfit', system-ui, sans-serif; color: var(--texto); font-size: 10.6pt; line-height: 1.55; margin: 0; background: #fff; }
+  h1, h2, h3, h4 { color: var(--tinta); line-height: 1.2; margin: 0; }
+  h2.cap { font-size: 22pt; font-weight: 750; letter-spacing: -0.02em; margin: 0 0 4mm; }
+  h3 { font-size: 13pt; font-weight: 700; margin: 6mm 0 2mm; }
+  h4 { font-size: 11pt; font-weight: 700; margin: 4mm 0 1.5mm; }
+  p { margin: 0 0 2.6mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+  li { margin-bottom: 1.1mm; }
+  b, strong { color: var(--tinta); font-weight: 650; }
+  .kicker { font-size: 8.5pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--anil); margin-bottom: 2mm; }
+  .lead { font-size: 11.5pt; color: var(--texto); margin-bottom: 5mm; max-width: 165mm; }
+  section.chapter { break-before: page; }
+  .ui { display: inline-block; padding: 0 2mm; border-radius: 99px; background: var(--brisa); color: var(--noite); font-weight: 650; font-size: 9.4pt; white-space: nowrap; }
+  kbd { font-family: ui-monospace, monospace; font-size: 8.6pt; border: 1px solid var(--linha); border-bottom-width: 2px; border-radius: 4px; padding: 0 1.4mm; background: #fff; color: var(--tinta); }
+
+  /* Capa */
+  .cover { height: 297mm; width: 210mm; position: relative; overflow: hidden; background: var(--noite); color: #fff; padding: 26mm 20mm; display: flex; flex-direction: column; }
+  .cover .shape { position: absolute; border-radius: 28%; background: #2C4FB8; opacity: .55; }
+  .cover .brand { display: flex; align-items: center; gap: 4mm; font-size: 15pt; font-weight: 800; letter-spacing: .12em; position: relative; }
+  .cover .brand i { width: 12mm; height: 12mm; border-radius: 30%; background: var(--anil); display: grid; place-items: center; font-style: normal; font-size: 14pt; }
+  .cover h1 { color: #fff; font-size: 44pt; font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; margin-top: 40mm; position: relative; }
+  .cover .sub { font-size: 14pt; color: #C7D4F7; margin-top: 6mm; max-width: 130mm; position: relative; }
+  .cover .shot { margin-top: auto; position: relative; border-radius: 4mm; overflow: hidden; box-shadow: 0 8mm 20mm rgba(0,0,0,.35); border: 1.2mm solid rgba(255,255,255,.12); }
+  .cover .shot img { display: block; width: 100%; }
+  .cover .meta { position: relative; margin-top: 8mm; font-size: 9.5pt; color: #AFC0EE; display: flex; justify-content: space-between; }
+
+  /* Sumário */
+  .toc { columns: 2; column-gap: 10mm; margin-top: 4mm; }
+  .toc a { display: flex; gap: 3mm; text-decoration: none; color: var(--tinta); padding: 2.2mm 0; border-bottom: 1px solid var(--linha); break-inside: avoid; font-weight: 550; }
+  .toc a span { color: var(--anil); font-weight: 750; width: 8mm; flex-shrink: 0; }
+  .toc a small { display: block; color: var(--suave); font-weight: 400; font-size: 8.8pt; }
+
+  /* Figuras */
+  figure { margin: 3mm 0 5mm; break-inside: avoid; }
+  figure .frame { position: relative; border: 1px solid var(--linha); border-radius: 3mm; overflow: hidden; box-shadow: 0 1.5mm 5mm rgba(22,44,117,.08); }
+  figure img { display: block; width: 100%; }
+  figure.crop .frame { aspect-ratio: var(--ar, 16/10); }
+  figure.crop img { width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, top left); }
+  figcaption { font-size: 8.8pt; color: var(--suave); margin-top: 1.8mm; }
+  figcaption b { color: var(--anil); }
+  figure .frame { overflow: visible; } figure img { border-radius: 3mm; }
+  .pin { position: absolute; width: 7mm; height: 4.14mm; margin: -2.07mm 0 0 -7mm; }
+  .pin i { position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 26'%3E%3Cpath d='M4 9.5h22V3l16 10-16 10v-6.5H4z' fill='%23E11D48' stroke='%23fff' stroke-width='2.5' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") no-repeat center / contain; filter: drop-shadow(0 .3mm .5mm rgba(15,23,42,.35)); }
+  .pin b { position: absolute; right: 6.4mm; top: .16mm; width: 3.8mm; height: 3.8mm; box-sizing: border-box; border-radius: 50%; background: #E11D48; border: .35mm solid #fff; color: #fff; font-size: 6.5pt; font-weight: 800; display: grid; place-items: center; }
+  .pin.up { transform-origin: 7mm 2.07mm; transform: rotate(-90deg); } .pin.up b { transform: rotate(90deg); right: 1.9mm; top: -3.8mm; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .two figure { margin-top: 0; }
+
+  /* Legendas numeradas */
+  .legend { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm 6mm; }
+  .legend li { display: flex; gap: 2.5mm; align-items: baseline; margin: 0; }
+  .legend li::before { content: attr(data-n); flex-shrink: 0; width: 5mm; height: 5mm; border-radius: 50%; background: #E11D48; color: #fff; font-size: 8pt; font-weight: 800; display: grid; place-items: center; transform: translateY(.6mm); }
+
+  /* Passo a passo */
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 9mm; margin-bottom: 2mm; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: .2mm; width: 6mm; height: 6mm; border-radius: 30%; background: var(--anil); color: #fff; font-weight: 750; font-size: 9pt; display: grid; place-items: center; }
+
+  .box { border-radius: 3mm; padding: 3.5mm 4.5mm; margin: 3mm 0 4mm; break-inside: avoid; background: var(--nevoa); border: 1px solid var(--linha); }
+  .box .t { font-weight: 750; color: var(--tinta); margin-bottom: 1mm; display: block; }
+  .box.dica { background: #ECFDF5; border-color: #A7F3D0; } .box.dica .t { color: var(--ok); }
+  .box.aviso { background: #FFFBEB; border-color: #FDE68A; } .box.aviso .t { color: var(--alerta); }
+  .box.ia { background: var(--brisa); border-color: #C7D4F7; } .box.ia .t { color: var(--anil); }
+  .box p:last-child, .box ul:last-child { margin-bottom: 0; }
+
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.6pt; break-inside: avoid; }
+  th { text-align: left; background: var(--noite); color: #fff; font-weight: 650; padding: 2mm 2.5mm; }
+  th:first-child { border-top-left-radius: 2mm; } th:last-child { border-top-right-radius: 2mm; }
+  td { padding: 1.8mm 2.5mm; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  tr:nth-child(even) td { background: var(--nevoa); }
+  td.c, th.c { text-align: center; }
+  .y { color: var(--ok); font-weight: 800; } .n { color: #CBD5E1; font-weight: 800; }
+
+  /* Diagrama de conceitos */
+  .tree { display: grid; gap: 2.2mm; margin: 3mm 0 5mm; }
+  .lvl { border-radius: 3mm; padding: 3mm 4mm; border: 1.5px solid; break-inside: avoid; }
+  .lvl b { font-size: 11pt; } .lvl small { display: block; color: var(--suave); font-size: 9pt; }
+  .lvl.l1 { border-color: var(--noite); background: #fff; }
+  .lvl.l2 { border-color: var(--anil); margin-left: 8mm; background: var(--nevoa); }
+  .lvl.l3 { border-color: #8FA9EC; margin-left: 16mm; background: var(--brisa); }
+  .lvl.l4 { border-color: #C7D4F7; margin-left: 24mm; background: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 1.5mm; margin-top: 1.5mm; }
+  .chips span { font-size: 8.5pt; padding: .3mm 2mm; border-radius: 99px; background: #fff; border: 1px solid var(--linha); }
+
+  .faq dt { font-weight: 700; color: var(--tinta); margin-top: 3mm; }
+  .faq dd { margin: 1mm 0 0; }
+  .avoid { break-inside: avoid; }
+  h2, h3, h4, .kicker { break-after: avoid; page-break-after: avoid; }
+  h3 + *, h4 + * { break-before: avoid; }
+  section.chapter > figure:not(.crop) .frame, section > figure:not(.crop) .frame { width: 88%; margin: 0 auto; }
+  section.chapter > figure:not(.crop) figcaption { width: 88%; margin-left: auto; margin-right: auto; }
+  .legend { break-inside: avoid; }
+  ol.steps, ul { break-inside: auto; }
+  .steps > li, ul > li { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- CAPA -->
+<div class="cover">
+  <div class="shape" style="width:120mm;height:120mm;right:-40mm;top:-30mm"></div>
+  <div class="shape" style="width:60mm;height:60mm;right:50mm;top:60mm;opacity:.35"></div>
+  <div class="brand"><i>◆</i> PRISMA</div>
+  <h1>Manual de uso<br>do Prisma</h1>
+  <p class="sub">Guia completo, com telas do sistema, para organizar as tarefas de cada setor — do primeiro login ao resumo diário por e-mail.</p>
+  <div class="shot"><img src="img/03-painel.jpg" alt=""></div>
+  <div class="meta"><span>Versão 1.0 · Novembro de 2026</span><span>Acesso exclusivo para contas @px.com.br</span></div>
+</div>
+
+<!-- SUMÁRIO -->
+<section>
+  <div class="kicker">Sumário</div>
+  <h2 class="cap">O que você vai encontrar</h2>
+  <p class="lead">Leia os capítulos 1 e 2 primeiro: eles explicam os conceitos que se repetem no resto do manual. Depois, use o sumário para ir direto ao que precisa.</p>
+  <nav class="toc">
+    <a href="#c1"><span>01</span><div>O que é o Prisma<small>Para que serve e como pensar o sistema</small></div></a>
+    <a href="#c2"><span>02</span><div>Conceitos essenciais<small>Workspace, setores (projetos), tarefas, subtarefas</small></div></a>
+    <a href="#c3"><span>03</span><div>Acesso e login<small>Entrar, definir e redefinir senha, sair</small></div></a>
+    <a href="#c4"><span>04</span><div>Conhecendo a interface<small>Barra lateral, cabeçalho e navegação</small></div></a>
+    <a href="#c5"><span>05</span><div>Painel<small>Visão geral do workspace</small></div></a>
+    <a href="#c6"><span>06</span><div>Caixa de Entrada e notificações<small>Menções, atribuições, prazos</small></div></a>
+    <a href="#c7"><span>07</span><div>Workspace<small>O espaço geral de todos os setores</small></div></a>
+    <a href="#c8"><span>08</span><div>Projetos: os setores<small>Cadastrar, editar, arquivar e excluir</small></div></a>
+    <a href="#c9"><span>09</span><div>Dentro do setor<small>Kanban, Lista, Calendário e colunas</small></div></a>
+    <a href="#c10"><span>10</span><div>Tarefas<small>Criar, detalhar, subtarefas, comentários</small></div></a>
+    <a href="#c11"><span>11</span><div>Minhas Tarefas e Calendário<small>Sua fila pessoal e o cronograma geral</small></div></a>
+    <a href="#c12"><span>12</span><div>Equipe, papéis e convites<small>Gerenciar membros e permissões</small></div></a>
+    <a href="#c13"><span>13</span><div>A visão de cada usuário<small>Proprietário, Admin, Membro, Visualizador</small></div></a>
+    <a href="#c14"><span>14</span><div>Busca global<small>Encontre tudo com Ctrl K</small></div></a>
+    <a href="#c15"><span>15</span><div>Resumo diário por e-mail<small>O que chega na sua caixa toda manhã</small></div></a>
+    <a href="#c16"><span>16</span><div>Boas práticas, atalhos e dúvidas<small>Para tirar o máximo do Prisma</small></div></a>
+  </nav>
+</section>
+
+<!-- 1 -->
+<section class="chapter" id="c1">
+  <div class="kicker">Capítulo 01</div>
+  <h2 class="cap">O que é o Prisma</h2>
+  <p class="lead">O Prisma é o sistema de gestão de projetos e tarefas da equipe. Ele reúne em um só lugar <b>o que precisa ser feito, quem faz, até quando e em que pé está</b> — e avisa as pessoas certas quando algo muda.</p>
+  <p>Com o Prisma você consegue:</p>
+  <ul>
+    <li><b>Organizar o trabalho de cada setor</b> (Comercial, Marketing, Tráfego Pago…) e acompanhá-lo por quadro Kanban, lista ou calendário.</li>
+    <li><b>Quebrar entregas em tarefas e subtarefas</b>, com responsável, prioridade, prazo e etiquetas (tags).</li>
+    <li><b>Conversar dentro da tarefa</b>, com comentários e menções (<span class="ui">@nome</span>) que notificam o colega na hora.</li>
+    <li><b>Acompanhar o andamento</b> pelo Painel: tarefas pendentes, atrasadas e progresso de cada setor.</li>
+    <li><b>Receber um resumo diário por e-mail</b> com o que vence hoje, o que está atrasado e o que vem pela frente.</li>
+  </ul>
+  <div class="box"><span class="t">Como pensar o Prisma em uma frase</span><p>O <b>workspace</b> é o espaço geral da empresa; dentro dele, cada <b>setor é um projeto</b> (Comercial, Marketing, Tráfego Pago…); cada setor tem suas <b>tarefas</b>; cada tarefa pode ter <b>subtarefas</b>. Todo o resto — status, tags, comentários, notificações — gira em torno das tarefas.</p></div>
+  <figure><div class="frame"><img src="img/11-projeto-kanban.jpg" alt=""></div><figcaption><b>Figura 1.</b> O setor Marketing aberto no modo Kanban: cada coluna é um status, cada cartão é uma tarefa.</figcaption></figure>
+</section>
+
+<!-- 2 -->
+<section class="chapter" id="c2">
+  <div class="kicker">Capítulo 02</div>
+  <h2 class="cap">Conceitos essenciais</h2>
+  <p class="lead">Estes termos aparecem em todas as telas. Entendê-los evita a maior parte das dúvidas do dia a dia.</p>
+  <div class="tree">
+    <div class="lvl l1"><b>Workspace (espaço de trabalho)</b><small>O espaço geral da empresa, onde ficam todos os setores, as pessoas, as tags e as notificações. Ex.: <i>Geral</i>.</small></div>
+    <div class="lvl l2"><b>Projeto = Setor</b><small>Cada setor da empresa é um projeto dentro do workspace, com responsável, membros e cor própria. Ex.: <i>Comercial</i>, <i>Marketing</i>, <i>Tráfego Pago</i>.</small></div>
+    <div class="lvl l3"><b>Tarefa</b><small>Uma entrega concreta do setor. Tem responsável, status, prioridade, datas, tags, comentários e histórico. Ex.: <i>Criar key visual da campanha</i>.</small></div>
+    <div class="lvl l4"><b>Subtarefa</b><small>Um passo da tarefa, marcado como Pendente ou Concluído. As subtarefas calculam sozinhas o progresso (%) da tarefa. Ex.: <i>Definir paleta e tipografia</i>.</small></div>
+  </div>
+
+  <h3>Workspace</h3>
+  <p>É o nível mais alto: o <b>espaço de trabalho geral</b>, que reúne todos os setores. Tudo o que você vê no Prisma pertence ao <b>workspace ativo</b>, cujo nome aparece no topo da barra lateral. É possível participar de mais de um workspace — e ter um papel diferente em cada um —, mas os dados de um workspace <b>não se misturam</b> com os de outro.</p>
+
+  <h3>Projeto (setor)</h3>
+  <p>No Prisma, <b>cada setor é um projeto</b>: o projeto <i>Comercial</i> reúne as tarefas e subtarefas do Comercial, o projeto <i>Marketing</i> as do Marketing, o projeto <i>Tráfego Pago</i> as do Tráfego, e assim por diante. O nome “projeto” é o que aparece nas telas do sistema (Todos os Projetos, Novo Projeto…), mas leia sempre como <b>setor</b>.</p>
+  <div class="box dica"><span class="t">Na prática</span><p><b>Workspace Geral</b> → setores <b>Comercial</b>, <b>Marketing</b>, <b>Tráfego Pago</b> → tarefas de cada setor → subtarefas. Para uma nova demanda, crie uma <b>tarefa</b> no setor responsável — não um projeto novo.</p></div>
+  <p>O projeto também tem um <b>status</b> fixo, pouco usado no dia a dia dos setores:</p>
+  <div class="chips"><span>Planejamento</span><span>Em andamento</span><span>Em pausa</span><span>Concluído</span><span>Cancelado</span></div>
+  <p style="margin-top:2mm">Um setor que deixou de existir pode ser <b>arquivado</b>: sai da barra lateral e da lista principal, mas o histórico continua consultável.</p>
+
+  <h3>Tarefa e status da tarefa</h3>
+  <p>Diferente do status do projeto, os <b>status de tarefa são personalizáveis por setor</b> — eles são as colunas do Kanban. Todo setor novo começa com:</p>
+  <div class="chips"><span>Backlog</span><span>A fazer · <i>inicial</i></span><span>Em andamento</span><span>Em revisão</span><span>Concluído · <i>conclusão</i></span></div>
+  <p style="margin-top:2mm">Cada setor pode renomear, reordenar, criar e excluir seus status. Dois papéis especiais importam:</p>
+  <ul>
+    <li><b>Status inicial</b> — onde as tarefas novas entram (ícone de bandeira na coluna).</li>
+    <li><b>Status de conclusão</b> — quando a tarefa chega nele, conta como <b>concluída</b> no Painel, nos percentuais e no resumo por e-mail (ícone de check na coluna).</li>
+  </ul>
+
+  <h3>Prioridade, tags e prazos</h3>
+  <ul>
+    <li><b>Prioridade</b>: <span class="ui">Baixa</span> <span class="ui">Média</span> <span class="ui">Alta</span> <span class="ui">Urgente</span>.</li>
+    <li><b>Tags</b>: etiquetas coloridas do workspace (ex.: <i>Campanha</i>, <i>SEO</i>, <i>Vídeo</i>) para agrupar tarefas de setores diferentes.</li>
+    <li><b>Data de início e prazo</b>: uma tarefa com prazo vencido e fora do status de conclusão aparece como <b style="color:var(--perigo)">atrasada</b> (data em vermelho).</li>
+  </ul>
+
+  <h3>Papéis (quem pode o quê)</h3>
+  <p>Cada membro tem um papel no workspace: <b>Proprietário</b>, <b>Admin</b>, <b>Membro</b> ou <b>Visualizador</b>. O capítulo 13 detalha o que cada um vê e faz.</p>
+</section>
+
+<!-- 3 -->
+<section class="chapter" id="c3">
+  <div class="kicker">Capítulo 03</div>
+  <h2 class="cap">Acesso e login</h2>
+  <p class="lead">O Prisma é exclusivo para contas corporativas <b>@px.com.br</b>. Não há cadastro pela tela: quem cria as contas é o administrador do sistema.</p>
+  <div class="two">
+    <figure><div class="frame"><img src="img/01-login.jpg" alt=""></div><figcaption><b>Figura 3.1.</b> Tela de login.</figcaption></figure>
+    <figure><div class="frame"><img src="img/02-esqueci-senha.jpg" alt=""></div><figcaption><b>Figura 3.2.</b> “Esqueceu a senha?”.</figcaption></figure>
+  </div>
+  <h3>Primeiro acesso</h3>
+  <ol class="steps">
+    <li>Peça ao administrador do Prisma para criar sua conta com seu e-mail @px.com.br.</li>
+    <li>Na tela de login, clique em <span class="ui">Esqueceu a senha?</span>, informe seu e-mail e clique em <span class="ui">Enviar instruções</span>.</li>
+    <li>Abra o e-mail “Redefinição de senha - Prisma” e clique no link (vale por <b>1 hora</b> e pode ser usado <b>uma vez</b>).</li>
+    <li>Defina a nova senha (mínimo de 6 caracteres), confirme e volte ao login.</li>
+    <li>Entre com e-mail e senha em <span class="ui">Entrar no Prisma</span>.</li>
+  </ol>
+  <div class="box aviso"><span class="t">Não chegou o e-mail?</span><p>Por segurança, a tela sempre mostra a mesma mensagem, exista a conta ou não. Confira a caixa de spam e se o e-mail foi digitado corretamente. Se ainda assim não chegar, a conta pode não ter sido criada — fale com o administrador.</p></div>
+  <h3>Sair da conta</h3>
+  <p>Clique no seu nome no canto superior direito e escolha <span class="ui">Sair da conta</span>.</p>
+  <figure class="crop" style="--ar: 16/5; --pos: top right"><div class="frame"><img src="img/31-menu-usuario.jpg" alt=""></div><figcaption><b>Figura 3.3.</b> Menu do usuário, com nome, e-mail e a opção de sair.</figcaption></figure>
+  <h3>Como mudar o nome exibido</h3>
+  <p>O nome que aparece para a equipe (e no “Olá, …” do Painel) é definido pelo administrador. Se o seu estiver errado, peça a correção — a mudança aparece em todo o sistema, inclusive em tarefas antigas.</p>
+</section>
+
+<!-- 4 -->
+<section class="chapter" id="c4">
+  <div class="kicker">Capítulo 04</div>
+  <h2 class="cap">Conhecendo a interface</h2>
+  <p class="lead">A tela tem sempre a mesma estrutura: <b>barra lateral</b> à esquerda para navegar, <b>cabeçalho</b> no topo para ações rápidas e a <b>área de conteúdo</b> no centro.</p>
+  <figure><div class="frame"><img src="img/03-painel.jpg" alt="">
+    <span class="pin" style="left:0.5%;top:11.1%"><i></i><b>1</b></span>
+    <span class="pin" style="left:3.4%;top:21.5%"><i></i><b>2</b></span>
+    <span class="pin" style="left:2.7%;top:56.8%"><i></i><b>3</b></span>
+    <span class="pin" style="left:19.1%;top:3.5%"><i></i><b>4</b></span>
+    <span class="pin" style="left:71.8%;top:3.5%"><i></i><b>5</b></span>
+    <span class="pin up" style="left:84.2%;top:6.2%"><i></i><b>6</b></span>
+    <span class="pin up" style="left:91.5%;top:6.2%"><i></i><b>7</b></span>
+    <span class="pin" style="left:19.9%;top:30%"><i></i><b>8</b></span>
+  </div><figcaption><b>Figura 4.1.</b> Os elementos principais da interface.</figcaption></figure>
+  <ul class="legend">
+    <li data-n="1"><span><b>Seletor de workspace</b> — mostra o workspace ativo; clique para trocar ou criar outro.</span></li>
+    <li data-n="2"><span><b>Menu “Geral”</b> — Painel, Caixa de Entrada, Todos os Projetos, Minhas Tarefas, Calendário e Equipe e Membros. Os números indicam itens não lidos ou tarefas pendentes suas.</span></li>
+    <li data-n="3"><span><b>Projetos</b> — atalho para cada setor (com a quantidade de tarefas). O <span class="ui">+</span> cadastra um setor.</span></li>
+    <li data-n="4"><span><b>Busca global</b> — encontra projetos, tarefas, membros e tags (atalho <kbd>Ctrl</kbd> <kbd>K</kbd>).</span></li>
+    <li data-n="5"><span><b>Nova Tarefa</b> — cria uma tarefa de qualquer lugar do sistema.</span></li>
+    <li data-n="6"><span><b>Sino de notificações</b> — ponto vermelho indica novidades.</span></li>
+    <li data-n="7"><span><b>Seu perfil</b> — nome, e-mail e “Sair da conta”.</span></li>
+    <li data-n="8"><span><b>Área de conteúdo</b> — muda conforme o item escolhido na barra lateral.</span></li>
+  </ul>
+  <div class="box"><span class="t">No rodapé da barra lateral</span><p>O cartão <b>Prisma</b> mostra o workspace ativo e o botão <span class="ui">Gerenciar Espaço</span>, que abre a criação de um novo workspace.</p></div>
+  <div class="box"><span class="t">No celular</span><p>A barra lateral fica escondida: toque no ícone de menu (☰) no canto superior esquerdo para abri-la.</p></div>
+  <div class="box aviso"><span class="t">Detalhe do cabeçalho</span><p>Abaixo do seu nome, o cabeçalho mostra “Proprietário” para todos os usuários. Seu papel real em cada workspace aparece em <span class="ui">Equipe e Membros</span>.</p></div>
+</section>
+
+<!-- 5 -->
+<section class="chapter" id="c5">
+  <div class="kicker">Capítulo 05</div>
+  <h2 class="cap">Painel</h2>
+  <p class="lead">É a primeira tela após o login: um resumo do workspace ativo, pensado para você saber em segundos o que pede atenção.</p>
+  <figure><div class="frame"><img src="img/03-painel.jpg" alt=""></div><figcaption><b>Figura 5.1.</b> Parte superior do Painel.</figcaption></figure>
+  <h3>O que cada bloco mostra</h3>
+  <table>
+    <tr><th style="width:32%">Bloco</th><th>O que é</th></tr>
+    <tr><td><b>Painel da Equipe</b></td><td>Saudação, nome do workspace e botão <span class="ui">Nova tarefa</span>.</td></tr>
+    <tr><td><b>Projetos Ativos</b></td><td>Quantidade de setores ativos no workspace.</td></tr>
+    <tr><td><b>Tarefas Pendentes</b></td><td>Tarefas que ainda não chegaram ao status de conclusão do seu projeto.</td></tr>
+    <tr><td><b>Atrasadas</b></td><td>Tarefas com prazo vencido e não concluídas. “Requer ação imediata” quando houver alguma.</td></tr>
+    <tr><td><b>Minhas Tarefas Ativas</b></td><td>Até 6 tarefas suas, ordenadas por prazo. A caixinha à esquerda conclui a tarefa ali mesmo (move para o status de conclusão do projeto); clicar no nome abre a tarefa.</td></tr>
+    <tr><td><b>Atividade da Equipe</b></td><td>As últimas ações do time: comentários, subtarefas criadas e concluídas.</td></tr>
+    <tr><td><b>Distribuição por Status</b></td><td>Quantas tarefas há em cada status (somando todos os setores).</td></tr>
+    <tr><td><b>Distribuição por Prioridade</b></td><td>Quantas tarefas são Urgentes, Altas, Médias e Baixas.</td></tr>
+    <tr><td><b>Projetos do Workspace</b></td><td>Um cartão por setor com status, descrição e barra de progresso (tarefas concluídas / total). Clique para abrir.</td></tr>
+  </table>
+  <figure class="crop" style="--ar: 16/8.4; --pos: bottom right"><div class="frame"><img src="img/03b-painel-baixo.jpg" alt=""></div><figcaption><b>Figura 5.2.</b> Parte inferior do Painel: distribuições e setores do workspace.</figcaption></figure>
+</section>
+
+<!-- 6 -->
+<section class="chapter" id="c6">
+  <div class="kicker">Capítulo 06</div>
+  <h2 class="cap">Caixa de Entrada e notificações</h2>
+  <p class="lead">O Prisma avisa você quando algo relevante acontece. As notificações são <b>pessoais</b>: cada um vê só as suas.</p>
+  <h3>Tipos de notificação</h3>
+  <table>
+    <tr><th>Tipo</th><th>Quando acontece</th></tr>
+    <tr><td><b>Menção</b></td><td>Alguém escreveu <span class="ui">@seu nome</span> em um comentário. Recebe destaque extra.</td></tr>
+    <tr><td><b>Comentário</b></td><td>Novo comentário em uma tarefa ligada a você.</td></tr>
+    <tr><td><b>Atribuição</b> / <b>Projeto</b></td><td>Uma tarefa foi atribuída a você ou você entrou em um setor.</td></tr>
+    <tr><td><b>Prazo próximo</b> / <b>Atrasada</b></td><td>Um prazo está chegando ou já passou.</td></tr>
+    <tr><td><b>Concluída</b></td><td>Uma tarefa foi concluída.</td></tr>
+  </table>
+  <div class="two">
+    <figure><div class="frame"><img src="img/06-caixa-entrada.jpg" alt=""></div><figcaption><b>Figura 6.1.</b> Caixa de Entrada, separada em “Não lidas” e “Lidas”.</figcaption></figure>
+    <figure><div class="frame"><img src="img/07-sino-notificacoes.jpg" alt=""></div><figcaption><b>Figura 6.2.</b> O sino mostra as mesmas notificações em um painel rápido.</figcaption></figure>
+  </div>
+  <h3>Como usar</h3>
+  <ul>
+    <li><b>Abrir:</b> clique na notificação para ir direto à tarefa.</li>
+    <li><b>Marcar como lida:</b> passe o mouse e clique no ✓, ou use <span class="ui">Marcar todas como lidas</span> (no sino: <span class="ui">Marcar lidas</span>).</li>
+    <li><b>Excluir:</b> ícone de lixeira (ou ✕ no sino); <span class="ui">Limpar tudo</span> apaga todas.</li>
+    <li>O número ao lado de <span class="ui">Caixa de Entrada</span> na barra lateral mostra quantas estão sem ler.</li>
+  </ul>
+  <div class="box dica"><span class="t">Dica</span><p>Notificações chegam em tempo real, sem recarregar a página. Elas <b>não</b> geram e-mail — o único e-mail recorrente é o resumo diário (capítulo 15).</p></div>
+</section>
+
+<!-- 7 -->
+<section class="chapter" id="c7">
+  <div class="kicker">Capítulo 07</div>
+  <h2 class="cap">Workspace</h2>
+  <p class="lead">O workspace é o espaço de trabalho geral, onde ficam todos os setores. Tudo o que aparece nas telas — setores, tarefas, membros, tags — é do workspace ativo. No dia a dia, você vai trabalhar sempre no mesmo workspace.</p>
+  <h3>Trocar de workspace</h3>
+  <ol class="steps">
+    <li>Clique no nome do workspace no topo da barra lateral.</li>
+    <li>Em <b>Seus Espaços de Trabalho</b>, escolha o desejado (o ativo tem um ponto azul).</li>
+  </ol>
+  <h3>Criar um workspace</h3>
+  <ol class="steps">
+    <li>No mesmo menu, clique em <span class="ui">+ Criar Workspace</span> (ou em <span class="ui">Gerenciar Espaço</span>, no rodapé da barra lateral).</li>
+    <li>Informe o <b>Nome do Workspace</b> (obrigatório) e uma <b>Descrição / Propósito</b>.</li>
+    <li>Clique em <span class="ui">Criar Workspace</span>. Você se torna o <b>Proprietário</b> dele e pode convidar a equipe (capítulo 12).</li>
+  </ol>
+  <div class="two">
+    <figure class="crop" style="--ar: 4/3.2"><div class="frame"><img src="img/04-troca-workspace.jpg" alt=""></div><figcaption><b>Figura 7.1.</b> Menu de workspaces.</figcaption></figure>
+    <figure class="crop" style="--ar: 4/3.2; --pos: center"><div class="frame"><img src="img/05-criar-workspace.jpg" alt=""></div><figcaption><b>Figura 7.2.</b> Criação de workspace.</figcaption></figure>
+  </div>
+  <div class="box aviso"><span class="t">Workspace novo? Quase nunca</span><p>Todos os setores ficam no workspace geral. Um <b>setor novo</b> se cadastra como <b>projeto</b> (capítulo 8), e uma <b>nova demanda</b> vira uma <b>tarefa</b> no setor responsável. Criar outro workspace separaria as pessoas e os dados — combine antes com o administrador.</p></div>
+</section>
+
+<!-- 8 -->
+<section class="chapter" id="c8">
+  <div class="kicker">Capítulo 08</div>
+  <h2 class="cap">Projetos: os setores</h2>
+  <p class="lead">Cada setor da empresa é um projeto. A tela <span class="ui">Todos os Projetos</span> lista os setores em cartões, com responsável e progresso das tarefas.</p>
+  <figure><div class="frame"><img src="img/08-projetos.jpg" alt=""></div><figcaption><b>Figura 8.1.</b> Todos os Projetos: um cartão para cada setor.</figcaption></figure>
+  <ul>
+    <li><b>Buscar</b> pelo nome ou objetivo e <b>filtrar</b> por status (Planejamento, Em andamento, Em pausa, Concluído, Cancelado).</li>
+    <li><span class="ui">Ver Arquivados</span> mostra setores arquivados (que não estão mais em uso); <span class="ui">Ver Projetos Ativos</span> volta.</li>
+    <li>Clique em um cartão para abrir o setor e ver as tarefas dele.</li>
+  </ul>
+  <h3>Cadastrar um setor</h3>
+  <p>Só é preciso quando a empresa ganha um setor novo — normalmente feito por Proprietário ou Admin.</p>
+  <ol class="steps">
+    <li>Clique em <span class="ui">Novo Projeto</span> (ou no <span class="ui">+</span> ao lado de “Projetos” na barra lateral).</li>
+    <li>Preencha o <b>Nome do Projeto</b> com o nome do setor (obrigatório) e a <b>Descrição</b> com o que o setor cuida.</li>
+    <li>Escolha uma <b>cor</b> — ela identifica o setor em todas as telas.</li>
+    <li>Defina o <b>Responsável / Lead</b> (o líder do setor) e clique nos <b>Membros da Equipe no Projeto</b> (quem trabalha no setor).</li>
+    <li>Clique em <span class="ui">Criar Projeto</span>. Ele nasce como <i>Planejamento</i>, prioridade <i>Média</i>, e já com as cinco colunas padrão do Kanban.</li>
+  </ol>
+  <div class="two">
+    <figure class="crop" style="--ar: 4/3.4; --pos: center"><div class="frame"><img src="img/10-novo-projeto.jpg" alt=""></div><figcaption><b>Figura 8.2.</b> Novo Projeto (cadastro de setor).</figcaption></figure>
+    <figure class="crop" style="--ar: 4/3.4"><div class="frame"><img src="img/09-projetos-arquivados.jpg" alt=""></div><figcaption><b>Figura 8.3.</b> Setor arquivado.</figcaption></figure>
+  </div>
+  <h3>Editar, arquivar e excluir</h3>
+  <p>Dentro do setor, no canto superior direito, há três ícones:</p>
+  <ul>
+    <li><b>Engrenagem (Editar Configurações)</b> — além dos campos da criação, a edição permite mudar o <b>status do projeto</b>, a <b>prioridade</b>, a <b>data de início</b> e o <b>prazo final</b>.</li>
+    <li><b>Caixa (Arquivar Projeto)</b> — tira o setor da barra lateral e da lista principal, sem apagar nada. Clique de novo (Desarquivar) para trazê-lo de volta.</li>
+    <li><b>Lixeira (Excluir Projeto)</b> — apaga o setor e <b>todas as suas tarefas</b>, após confirmação. <b>Não pode ser desfeito</b>; só Proprietário e Admin conseguem excluir.</li>
+  </ul>
+  <div class="box dica"><span class="t">Arquivar ou excluir?</span><p>Prefira <b>arquivar</b> um setor que deixou de existir: o histórico fica disponível para consulta. Exclua apenas setores criados por engano.</p></div>
+</section>
+
+<!-- 9 -->
+<section class="chapter" id="c9">
+  <div class="kicker">Capítulo 09</div>
+  <h2 class="cap">Dentro do setor</h2>
+  <p class="lead">Ao abrir um setor (projeto), você vê o cabeçalho com os indicadores e três formas de visualizar as mesmas tarefas: <b>Kanban</b>, <b>Lista</b> e <b>Calendário</b>.</p>
+  <figure><div class="frame"><img src="img/11-projeto-kanban.jpg" alt="">
+    <span class="pin up" style="left:85%;top:17.6%"><i></i><b>1</b></span>
+    <span class="pin up" style="left:92.8%;top:17.4%"><i></i><b>2</b></span>
+    <span class="pin" style="left:24.7%;top:26.1%"><i></i><b>3</b></span>
+    <span class="pin" style="left:19.7%;top:37.2%"><i></i><b>4</b></span>
+    <span class="pin up" style="left:61.9%;top:47.6%"><i></i><b>5</b></span>
+    <span class="pin" style="left:44.7%;top:55.6%"><i></i><b>6</b></span>
+  </div><figcaption><b>Figura 9.1.</b> Setor Marketing no modo Kanban.</figcaption></figure>
+  <ul class="legend">
+    <li data-n="1"><span><b>Nova Tarefa</b> — já vem com este setor selecionado.</span></li>
+    <li data-n="2"><span><b>Editar · Arquivar · Excluir</b> o setor.</span></li>
+    <li data-n="3"><span><b>Indicadores</b> — total de tarefas, concluídas, atrasadas e progresso.</span></li>
+    <li data-n="4"><span><b>Modos de visualização</b> — Kanban, Lista, Calendário.</span></li>
+    <li data-n="5"><span><b>Coluna (status)</b> — <span class="ui">+</span> adiciona tarefa nela; <span class="ui">⋯</span> abre as opções.</span></li>
+    <li data-n="6"><span><b>Cartão da tarefa</b> — tags, título, subtarefas, prioridade, prazo e responsável.</span></li>
+  </ul>
+
+  <h3>Kanban</h3>
+  <ul>
+    <li><b>Mover tarefa de status:</b> arraste o cartão para outra coluna. A mudança é salva na hora.</li>
+    <li><b>Abrir tarefa:</b> clique no cartão.</li>
+    <li><b>Criar tarefa numa coluna:</b> clique no <span class="ui">+</span> do topo da coluna — a tarefa já nasce naquele status.</li>
+    <li>Cartões com prazo vencido mostram a data em vermelho.</li>
+  </ul>
+  <h4>Personalizar as colunas (status do setor)</h4>
+  <div class="two">
+    <div>
+      <ul>
+        <li><b>Reordenar:</b> arraste o título da coluna, ou use <i>Mover para a esquerda/direita</i> no menu <span class="ui">⋯</span>.</li>
+        <li><b>Renomear:</b> dê <b>duplo clique</b> no nome ou use <i>Renomear</i>. As tarefas acompanham o novo nome.</li>
+        <li><b>Status inicial:</b> <i>Definir como status inicial</i> — onde as tarefas novas entram (bandeira).</li>
+        <li><b>Status de conclusão:</b> <i>Definir como status de conclusão</i> — o que conta como “feito” (check).</li>
+        <li><b>Criar um status novo:</b> no campo <b>Status</b> de uma tarefa, escolha <span class="ui">+ Criar novo status…</span>. Ele vira uma nova coluna deste setor.</li>
+      </ul>
+    </div>
+    <figure class="crop" style="--ar: 4/3.3; --pos: 40% 45%"><div class="frame"><img src="img/12-menu-coluna.jpg" alt=""></div><figcaption><b>Figura 9.2.</b> Menu de opções da coluna.</figcaption></figure>
+  </div>
+  <h4>Excluir um status</h4>
+  <div class="two">
+    <div>
+      <p>Use <i>Excluir status</i> no menu da coluna. Se houver tarefas nele, o Prisma pede para onde movê-las (<span class="ui">Mover e excluir</span>). Se for o status inicial ou de conclusão, ele pede também o substituto.</p>
+      <div class="box dica"><span class="t">Fique tranquilo</span><p>Excluir um status <b>nunca apaga tarefas</b>. O projeto precisa manter pelo menos um status.</p></div>
+    </div>
+    <figure class="crop" style="--ar: 4/3.3; --pos: 30% 50%"><div class="frame"><img src="img/25-excluir-status.jpg" alt=""></div><figcaption><b>Figura 9.3.</b> Exclusão de status com destino das tarefas.</figcaption></figure>
+  </div>
+  <div class="box aviso"><span class="t">Importante</span><p>As colunas são <b>de cada setor</b>. Mudar os status do <i>Marketing</i> (que tem a coluna extra “Aguardando aprovação”) não afeta o <i>Comercial</i>. Sem um status de conclusão definido, nenhuma tarefa do setor conta como concluída.</p></div>
+
+  <h3>Lista</h3>
+  <p>Mostra as tarefas em tabela: projeto, tarefa, responsável, prioridade, status, prazo e progresso.</p>
+  <ul>
+    <li><b>Ordenar:</b> clique nos títulos com setas (Tarefa, Prioridade, Prazo, Progresso).</li>
+    <li><b>Editar direto na linha:</b> troque prioridade e status pelos seletores da própria linha.</li>
+    <li><b>Pesquisar e filtrar:</b> use <span class="ui">Pesquisar tarefas…</span> e o botão <span class="ui">Filtros</span> — Status, Prioridade, Responsável, Projeto, Tag, <i>Somente Atrasadas</i> e <i>Somente Concluídas</i>. O ícone ✕ limpa todos os filtros.</li>
+  </ul>
+  <figure><div class="frame"><img src="img/14-lista-filtros.jpg" alt=""></div><figcaption><b>Figura 9.4.</b> Modo Lista com a barra de filtros aberta.</figcaption></figure>
+
+  <h3>Calendário do setor</h3>
+  <p>Mostra as tarefas do setor distribuídas pelos dias do mês: cada tarefa aparece na data de início e na data de prazo (marcada como <b>PRAZO</b>). Use as setas para trocar de mês e <span class="ui">Hoje</span> para voltar ao mês atual; clique numa tarefa para abri-la.</p>
+  <figure class="crop" style="--ar: 16/8.5; --pos: bottom"><div class="frame"><img src="img/15-projeto-calendario.jpg" alt=""></div><figcaption><b>Figura 9.5.</b> Calendário do setor.</figcaption></figure>
+</section>
+
+<!-- 10 -->
+<section class="chapter" id="c10">
+  <div class="kicker">Capítulo 10</div>
+  <h2 class="cap">Tarefas</h2>
+  <p class="lead">A tarefa é a unidade de trabalho do Prisma. Ela pode ser criada de vários lugares e reúne tudo sobre a entrega: descrição, subtarefas, conversa, arquivos e histórico.</p>
+  <h3>Criar uma tarefa</h3>
+  <div class="two">
+    <div>
+      <ol class="steps">
+        <li>Clique em <span class="ui">Nova Tarefa</span> (cabeçalho, Painel, dentro do setor ou <span class="ui">+</span> de uma coluna).</li>
+        <li>Em <b>Projeto</b>, escolha o <b>setor</b> responsável e escreva o <b>Título</b> (obrigatórios).</li>
+        <li>Detalhe na <b>Descrição</b>: contexto e critérios de entrega.</li>
+        <li>Confira o <b>Status</b> (vem com o status inicial do setor) e a <b>Prioridade</b>.</li>
+        <li>Defina <b>Responsável</b>, <b>Data de Início</b>, <b>Prazo Final</b> e <b>Tags</b>.</li>
+        <li>Clique em <span class="ui">Criar Tarefa</span>.</li>
+      </ol>
+    </div>
+    <figure class="crop" style="--ar: 3/3.3; --pos: 30% 30%"><div class="frame"><img src="img/17-nova-tarefa.jpg" alt=""></div><figcaption><b>Figura 10.1.</b> Formulário de Nova Tarefa.</figcaption></figure>
+  </div>
+  <h4>Tags</h4>
+  <p>Na área <b>Tags</b>, clique para marcar ou desmarcar. <span class="ui">+ Nova tag</span> cria uma etiqueta para todo o workspace. <span class="ui">Gerenciar</span> mostra quantas tarefas usam cada tag e permite excluí-la (a tag sai de todas as tarefas).</p>
+
+  <h3>A tela da tarefa</h3>
+  <p>Clique em qualquer tarefa para abrir os detalhes. <b>Tudo é salvo automaticamente</b> ao alterar um campo — não existe botão “Salvar”.</p>
+  <figure><div class="frame"><img src="img/18-tarefa-detalhe.jpg" alt="">
+    <span class="pin" style="left:20.3%;top:20.8%"><i></i><b>1</b></span>
+    <span class="pin" style="left:20.3%;top:46%"><i></i><b>2</b></span>
+    <span class="pin" style="left:61.6%;top:21.5%"><i></i><b>3</b></span>
+    <span class="pin" style="left:61.6%;top:35.2%"><i></i><b>4</b></span>
+  </div><figcaption><b>Figura 10.2.</b> Detalhes da tarefa.</figcaption></figure>
+  <ul class="legend">
+    <li data-n="1"><span><b>Título</b> — clique para editar.</span></li>
+    <li data-n="2"><span><b>Abas</b> — Subtarefas, Comentários, Anexos e Histórico.</span></li>
+    <li data-n="3"><span><b>Progresso</b> — calculado pelas subtarefas concluídas.</span></li>
+    <li data-n="4"><span><b>Campos</b> — status, prioridade, responsável, início, prazo e tags.</span></li>
+  </ul>
+  <p>No rodapé da coluna direita ficam <span class="ui">Duplicar</span> (cria uma cópia da tarefa) e <span class="ui">Excluir</span> (pede confirmação). Feche com o <b>✕</b> no topo.</p>
+
+  <h3>Subtarefas</h3>
+  <ul>
+    <li><b>Adicionar:</b> escreva em <span class="ui">+ Adicionar nova subtarefa…</span>, escolha prioridade, responsável e prazo, e clique em <span class="ui">Adicionar</span>.</li>
+    <li><b>Concluir:</b> clique no círculo à esquerda (fica riscada e o progresso sobe).</li>
+    <li><b>Editar:</b> lápis para o título; clique nos chips de <i>Prioridade</i>, <i>Responsável</i> ou <i>Prazo</i> para alterá-los.</li>
+    <li><b>Remover:</b> lixeira na linha da subtarefa.</li>
+  </ul>
+  <div class="box"><span class="t">Como o progresso é calculado</span><p>Progresso = subtarefas concluídas ÷ total de subtarefas. Ex.: 3 de 4 concluídas = 75%. Não é possível digitá-lo à mão. Mover a tarefa para o status de conclusão é o que a torna <b>concluída</b>.</p></div>
+
+  <h3>Comentários e menções</h3>
+  <div class="two">
+    <div>
+      <ul>
+        <li>Escreva em <span class="ui">Escreva um comentário ou atualização…</span> e clique em <span class="ui">Enviar</span>.</li>
+        <li>Formate com <b>B</b> (negrito), <i>I</i> (itálico), <u>U</u> (sublinhado) e lista.</li>
+        <li>Digite <span class="ui">@</span> e comece um nome: escolha o colega na lista. Ele recebe uma <b>notificação de menção</b>.</li>
+        <li>Links (http/https) viram clicáveis automaticamente.</li>
+        <li>Você pode excluir seus comentários; Proprietário e Admin podem excluir qualquer um.</li>
+      </ul>
+    </div>
+    <figure class="crop" style="--ar: 4/3.2; --pos: 15% 80%"><div class="frame"><img src="img/20b-mencao.jpg" alt=""></div><figcaption><b>Figura 10.3.</b> Mencionando um colega com @.</figcaption></figure>
+  </div>
+
+  <h3>Anexos</h3>
+  <p>Na aba <b>Anexos</b>, clique ou arraste arquivos para a área indicada.</p>
+  <div class="box aviso"><span class="t">Atenção: como os anexos funcionam hoje</span><p>O arquivo <b>não é enviado a um servidor</b>: a tarefa guarda o nome do arquivo, mas ele só abre no navegador de quem anexou, enquanto aquela aba estiver aberta. <b>Para compartilhar arquivos com a equipe, cole o link</b> (Google Drive, OneDrive etc.) em um comentário — ele fica clicável para todos.</p></div>
+
+  <h3>Histórico</h3>
+  <p>A aba <b>Histórico</b> registra quem fez o quê na tarefa e quando: subtarefas criadas, editadas, concluídas ou removidas e comentários adicionados ou excluídos. Os registros não podem ser apagados.</p>
+  <div class="two">
+    <figure class="crop" style="--ar: 4/3; --pos: 20% 70%"><div class="frame"><img src="img/20-tarefa-comentarios.jpg" alt=""></div><figcaption><b>Figura 10.4.</b> Aba Comentários.</figcaption></figure>
+    <figure class="crop" style="--ar: 4/3; --pos: 20% 70%"><div class="frame"><img src="img/22-tarefa-historico.jpg" alt=""></div><figcaption><b>Figura 10.5.</b> Aba Histórico.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="chapter" id="c11">
+  <div class="kicker">Capítulo 11</div>
+  <h2 class="cap">Minhas Tarefas e Calendário</h2>
+  <h3>Minhas Tarefas</h3>
+  <p>Sua fila pessoal: todas as tarefas em que <b>você é o responsável</b>, de todos os setores. O número ao lado do item na barra lateral mostra quantas estão pendentes.</p>
+  <ul>
+    <li>Abas <span class="ui">Pendentes</span>, <span class="ui">Concluídas</span> e <span class="ui">Todas</span>.</li>
+    <li>Filtre por status ou por texto em <span class="ui">Filtrar minhas tarefas…</span>.</li>
+    <li>Clique no quadrado à esquerda para <b>concluir</b> (vai para o status de conclusão do projeto); clique de novo para reabrir (volta ao status inicial).</li>
+    <li>Cada linha mostra o setor, prioridade, status, prazo (vermelho se atrasada) e progresso.</li>
+  </ul>
+  <figure><div class="frame"><img src="img/26-minhas-tarefas.jpg" alt=""></div><figcaption><b>Figura 11.1.</b> Minhas Tarefas.</figcaption></figure>
+  <h3>Calendário global</h3>
+  <p>O <span class="ui">Calendário</span> da barra lateral é o <b>cronograma de todos os setores</b>. Funciona como o calendário do projeto (setas, <span class="ui">Hoje</span>, clique para abrir), com o ponto colorido indicando o setor de cada tarefa. Ideal para enxergar semanas sobrecarregadas.</p>
+  <figure><div class="frame"><img src="img/27-calendario.jpg" alt=""></div><figcaption><b>Figura 11.2.</b> Calendário Global de Tarefas.</figcaption></figure>
+</section>
+
+<!-- 12 -->
+<section class="chapter" id="c12">
+  <div class="kicker">Capítulo 12</div>
+  <h2 class="cap">Equipe, papéis e convites</h2>
+  <p class="lead">Em <span class="ui">Equipe e Membros</span> você vê quem participa do workspace, o papel de cada um e os convites enviados. Proprietário e Admin também gerenciam a equipe por aqui.</p>
+  <figure><div class="frame"><img src="img/28-equipe.jpg" alt=""></div><figcaption><b>Figura 12.1.</b> Membros e Permissões da Equipe (visão do Proprietário).</figcaption></figure>
+  <h3>Convidar um membro</h3>
+  <div class="two">
+    <div>
+      <ol class="steps">
+        <li>Clique em <span class="ui">Convidar Membro</span>.</li>
+        <li>Informe o <b>e-mail @px.com.br</b> do colaborador.</li>
+        <li>Escolha o <b>Nível de Permissão Inicial</b>: Admin, Membro ou Visualizador.</li>
+        <li>Clique em <span class="ui">Enviar por e-mail</span> — ou em <span class="ui">Gerar link de convite</span> para copiar e enviar você mesmo (ex.: pelo chat).</li>
+      </ol>
+      <p>O convite vale por <b>7 dias</b> e só funciona para o e-mail informado.</p>
+    </div>
+    <figure class="crop" style="--ar: 3/3.2; --pos: 32% 30%"><div class="frame"><img src="img/29-convidar.jpg" alt=""></div><figcaption><b>Figura 12.2.</b> Convidar Novo Membro.</figcaption></figure>
+  </div>
+  <h3>Aceitar um convite (para quem foi convidado)</h3>
+  <ol class="steps">
+    <li>Abra o link recebido. A tela de login mostra o banner “Convite” com o nome do workspace.</li>
+    <li>Entre com <b>o mesmo e-mail do convite</b> (a conta precisa já ter sido criada pelo administrador).</li>
+    <li>Confirme no aviso de convite. O Prisma muda automaticamente para o novo workspace.</li>
+  </ol>
+  <h3>Acompanhar convites</h3>
+  <p>A tabela <b>Convites do Workspace</b> mostra cada convite com papel, situação (<i>Pendente</i>, <i>Aceito</i>, <i>Cancelado</i>, <i>Expirado</i>), envio e expiração. Em convites pendentes:</p>
+  <ul>
+    <li><span class="ui">Reenviar</span> — gera um link novo (o antigo deixa de valer) e renova a validade.</li>
+    <li><span class="ui">Cancelar</span> — invalida o convite.</li>
+  </ul>
+  <figure class="crop" style="--ar: 16/5; --pos: bottom right"><div class="frame"><img src="img/28b-equipe-convites.jpg" alt=""></div><figcaption><b>Figura 12.3.</b> Convites do Workspace.</figcaption></figure>
+  <h3>Mudar papel ou remover alguém</h3>
+  <p>Na lista de <b>Membros Ativos</b>, use o seletor da coluna <b>Função / Papel</b> para trocar o papel, e a lixeira em <b>Ações</b> para remover a pessoa do workspace. O Proprietário não pode ser rebaixado nem removido, e um Admin não altera outro Admin.</p>
+</section>
+
+<!-- 13 -->
+<section class="chapter" id="c13">
+  <div class="kicker">Capítulo 13</div>
+  <h2 class="cap">A visão de cada usuário</h2>
+  <p class="lead">Todos enxergam os mesmos setores e tarefas do workspace — o que muda é <b>o que cada papel pode fazer</b>. O papel vale por workspace.</p>
+  <table>
+    <tr><th>O que a pessoa pode fazer</th><th class="c">Proprietário</th><th class="c">Admin</th><th class="c">Membro</th><th class="c">Visualizador</th></tr>
+    <tr><td>Ver setores, tarefas, Painel, calendário e equipe</td><td class="c y">✓</td><td class="c y">✓</td><td class="c y">✓</td><td class="c y">✓</td></tr>
+    <tr><td>Cadastrar e editar setores (projetos)</td><td class="c y">✓</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">—</td></tr>
+    <tr><td>Criar, editar, mover e concluir tarefas e subtarefas</td><td class="c y">✓</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">—</td></tr>
+    <tr><td>Comentar, mencionar e anexar</td><td class="c y">✓</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">—</td></tr>
+    <tr><td>Gerenciar colunas (status) e tags</td><td class="c y">✓</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">—</td></tr>
+    <tr><td>Excluir tarefas criadas por outra pessoa</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">—</td><td class="c n">—</td></tr>
+    <tr><td>Excluir setores (projetos)</td><td class="c y">✓</td><td class="c y">✓</td><td class="c n">—</td><td class="c n">—</td></tr>
+    <tr><td>Convidar, mudar papéis e remover membros</td><td class="c y">✓</td><td class="c y">✓*</td><td class="c n">—</td><td class="c n">—</td></tr>
+  </table>
+  <p style="font-size:9pt;color:var(--suave)">* O Admin não pode mexer no Proprietário nem em outro Admin. Um Membro pode excluir as tarefas que ele mesmo criou.</p>
+
+  <h3>Proprietário</h3>
+  <p>Quem criou o workspace. Tem controle total, inclusive sobre a equipe, e não pode ser removido nem rebaixado. Vê o botão <span class="ui">Convidar Membro</span>, seletores de papel e lixeiras na lista de membros (Figura 12.1).</p>
+  <h3>Admin</h3>
+  <p>Braço direito do Proprietário: administra setores e equipe. Na tela de equipe, vê <span class="ui">Convidar Membro</span> e pode alterar papéis de Membros e Visualizadores.</p>
+  <figure class="crop" style="--ar: 16/7.2"><div class="frame"><img src="img/32-visao-admin-equipe.jpg" alt=""></div><figcaption><b>Figura 13.1.</b> Visão do Admin: o Proprietário e o próprio Admin aparecem sem opções de edição.</figcaption></figure>
+  <h3>Membro</h3>
+  <p>O papel do dia a dia: cria e toca as tarefas dos setores, comenta e organiza o Kanban. Na tela de equipe vê apenas a lista, sem botões de gerenciamento.</p>
+  <figure class="crop" style="--ar: 16/7.2"><div class="frame"><img src="img/33-visao-membro-equipe.jpg" alt=""></div><figcaption><b>Figura 13.2.</b> Visão do Membro: lista de equipe somente para consulta.</figcaption></figure>
+  <h3>Visualizador</h3>
+  <p>Acesso <b>somente leitura</b> — ideal para gestores de outras áreas, clientes ou auditores que precisam acompanhar sem alterar.</p>
+  <div class="box aviso"><span class="t">Bom saber</span><p>Para o Visualizador, alguns botões (como <i>Nova Tarefa</i>) continuam visíveis, mas o sistema <b>bloqueia a gravação</b> e mostra uma mensagem de erro. Se você é Visualizador e precisa editar, peça a um Proprietário ou Admin para mudar seu papel.</p></div>
+</section>
+
+<!-- 14 -->
+<section class="chapter" id="c14">
+  <div class="kicker">Capítulo 14</div>
+  <h2 class="cap">Busca global</h2>
+  <p class="lead">Encontre qualquer coisa do workspace ativo sem navegar pelas telas.</p>
+  <ol class="steps">
+    <li>Clique na barra <span class="ui">Buscar projetos, tarefas ou membros…</span> ou pressione <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> no Mac).</li>
+    <li>Digite parte do nome. Os resultados aparecem agrupados em <b>Projetos</b> (setores), <b>Tarefas</b>, <b>Membros</b> e <b>Tags</b>.</li>
+    <li>Clique no resultado para abrir. <kbd>Esc</kbd> fecha a busca.</li>
+  </ol>
+  <figure><div class="frame"><img src="img/30-busca.jpg" alt=""></div><figcaption><b>Figura 14.1.</b> Busca por “campanha”.</figcaption></figure>
+  <p>A busca olha nome e descrição dos projetos, título e descrição das tarefas, nome e e-mail dos membros e nome das tags — sempre <b>no workspace ativo</b>. Para achar algo de outro workspace, troque de workspace antes.</p>
+</section>
+
+<!-- 15 -->
+<section class="chapter" id="c15">
+  <div class="kicker">Capítulo 15</div>
+  <h2 class="cap">Resumo diário por e-mail</h2>
+  <p class="lead">De segunda a sexta, a partir das 8h (horário de Brasília), o Prisma envia a cada pessoa o e-mail <b>“Seu Resumo de Tarefas — &lt;data&gt; | Prisma”</b> com o que está sob a sua responsabilidade.</p>
+  <table>
+    <tr><th style="width:30%">Seção</th><th>O que entra</th></tr>
+    <tr><td><b>Atrasados</b></td><td>Tarefas e subtarefas suas com prazo vencido.</td></tr>
+    <tr><td><b>Vencem hoje</b></td><td>O que precisa ser entregue no dia.</td></tr>
+    <tr><td><b>Próximos itens</b></td><td>Prazos nos próximos 7 dias.</td></tr>
+    <tr><td><b>Em andamento</b></td><td>Itens sem prazo ou com prazo além de 7 dias.</td></tr>
+  </table>
+  <ul>
+    <li>Cada item tem um link que abre a tarefa direto no Prisma; o botão <b>Abrir o Prisma</b> leva à tela inicial.</li>
+    <li>Entram só itens <b>atribuídos a você</b> e ainda não concluídos.</li>
+    <li>Se você não tiver nada pendente, o e-mail não é enviado.</li>
+  </ul>
+  <div class="box"><span class="t">Quer mudar o horário ou parar de receber?</span><p>Ainda não há essa opção na tela. Peça ao administrador do Prisma — ele ajusta o horário ou desativa o resumo para você.</p></div>
+  <div class="box dica"><span class="t">Tire proveito</span><p>O resumo só é útil se as tarefas tiverem <b>responsável e prazo</b>. Mantenha esses campos preenchidos e use o e-mail como sua lista do dia.</p></div>
+</section>
+
+<!-- 16 -->
+<section class="chapter" id="c16">
+  <div class="kicker">Capítulo 16</div>
+  <h2 class="cap">Boas práticas, atalhos e dúvidas</h2>
+  <h3>Boas práticas para a equipe</h3>
+  <ul>
+    <li><b>Toda tarefa com responsável e prazo.</b> Sem isso, ela não aparece em Minhas Tarefas nem no resumo por e-mail.</li>
+    <li><b>Títulos que dizem a entrega</b>: comece com um verbo (“Criar…”, “Revisar…”, “Publicar…”).</li>
+    <li><b>Quebre tarefas grandes em subtarefas</b> — o progresso passa a ser automático e visível para todos.</li>
+    <li><b>Converse na tarefa, não no chat.</b> Comentários ficam registrados junto da entrega; use @ para chamar quem precisa agir.</li>
+    <li><b>Mova os cartões no Kanban</b> assim que o status mudar — o Painel e os indicadores dependem disso.</li>
+    <li><b>Use tags com moderação</b> e de forma combinada pela equipe (ex.: tipo de entrega: Design, Vídeo, SEO).</li>
+    <li><b>Nova demanda = nova tarefa</b> no setor responsável, não um projeto novo.</li>
+    <li><b>Compartilhe arquivos por link</b> (Drive/OneDrive) nos comentários.</li>
+  </ul>
+  <h3>Atalhos</h3>
+  <table>
+    <tr><th style="width:35%">Atalho</th><th>O que faz</th></tr>
+    <tr><td><kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>⌘</kbd> <kbd>K</kbd></td><td>Abre a busca global.</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Fecha janelas, a busca e a lista de menções.</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>Confirma ao renomear coluna, editar subtarefa ou criar tag.</td></tr>
+    <tr><td>Duplo clique no nome da coluna</td><td>Renomeia o status no Kanban.</td></tr>
+    <tr><td><span class="ui">@</span> + nome</td><td>Menciona um colega no comentário.</td></tr>
+  </table>
+  <h3>Perguntas frequentes</h3>
+  <dl class="faq">
+    <dt>Não consigo entrar. O que faço?</dt>
+    <dd>Confirme que está usando o e-mail @px.com.br. Se esqueceu a senha, use “Esqueceu a senha?”. Se a conta não existir, fale com o administrador.</dd>
+    <dt>Por que não vejo um setor que meu colega vê?</dt>
+    <dd>Confira o seletor de workspace no topo da barra lateral — vocês podem estar em workspaces diferentes. O setor também pode estar arquivado (“Ver Arquivados”).</dd>
+    <dt>Marquei todas as subtarefas, mas a tarefa não aparece como concluída.</dt>
+    <dd>O progresso chega a 100%, mas a conclusão depende do <b>status</b>: mova a tarefa para a coluna de conclusão do setor.</dd>
+    <dt>Minha tarefa não conta como concluída no Painel.</dt>
+    <dd>O setor pode estar sem status de conclusão definido. No Kanban, abra o menu ⋯ da coluna final e escolha “Definir como status de conclusão”.</dd>
+    <dt>Recebi um convite, mas não consigo aceitar.</dt>
+    <dd>Entre com o mesmo e-mail para o qual o convite foi enviado. Se o link expirou (7 dias), peça para reenviarem. Se o erro persistir, o administrador precisa conferir sua conta.</dd>
+    <dt>Apaguei algo por engano. Dá para recuperar?</dt>
+    <dd>Exclusões de setores, tarefas e subtarefas não podem ser desfeitas pela tela. Por isso o Prisma sempre pede confirmação — e por isso vale preferir arquivar setores.</dd>
+    <dt>Meu colega não consegue abrir o arquivo que anexei.</dt>
+    <dd>Hoje os anexos não ficam salvos em servidor. Envie o link do arquivo (Drive/OneDrive) em um comentário.</dd>
+  </dl>
+</section>
+
+</body>
+</html>
