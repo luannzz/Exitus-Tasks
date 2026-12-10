@@ -16,6 +16,7 @@ import {
 } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { sendInvitationEmail } from './server/emailService';
 import { verifyAuthToken, getFirestoreAdmin, isUidFromAllowedDomain } from './server/authContext';
+import { resolveFirebaseTarget, type FirebaseTarget } from './server/appEnv';
 import { createMcpServer } from './server/mcp/server';
 import { FirestoreOAuthClientsStore } from './server/oauth/clientsStore';
 import { FirestoreOAuthProvider } from './server/oauth/provider';
@@ -34,27 +35,51 @@ import {
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+// PRISMA_PORT permite rodar outra instância lado a lado (ex.: dev:emulator na 3001).
+const PORT = Number(process.env.PRISMA_PORT) || 3000;
 
 app.use(express.json());
 
+// Ambiente (APP_ENV) e projeto Firebase do servidor. Homologação e emulador
+// nunca podem apontar para o Firebase de produção (ver server/appEnv.ts).
+let firebaseTarget: FirebaseTarget;
+try {
+  firebaseTarget = resolveFirebaseTarget();
+} catch (envErr: any) {
+  console.error(`[Ambiente] Configuração recusada: ${envErr?.message || envErr}`);
+  process.exit(1);
+}
+const firebaseProjectId = firebaseTarget.projectId;
+console.log(
+  `[Ambiente] APP_ENV=${firebaseTarget.appEnv} · projeto Firebase: ${firebaseProjectId}` +
+    (firebaseTarget.usesEmulators ? ' (EMULADORES locais)' : '')
+);
+
 // Initialize Firebase Admin SDK safely using Application Default Credentials
 // or optional FIREBASE_SERVICE_ACCOUNT_KEY environment secret
-const firebaseProjectId =
-  process.env.VITE_FIREBASE_PROJECT_ID ||
-  process.env.FIREBASE_PROJECT_ID ||
-  'tasks-exitus';
-
 if (!getApps().length) {
   try {
-    let credential = applicationDefault();
+    let credential = firebaseTarget.usesEmulators ? undefined : applicationDefault();
 
+    // Com os emuladores (FIRESTORE_EMULATOR_HOST/FIREBASE_AUTH_EMULATOR_HOST) o
+    // Admin SDK não usa credenciais: nenhuma chave de serviço é carregada.
     // If an administrative service account key is explicitly provided via environment secret
-    if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim()) {
+    if (!firebaseTarget.usesEmulators && process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim()) {
       try {
         const raw = process.env.FIREBASE_SERVICE_ACCOUNT_KEY.trim();
         const jsonStr = raw.startsWith('{') ? raw : Buffer.from(raw, 'base64').toString('utf8');
         const saConfig = JSON.parse(jsonStr);
+        // A chave precisa ser do mesmo projeto Firebase do ambiente. Fora de
+        // produção, uma chave de outro projeto (ex.: a de produção colada na
+        // homologação) impede a inicialização.
+        if (saConfig.project_id && saConfig.project_id !== firebaseProjectId) {
+          const msg = `FIREBASE_SERVICE_ACCOUNT_KEY é do projeto "${saConfig.project_id}", mas o ambiente usa "${firebaseProjectId}".`;
+          if (firebaseTarget.appEnv !== 'production') {
+            console.error(`[Ambiente] Configuração recusada: ${msg}`);
+            process.exit(1);
+          }
+          console.warn(`[Firebase Admin] Aviso: ${msg}`);
+        }
         credential = cert(saConfig);
         console.log('[Firebase Admin] Initialized with FIREBASE_SERVICE_ACCOUNT_KEY certificate.');
       } catch (saErr) {
@@ -62,10 +87,11 @@ if (!getApps().length) {
       }
     }
 
-    initializeApp({
-      credential,
-      projectId: firebaseProjectId,
-    });
+    initializeApp(
+      firebaseTarget.usesEmulators
+        ? { projectId: firebaseProjectId } // emuladores: sem credenciais (nem busca de ADC)
+        : { credential, projectId: firebaseProjectId }
+    );
     console.log(`[Firebase Admin] Initialized for project ID: ${firebaseProjectId}`);
   } catch (err) {
     console.warn('[Firebase Admin] Init warning:', err);
@@ -279,6 +305,7 @@ app.get('/api/health', (req, res) => {
     status: 'ok',
     timestamp: new Date().toISOString(),
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    environment: firebaseTarget.appEnv,
   });
 });
 

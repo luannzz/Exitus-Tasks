@@ -436,7 +436,36 @@ $ npm run build
 $ npm run start    # node dist/server.cjs — serve dist/ + /api/*, porta 3000
 ```
 
-Não há `Dockerfile` nem workflows de CI (`.github/workflows`) no repositório. Há `firebase.json` (aponta `firestore.rules` e `firestore.indexes.json`, banco `southamerica-east1`) e `.firebaserc` (projeto padrão `tasks-exitus`) — usados só para deploy das regras/índices via Firebase CLI. **Mudanças em `firestore.rules` (como a restrição de domínio e os status por projeto) só valem depois de `firebase deploy --only firestore:rules`.** Os valores padrão de URLs (`task-flow-uthv.onrender.com`) indicam que a instância pública está hospedada no Render.
+Não há `Dockerfile` nem workflows de CI (`.github/workflows`) no repositório. Há `firebase.json` (aponta `firestore.rules` e `firestore.indexes.json`, banco `southamerica-east1`, e configura os emuladores) e `.firebaserc` (projeto padrão `tasks-exitus`; alias `homolog`) — usados só para deploy das regras/índices via Firebase CLI. **Mudanças em `firestore.rules` (como a restrição de domínio e os status por projeto) só valem depois de `firebase deploy --only firestore:rules`.** Os valores padrão de URLs (`task-flow-uthv.onrender.com`) indicam que a instância pública está hospedada no Render.
+
+### 20.1 Ambientes: produção, homologação e emulador
+
+| Ambiente | `APP_ENV` | Firebase | Para quê |
+|---|---|---|---|
+| **Produção** | `production` (padrão) | `tasks-exitus` | Prisma oficial (Render). |
+| **Homologação** | `homolog` | projeto próprio (ex.: `prisma-homolog`) | URL de teste para o time validar funcionalidades com dados fictícios antes de irem para a produção. |
+| **Emulador** | `emulator` | Firebase Emulator Suite local (`demo-prisma`) | Desenvolvimento e testes automatizados com as regras reais, sem nuvem. |
+
+**Proteção** (`server/appEnv.ts`, `resolveFirebaseTarget`, com testes): o servidor e o script de dados de teste **recusam iniciar** quando homologação ou emulador apontam para o projeto de produção, quando o projeto não é informado explicitamente fora da produção, quando o emulador não tem `FIRESTORE_EMULATOR_HOST`/`FIREBASE_AUTH_EMULATOR_HOST` ou não usa um projeto `demo-*`, e quando a produção aponta para emuladores. Fora da produção, uma `FIREBASE_SERVICE_ACCOUNT_KEY` de outro projeto também impede a inicialização. `GET /api/health` informa o ambiente (`environment`). Em homologação e emulador o app mostra o selo "Homologação"/"Emulador local · dados de teste" e prefixa o título da aba (`EnvironmentBadge`).
+
+**Emulador** (requer Java 11+ para o emulador do Firestore e o Firebase CLI):
+```
+$ npm run emulators        # Auth :9099, Firestore :8080 (regras de firestore.rules), UI :4000
+$ npm run seed:emulator    # dados fictícios; --reset para recomeçar (senha: prisma-teste)
+$ npm run dev:emulator     # Prisma em http://localhost:3001 usando os emuladores
+```
+`dev:emulator` carrega `.env.emulator` (versionado, sem segredos) com `node --env-file`, que tem prioridade sobre o `.env`; nele ficam vazias as credenciais, os e-mails e o resumo diário. Pode rodar ao lado do `npm run dev` (porta 3001, HMR 24679). Os dados do emulador são descartados ao encerrá-lo.
+
+**Homologação** — configuração única (feita por quem administra Firebase e Render):
+1. Criar o projeto Firebase de homologação (Firestore em `southamerica-east1`; Authentication por e-mail e senha) e ajustar o alias `homolog` em `.firebaserc` se o id não for `prisma-homolog`.
+2. Publicar regras e índices nele: `firebase deploy --only firestore:rules,firestore:indexes -P homolog`.
+3. Criar no Render um serviço a partir do branch `homolog`, com os mesmos comandos de build/start da produção e as variáveis: `APP_ENV=homolog`, `VITE_APP_ENV=homolog`, `VITE_FIREBASE_*` do projeto de homologação, `FIREBASE_SERVICE_ACCOUNT_KEY` **do projeto de homologação**, `MCP_OAUTH_JWT_SECRET` próprio (diferente do da produção), `MCP_ISSUER_URL`/`APP_URL`/`PUBLIC_APP_URL`/`PASSWORD_RESET_PAGE_URL` com a URL de homologação, `DAILY_DIGEST_ENABLED=false` e **sem** `EMAIL_PROVIDER_API_KEY` (nenhum e-mail sai da homologação). As variáveis `VITE_*` entram no build: alterá-las exige novo deploy.
+4. Dados de teste: criar localmente um `.env.homolog` (fora do git) com `APP_ENV=homolog`, `VITE_FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_KEY` da homologação e `SEED_PASSWORD` (8+ caracteres; nunca uma senha conhecida, pois a URL é acessível pela internet), e rodar `npm run seed:homolog`.
+5. Contas reais de quem vai testar são criadas no Authentication da homologação (mesma regra @px.com.br).
+
+**Fluxo de trabalho**: branch da funcionalidade → merge/push no branch `homolog` (deploy automático na URL de teste) → validação → merge na `main` → produção.
+
+**Dados de teste** (`server/seed/testData.ts`, com testes): workspace "Prisma (teste)" com os projetos Marketing, Comercial e Tráfego, tarefas em todas as colunas (inclusive concluídas com registro de conclusão, atrasadas e sem responsável), subtarefas, comentários e seis contas fictícias `teste.*@px.com.br` cobrindo Owner, Admin, Member e Viewer. IDs fixos: rodar de novo sobrescreve os mesmos documentos.
 
 **Administração de contas** — usuários são criados pelo administrador no Firebase Authentication (e-mail @px.com.br, com `emailVerified` marcado para poderem aceitar convites). O nome exibido é editado em `users/{uid}.displayName` no Firestore.
 

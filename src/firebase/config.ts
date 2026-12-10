@@ -1,9 +1,10 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import type { FirebaseApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { connectAuthEmulator, getAuth } from 'firebase/auth';
 import type { Auth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import type { Firestore } from 'firebase/firestore';
+import { FIREBASE_EMULATOR_HOST, USE_FIREBASE_EMULATORS } from '../config/appEnv.ts';
 
 export interface FirebaseConfig {
   apiKey?: string;
@@ -94,7 +95,15 @@ if (activeConfig && activeConfig.apiKey && activeConfig.projectId) {
     app = getApps().length > 0 ? getApp() : initializeApp(activeConfig);
     auth = getAuth(app);
     db = getFirestore(app);
-    console.log('Firebase initialized with project:', activeConfig.projectId);
+    if (USE_FIREBASE_EMULATORS) {
+      // Firebase Emulator Suite (npm run emulators): Auth e Firestore locais,
+      // com as regras reais de firestore.rules. Nada chega a um projeto na nuvem.
+      connectAuthEmulator(auth, `http://${FIREBASE_EMULATOR_HOST}:9099`, { disableWarnings: true });
+      connectFirestoreEmulator(db, FIREBASE_EMULATOR_HOST, 8080);
+      console.log('Firebase conectado aos EMULADORES locais (projeto:', activeConfig.projectId + ')');
+    } else {
+      console.log('Firebase initialized with project:', activeConfig.projectId);
+    }
   } catch (err) {
     console.warn('Firebase initialization notice (falling back to durable local storage):', err);
   }

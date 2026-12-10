@@ -1,6 +1,8 @@
 .env
 .env.*
 !.env.example
+# Configuração do Firebase Emulator Suite: só valores locais, sem segredos.
+!.env.emulator
 node_modules/
 dist/
 

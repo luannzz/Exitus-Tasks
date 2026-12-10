@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "tasks-exitus"
+    "default": "tasks-exitus",
+    "homolog": "prisma-homolog"
   }
 }
