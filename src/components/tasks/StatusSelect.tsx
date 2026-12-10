@@ -13,9 +13,20 @@ interface StatusSelectProps {
   value: string;
   onChange: (status: string) => void;
   className?: string;
+  // 'inline': sem borda/fundo próprios, para uso dentro de um chip de propriedade
+  // (ex.: cabeçalho do TaskDetailModal). Comportamento idêntico ao padrão.
+  variant?: 'default' | 'inline';
+  'aria-label'?: string;
 }
 
-export const StatusSelect: React.FC<StatusSelectProps> = ({ projectId, value, onChange, className = '' }) => {
+export const StatusSelect: React.FC<StatusSelectProps> = ({
+  projectId,
+  value,
+  onChange,
+  className = '',
+  variant = 'default',
+  'aria-label': ariaLabel,
+}) => {
   const { createStatus } = useWorkspace();
   const { names } = useProjectStatuses(projectId);
   const { showToast } = useNotifications();
@@ -77,7 +88,10 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({ projectId, value, on
             }
           }}
           placeholder="Nome do novo status..."
-          className="flex-1 text-xs border border-brand-300 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+          className={`flex-1 text-xs border border-brand-300 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${
+            variant === 'inline' ? 'min-w-[150px] px-2 py-1' : 'p-2.5'
+          }`}
+          aria-label="Nome do novo status"
         />
         <button
           type="button"
@@ -107,7 +121,12 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({ projectId, value, on
     <select
       value={value}
       onChange={handleSelectChange}
-      className={`w-full text-xs font-medium border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
+      aria-label={ariaLabel}
+      className={
+        variant === 'inline'
+          ? `text-xs font-medium bg-transparent border-0 p-0 pr-1 text-slate-800 cursor-pointer field-sizing-content focus:outline-none focus:ring-0 ${className}`
+          : `w-full text-xs font-medium border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`
+      }
     >
       {options.map((s) => (
         <option key={s} value={s}>
