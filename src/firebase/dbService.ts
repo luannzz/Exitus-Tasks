@@ -1718,6 +1718,9 @@ export const dbService = {
           completedAt: undefined,
           completedById: undefined,
           completedByName: undefined,
+          // O fluxo de etapas (P-002) é gravado só pelo servidor: a cópia nasce
+          // fora dele e entra na etapa 1 depois (WorkspaceContext.duplicateTask).
+          workflow: undefined,
         };
 
         const batch = writeBatch(db);
@@ -1777,6 +1780,7 @@ export const dbService = {
       completedAt: undefined,
       completedById: undefined,
       completedByName: undefined,
+      workflow: undefined,
     };
 
     store.tasks.unshift(duplicatedTask);

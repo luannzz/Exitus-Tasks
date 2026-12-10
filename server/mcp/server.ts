@@ -11,6 +11,7 @@ import { registerCreateTaskTool } from './tools/createTask';
 import { registerCreateSubtaskTool } from './tools/createSubtask';
 import { registerUpdateTaskTool } from './tools/updateTask';
 import { registerUpdateSubtaskTool } from './tools/updateSubtask';
+import { registerTaskWorkflowActionTool } from './tools/taskWorkflowAction';
 
 /**
  * Builds a fresh, per-request MCP server bound to the already-authenticated
@@ -39,6 +40,7 @@ export function createMcpServer(
   registerCreateSubtaskTool(server, ctx);
   registerUpdateTaskTool(server, ctx);
   registerUpdateSubtaskTool(server, ctx);
+  registerTaskWorkflowActionTool(server, ctx);
 
   return server;
 }

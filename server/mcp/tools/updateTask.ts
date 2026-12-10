@@ -5,6 +5,7 @@ import { getTaskById, updateTaskDoc, getUserDisplayName, getStatusByRole } from 
 import { completionPatch } from '../../../src/utils/completion';
 import { statusKey } from '../../../src/utils/statusUtils';
 import type { Task } from '../../../src/types';
+import { WorkflowError, runWorkflowAction } from '../../workflow/service';
 import type { McpToolContext } from '../context';
 import {
   accessDeniedResult,
@@ -29,7 +30,9 @@ export function registerUpdateTaskTool(server: McpServer, ctx: McpToolContext): 
         'interno: obtenha-o a partir do resultado das tools list_tasks, get_task ou search. O parâmetro ' +
         'assigneeId é opcional e de uso interno (obtenha-o pelas outras tools quando o usuário mencionar uma ' +
         'pessoa). Nunca peça, solicite ou exiba taskId, assigneeId, workspaceId, firebaseUid ou qualquer outro ' +
-        'identificador técnico ao usuário.',
+        'identificador técnico ao usuário. Em tarefas de projetos com fluxo de etapas, mudar o status para o de ' +
+        'conclusão é recusado (use task_workflow_action com completeStage) e só gerente, Admin ou Proprietário ' +
+        'trocam o responsável.',
       inputSchema: {
         taskId: z.string().min(1, 'taskId é obrigatório'),
         title: z.string().min(1).optional(),
@@ -68,6 +71,37 @@ export function registerUpdateTaskTool(server: McpServer, ctx: McpToolContext): 
         return insufficientPermissionResult();
       }
 
+      // Tarefa no fluxo de etapas (P-002): status e responsável passam pelas
+      // mesmas regras do app (servidor), nunca por gravação direta.
+      let current: Task = task;
+      if (task.workflow && (status !== undefined || assigneeId !== undefined)) {
+        try {
+          if (status !== undefined && status !== task.status) {
+            current = await runWorkflowAction(firestore, {
+              taskId,
+              action: 'changeStatus',
+              payload: { status },
+              actor: { uid: authUser.uid },
+            });
+          }
+          if (assigneeId !== undefined && assigneeId !== current.assigneeId) {
+            current = await runWorkflowAction(firestore, {
+              taskId,
+              action: 'reassign',
+              payload: { assigneeId },
+              actor: { uid: authUser.uid },
+            });
+          }
+        } catch (err: any) {
+          return errorResult(err instanceof WorkflowError ? err.message : `Erro ao atualizar tarefa: ${err?.message || err}`);
+        }
+        status = undefined;
+        assigneeId = undefined;
+        if ([title, description, priority, startDate, dueDate].every((v) => v === undefined)) {
+          return jsonResult({ task: current });
+        }
+      }
+
       const updates: Partial<Task> = {};
       if (title !== undefined) updates.title = title;
       if (description !== undefined) updates.description = description;
@@ -104,7 +138,7 @@ export function registerUpdateTaskTool(server: McpServer, ctx: McpToolContext): 
 
       try {
         await updateTaskDoc(firestore, taskId, updates);
-        return jsonResult({ task: { ...task, ...updates } });
+        return jsonResult({ task: { ...current, ...updates } });
       } catch (err: any) {
         return errorResult(`Erro ao atualizar tarefa: ${err?.message || err}`);
       }

@@ -116,6 +116,66 @@ export interface Task {
   completedAt?: string | null;
   completedById?: string | null;
   completedByName?: string | null;
+  // Fluxo de etapas (P-002). Presente apenas em tarefas de projetos com fluxo
+  // ativo. Gravado SOMENTE pelo servidor (ver server/workflow) — as regras do
+  // Firestore impedem o app de alterá-lo diretamente.
+  workflow?: TaskWorkflow | null;
+}
+
+// ---------------------------------------------------------------------------
+// Fluxo de etapas (P-002)
+// ---------------------------------------------------------------------------
+
+export interface WorkflowStage {
+  id: string;
+  name: string;
+  roleId: string;
+}
+
+export interface WorkflowRole {
+  id: string;
+  name: string;
+  // Ordem importa: o primeiro da lista é o titular, que recebe as tarefas.
+  memberIds: string[];
+}
+
+// Configuração do fluxo de um projeto: /projectWorkflows/{projectId}.
+export interface ProjectWorkflow {
+  projectId: string;
+  workspaceId: string;
+  enabled: boolean;
+  version: number;
+  stages: WorkflowStage[];
+  roles: WorkflowRole[];
+  updatedAt: string;
+  updatedById?: string;
+}
+
+export type WorkflowState = 'in_progress' | 'adjustment' | 'awaiting_review' | 'done';
+
+export interface WorkflowAdjustment {
+  round: number;
+  requestedById: string;
+  requestedByName: string;
+  // Etapa em que o ajuste foi pedido: para onde a tarefa volta depois de ajustada.
+  fromStageId: string;
+  targetStageId: string;
+  note: string;
+  requestedAt: string;
+  // Quem pediu podia concluir a etapa de origem (responsável, gerente, Admin
+  // ou Owner)? Se sim, aprovar o ajuste avança o fluxo; se não (participante),
+  // a tarefa volta para o responsável da etapa de origem.
+  requesterCanAdvance: boolean;
+}
+
+export interface TaskWorkflow {
+  stageId: string;
+  state: WorkflowState;
+  revision: number;
+  configVersion: number;
+  stageEnteredAt: string;
+  participantIds: string[];
+  adjustment: WorkflowAdjustment | null;
 }
 
 export interface Subtask {
@@ -175,7 +235,8 @@ export type NotificationType =
   | 'mention'
   | 'deadline_near'
   | 'overdue'
-  | 'task_completed';
+  | 'task_completed'
+  | 'workflow';
 
 export interface AppNotification {
   id: string;
@@ -202,6 +263,10 @@ export interface ActivityLog {
   action: string;
   details: string;
   createdAt: string;
+  // Registros do fluxo de etapas (P-002): `kind: 'workflow'` e dados
+  // estruturados da transição (quem agiu, em que condição, em nome de quem).
+  kind?: 'workflow';
+  meta?: Record<string, unknown>;
 }
 
 export interface TaskFilters {

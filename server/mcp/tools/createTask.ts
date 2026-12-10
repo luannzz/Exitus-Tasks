@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { getWorkspaceRole, canWriteToWorkspace } from '../../workspaceAuthz';
 import { getProjectById, createTaskDoc, getUserDisplayName, getStatusByRole } from '../../dataAccess';
 import type { Task } from '../../../src/types';
+import { startWorkflowIfActive } from '../../workflow/service';
 import type { McpToolContext } from '../context';
 import {
   accessDeniedResult,
@@ -105,7 +106,13 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
 
       try {
         const task = await createTaskDoc(firestore, data);
-        return jsonResult({ task });
+        // Projeto com fluxo de etapas ativo (P-002): a tarefa entra na etapa 1,
+        // com o titular do papel como responsável.
+        const inFlow = await startWorkflowIfActive(firestore, task, { uid: authUser.uid, displayName: creatorName }).catch((err) => {
+          console.warn('create_task: não foi possível colocar a tarefa no fluxo:', err?.message || err);
+          return null;
+        });
+        return jsonResult({ task: inFlow ?? task });
       } catch (err: any) {
         return errorResult(`Erro ao criar tarefa: ${err?.message || err}`);
       }
