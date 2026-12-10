@@ -1,4 +1,5 @@
 import type {
+  ProjectWorkflow,
   ActivityLog,
   PriorityLevel,
   Project,
@@ -50,6 +51,9 @@ export interface SeedData {
   subtasks: Subtask[];
   comments: TaskComment[];
   activityLogs: ActivityLog[];
+  // Fluxo de etapas (P-002) já configurado no projeto Marketing, para testar
+  // em homologação sem precisar montar o fluxo antes.
+  projectWorkflows: ProjectWorkflow[];
 }
 
 const DAY = 86_400_000;
@@ -275,5 +279,31 @@ export function buildSeedData(uids: Record<string, string>, now: Date = new Date
     });
   });
 
-  return { workspace, users, members, projects, statuses, tasks, subtasks, comments, activityLogs };
+  const marketing = PROJECT_SPECS[0];
+  const projectWorkflows: ProjectWorkflow[] = [
+    {
+      projectId: marketing.id,
+      workspaceId: ws,
+      enabled: true,
+      version: 1,
+      roles: [
+        { id: 'rol_coord', name: 'Coordenação de Marketing', memberIds: [userOf('ana').uid] },
+        { id: 'rol_red', name: 'Redação', memberIds: [userOf('bia').uid] },
+        { id: 'rol_des', name: 'Design', memberIds: [userOf('caio').uid, userOf('duda').uid] },
+        { id: 'rol_head', name: 'Head Comercial', memberIds: [userOf('edu').uid] },
+      ],
+      stages: [
+        { id: 'stg_pauta', name: 'Pauta/Estratégia', roleId: 'rol_coord' },
+        { id: 'stg_redacao', name: 'Redação', roleId: 'rol_red' },
+        { id: 'stg_design', name: 'Design', roleId: 'rol_des' },
+        { id: 'stg_revisao', name: 'Revisão', roleId: 'rol_red' },
+        { id: 'stg_aprovacao', name: 'Aprovação', roleId: 'rol_coord' },
+        { id: 'stg_final', name: 'Aprovação final', roleId: 'rol_head' },
+      ],
+      updatedAt: iso(now, -1),
+      updatedById: userOf('ana').uid,
+    },
+  ];
+
+  return { workspace, users, members, projects, statuses, tasks, subtasks, comments, activityLogs, projectWorkflows };
 }

@@ -11,6 +11,7 @@ import {
   MessageSquare,
   Trash2,
   UserPlus,
+  Workflow,
 } from 'lucide-react';
 
 interface InboxViewProps {
@@ -29,6 +30,7 @@ const TYPE_META: Record<
   deadline_near: { icon: Clock, iconBg: 'bg-amber-500', label: 'Prazo próximo' },
   overdue: { icon: AlertTriangle, iconBg: 'bg-rose-500', label: 'Atrasada' },
   task_completed: { icon: Check, iconBg: 'bg-emerald-500', label: 'Concluída' },
+  workflow: { icon: Workflow, iconBg: 'bg-brand-600', label: 'Fluxo de etapas' },
 };
 
 export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {

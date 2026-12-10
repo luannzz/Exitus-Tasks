@@ -30,7 +30,19 @@ import {
   PriorityLevel,
   WorkspaceRole,
   UserProfile,
+  ProjectWorkflow,
+  WorkflowStage,
+  WorkflowRole,
 } from '../types/index.ts';
+import {
+  canManageProjectWorkflow,
+  decideWorkflowAction,
+  openTasksByStage,
+  planHolderTransfers,
+  validateWorkflowConfig,
+  type WorkflowActionName,
+  type WorkflowActionPayload,
+} from '../utils/workflow.ts';
 import {
   DEFAULT_STATUS_COLOR,
   buildInitialProjectStatuses,
@@ -57,6 +69,7 @@ type StoreType = {
   statuses: StatusItem[];
   notifications: AppNotification[];
   activityLogs: ActivityLog[];
+  projectWorkflows: ProjectWorkflow[];
 };
 
 function getLocalStore(): StoreType {
@@ -69,6 +82,9 @@ function getLocalStore(): StoreType {
       }
       if (!parsed.statuses) {
         parsed.statuses = [];
+      }
+      if (!parsed.projectWorkflows) {
+        parsed.projectWorkflows = [];
       }
       return parsed;
     }
@@ -604,6 +620,7 @@ function initDefaultStore(): StoreType {
     statuses: [],
     notifications: defaultNotifications,
     activityLogs: defaultLogs,
+    projectWorkflows: [],
   };
 
   try {
@@ -2567,6 +2584,189 @@ export const dbService = {
     await this._commitStatusChanges(workspaceId, projectId, [], changed);
   },
 
+  // FLUXO DE ETAPAS (P-002)
+  // Leitura da configuração do fluxo dos projetos. A gravação (configuração e
+  // transições) é feita pelo servidor — ver src/firebase/workflowApi.ts. As
+  // funções local* abaixo existem só para o modo local (sem Firebase), usado
+  // em demonstração e testes no navegador: lá não há servidor validando.
+  async getProjectWorkflows(workspaceId: string): Promise<ProjectWorkflow[]> {
+    if (isFirebaseConfigured() && db) {
+      try {
+        const snap = await getDocs(query(collection(db, 'projectWorkflows'), where('workspaceId', '==', workspaceId)));
+        return snap.docs.map((d) => d.data() as ProjectWorkflow);
+      } catch (e) {
+        console.warn('Prisma: Firestore getProjectWorkflows error:', e);
+        return [];
+      }
+    }
+    return getLocalStore().projectWorkflows.filter((w) => w.workspaceId === workspaceId);
+  },
+
+  _localActor(store: StoreType, workspaceId: string, projectId: string, uid: string) {
+    const ws = store.workspaces.find((w) => w.id === workspaceId);
+    const member = store.workspaceMembers.find((m) => m.workspaceId === workspaceId && m.userId === uid);
+    const role: WorkspaceRole | null = ws?.ownerId === uid ? 'Owner' : member?.role ?? null;
+    const project = store.projects.find((p) => p.id === projectId);
+    const names = new Map<string, string>();
+    store.workspaceMembers
+      .filter((m) => m.workspaceId === workspaceId)
+      .forEach((m) => names.set(m.userId, m.displayName || m.email));
+    return { role, isLead: project?.leadId === uid, names };
+  },
+
+  _localProjectStatus(store: StoreType, workspaceId: string, projectId: string, flag: 'isDone' | 'isDefault') {
+    const list = resolveProjectStatuses(
+      store.statuses.filter((s) => s.workspaceId === workspaceId),
+      store.tasks.filter((t) => t.workspaceId === workspaceId),
+      workspaceId,
+      projectId
+    );
+    return list.find((s) => s[flag])?.name ?? null;
+  },
+
+  async localWorkflowAction(
+    taskId: string,
+    action: WorkflowActionName,
+    payload: WorkflowActionPayload,
+    expectedRevision: number | undefined,
+    actor: { uid: string; displayName: string }
+  ): Promise<Task> {
+    const store = getLocalStore();
+    const idx = store.tasks.findIndex((t) => t.id === taskId);
+    if (idx < 0) throw new Error('Tarefa não encontrada.');
+    const task = store.tasks[idx];
+    if (expectedRevision !== undefined && (task.workflow?.revision ?? 0) !== expectedRevision) {
+      throw new Error('Esta tarefa já avançou no fluxo. Atualize e tente de novo.');
+    }
+    const config = store.projectWorkflows.find((w) => w.projectId === task.projectId) ?? null;
+    const { role, isLead, names } = this._localActor(store, task.workspaceId, task.projectId, actor.uid);
+    const now = new Date().toISOString();
+    const decision = decideWorkflowAction(
+      task,
+      config,
+      action,
+      payload,
+      { uid: actor.uid, name: names.get(actor.uid) || actor.displayName, role, isLead },
+      {
+        doneStatus: this._localProjectStatus(store, task.workspaceId, task.projectId, 'isDone'),
+        initialStatus: this._localProjectStatus(store, task.workspaceId, task.projectId, 'isDefault'),
+        now,
+        nameOf: (uid) => names.get(uid),
+      }
+    );
+    if (decision.ok === false) throw new Error(decision.message);
+    const updated = { ...task, ...decision.taskPatch } as Task;
+    store.tasks[idx] = updated;
+    const revision = updated.workflow?.revision ?? 0;
+    store.activityLogs.unshift({
+      id: `${taskId}_wf_${revision}`,
+      taskId,
+      workspaceId: task.workspaceId,
+      userId: actor.uid,
+      userName: names.get(actor.uid) || actor.displayName,
+      action: decision.log.action,
+      details: decision.log.details,
+      createdAt: now,
+      kind: 'workflow',
+      meta: decision.log.meta,
+    });
+    decision.notifications.forEach((n, i) =>
+      store.notifications.unshift({
+        id: `notif_wf_${taskId}_${revision}_${i}`,
+        userId: n.userId,
+        workspaceId: task.workspaceId,
+        title: n.title,
+        message: n.message,
+        type: 'workflow',
+        taskId,
+        projectId: task.projectId,
+        read: false,
+        createdAt: now,
+        createdBy: actor.uid,
+      })
+    );
+    saveLocalStore(store);
+    return updated;
+  },
+
+  async localSaveProjectWorkflow(
+    projectId: string,
+    input: { enabled: boolean; stages: WorkflowStage[]; roles: WorkflowRole[] },
+    actor: { uid: string; displayName: string }
+  ): Promise<{ config: ProjectWorkflow; transferred: number; removedFromFlow: number }> {
+    const store = getLocalStore();
+    const project = store.projects.find((p) => p.id === projectId);
+    if (!project) throw new Error('Projeto não encontrado.');
+    const { role, isLead, names } = this._localActor(store, project.workspaceId, projectId, actor.uid);
+    if (!role || !canManageProjectWorkflow({ role, isLead })) {
+      throw new Error('Só o gerente do projeto, Admins e o Proprietário configuram o fluxo.');
+    }
+    const tasks = store.tasks.filter((t) => t.projectId === projectId);
+    const writerIds = new Set(
+      store.workspaceMembers
+        .filter((m) => m.workspaceId === project.workspaceId && m.role !== 'Viewer')
+        .map((m) => m.userId)
+    );
+    const ws = store.workspaces.find((w) => w.id === project.workspaceId);
+    if (ws?.ownerId) writerIds.add(ws.ownerId);
+    const errors = validateWorkflowConfig(input, {
+      writerIds,
+      hasDoneStatus: !!this._localProjectStatus(store, project.workspaceId, projectId, 'isDone'),
+      openTaskStageIds: input.enabled ? openTasksByStage(tasks) : undefined,
+    });
+    if (errors.length) throw new Error(errors[0]);
+
+    const prev = store.projectWorkflows.find((w) => w.projectId === projectId) ?? null;
+    const now = new Date().toISOString();
+    const config: ProjectWorkflow = {
+      projectId,
+      workspaceId: project.workspaceId,
+      enabled: input.enabled,
+      version: (prev?.version ?? 0) + 1,
+      stages: input.stages,
+      roles: input.roles,
+      updatedAt: now,
+      updatedById: actor.uid,
+    };
+    store.projectWorkflows = [...store.projectWorkflows.filter((w) => w.projectId !== projectId), config];
+
+    let transferred = 0;
+    let removedFromFlow = 0;
+    if (input.enabled) {
+      for (const tr of planHolderTransfers(prev, config, tasks)) {
+        const i = store.tasks.findIndex((t) => t.id === tr.taskId);
+        const t = store.tasks[i];
+        const revision = (t.workflow!.revision ?? 0) + 1;
+        store.tasks[i] = {
+          ...t,
+          assigneeId: tr.toUid ?? undefined,
+          assigneeName: tr.toUid ? names.get(tr.toUid) : undefined,
+          workflow: { ...t.workflow!, revision, configVersion: config.version },
+        };
+        store.activityLogs.unshift({
+          id: `${t.id}_wf_${revision}`,
+          taskId: t.id,
+          workspaceId: t.workspaceId,
+          userId: actor.uid,
+          userName: actor.displayName,
+          action: 'Fluxo: titular alterado',
+          details: `Tarefa passou de ${names.get(tr.fromUid) ?? 'membro'} para ${tr.toUid ? names.get(tr.toUid) : 'ninguém (papel sem membros)'}.`,
+          createdAt: now,
+          kind: 'workflow',
+        });
+        transferred++;
+      }
+    } else if (prev?.enabled) {
+      store.tasks = store.tasks.map((t) => {
+        if (t.projectId !== projectId || !t.workflow) return t;
+        removedFromFlow++;
+        return { ...t, workflow: null };
+      });
+    }
+    saveLocalStore(store);
+    return { config, transferred, removedFromFlow };
+  },
+
   // NOTIFICATIONS
   async createNotification(
     data: Omit<AppNotification, 'id' | 'createdAt' | 'read'>
@@ -2789,6 +2989,7 @@ subscribe(workspaceId: string, onChange: () => void): () => void {
   let unsubFsProjects: (() => void) | null = null;
   let unsubFsTasks: (() => void) | null = null;
   let unsubFsStatuses: (() => void) | null = null;
+  let unsubFsWorkflows: (() => void) | null = null;
 
   if (isFirebaseConfigured() && db && workspaceId) {
     try {
@@ -2833,6 +3034,15 @@ subscribe(workspaceId: string, onChange: () => void): () => void {
         },
         (err) => console.warn('Firestore statuses snapshot error:', err)
       );
+
+      // Configuração do fluxo de etapas dos projetos (P-002)
+      unsubFsWorkflows = onSnapshot(
+        query(collection(db, 'projectWorkflows'), where('workspaceId', '==', workspaceId)),
+        () => {
+          onChange();
+        },
+        (err) => console.warn('Firestore projectWorkflows snapshot error:', err)
+      );
     } catch (err) {
       console.warn(
         'Could not attach Firestore onSnapshot listeners:',
@@ -2847,6 +3057,7 @@ subscribe(workspaceId: string, onChange: () => void): () => void {
     if (unsubFsProjects) unsubFsProjects();
     if (unsubFsTasks) unsubFsTasks();
     if (unsubFsStatuses) unsubFsStatuses();
+    if (unsubFsWorkflows) unsubFsWorkflows();
   };
 },
 };

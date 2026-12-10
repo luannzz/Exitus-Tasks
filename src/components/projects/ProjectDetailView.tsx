@@ -12,6 +12,8 @@ import { TaskCalendarView } from '../tasks/TaskCalendarView.tsx';
 import { AssigneeView } from '../tasks/AssigneeView.tsx';
 import { ProjectSummaryAIModal } from './ProjectSummaryAIModal.tsx';
 import { ProjectModal } from './ProjectModal.tsx';
+import { ProjectWorkflowSettings } from './ProjectWorkflowSettings.tsx';
+import { canManageProjectWorkflow, isWorkflowActive } from '../../utils/workflow.ts';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { StatusBadge, PriorityBadge } from '../ui/Badge.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -30,6 +32,7 @@ import {
   AlertCircle,
   Archive,
   UsersRound,
+  Workflow,
 } from 'lucide-react';
 
 interface ProjectDetailViewProps {
@@ -43,7 +46,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   onSelectTask,
   onOpenNewTaskModal,
 }) => {
-  const { tasks, updateTask, updateTaskStatus, updateTaskPriority, deleteProject, updateProject } =
+  const { tasks, updateTask, updateTaskStatus, updateTaskPriority, deleteProject, updateProject, userRole, getProjectWorkflow } =
     useWorkspace();
   const { isDone, initialStatus } = useProjectStatuses(project.id);
   const { showToast } = useNotifications();
@@ -53,6 +56,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [activeView, setActiveView] = useState<'kanban' | 'list' | 'calendar' | 'by-assignee'>('kanban');
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAISummary, setShowAISummary] = useState(false);
+  const [showWorkflow, setShowWorkflow] = useState(false);
+  const workflowActive = isWorkflowActive(getProjectWorkflow(project.id));
+  const canManageWorkflow = canManageProjectWorkflow({ role: userRole, isLead: project.leadId === user?.uid });
 
   // Project tasks
   const projectTasks = tasks.filter((t) => t.projectId === project.id);
@@ -132,7 +138,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           </div>
 
           {/* Action buttons */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setShowAISummary(true)}
@@ -141,6 +147,23 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-brand-600" />
               <span>Resumo Prisma IA</span>
             </button>
+
+            {(canManageWorkflow || workflowActive) && (
+              <button
+                type="button"
+                onClick={() => canManageWorkflow && setShowWorkflow(true)}
+                disabled={!canManageWorkflow}
+                title={canManageWorkflow ? 'Configurar o fluxo de etapas' : 'Fluxo de etapas ativo (só o gerente, Admins e o Proprietário configuram)'}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors shadow-2xs ${
+                  workflowActive
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                } disabled:cursor-default`}
+              >
+                <Workflow className="w-3.5 h-3.5" />
+                <span>{workflowActive ? 'Fluxo de etapas ativo' : 'Fluxo de etapas'}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -362,6 +385,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           onClose={() => setShowEditModal(false)}
           projectToEdit={project}
         />
+      )}
+
+      {showWorkflow && (
+        <ProjectWorkflowSettings isOpen={showWorkflow} onClose={() => setShowWorkflow(false)} project={project} />
       )}
 
       {/* AI Summary Modal */}

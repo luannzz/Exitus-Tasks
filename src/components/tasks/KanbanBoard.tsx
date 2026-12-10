@@ -6,6 +6,7 @@ import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
 import { resolveMemberName } from '../../utils/memberName.ts';
 import { PriorityBadge } from '../ui/Badge.tsx';
+import { WorkflowStageBadge } from './WorkflowStageBadge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import { DeleteStatusDialog } from './DeleteStatusDialog.tsx';
@@ -441,6 +442,9 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     <h4 className="text-sm font-semibold text-slate-900 group-hover:text-brand-600 transition-colors leading-snug line-clamp-2">
                       {task.title}
                     </h4>
+                    <div className="mt-1.5 empty:hidden">
+                      <WorkflowStageBadge task={task} />
+                    </div>
 
                     {/* Subtask Progress (if any) */}
                     {task.subtasksCount > 0 && (

@@ -11,7 +11,12 @@ import {
   PriorityLevel,
   ActivityLog,
   ROLE_LABELS,
+  ProjectWorkflow,
+  WorkflowStage,
+  WorkflowRole,
 } from '../types/index.ts';
+import { workflowApi } from '../firebase/workflowApi.ts';
+import { isWorkflowActive, type WorkflowActionName, type WorkflowActionPayload } from '../utils/workflow.ts';
 import { dbService } from '../firebase/dbService.ts';
 import { useAuth } from './AuthContext.tsx';
 import { useNotifications } from './NotificationContext.tsx';
@@ -69,6 +74,14 @@ interface WorkspaceContextType {
   ) => Promise<void>;
   reorderStatuses: (projectId: string, orderedIds: string[]) => Promise<void>;
   setStatusRole: (projectId: string, statusId: string, role: 'isDone' | 'isDefault') => Promise<void>;
+  // Fluxo de etapas (P-002)
+  workflows: ProjectWorkflow[];
+  getProjectWorkflow: (projectId: string) => ProjectWorkflow | null;
+  runWorkflowAction: (taskId: string, action: WorkflowActionName, payload?: WorkflowActionPayload) => Promise<Task>;
+  saveProjectWorkflow: (
+    projectId: string,
+    input: { enabled: boolean; stages: WorkflowStage[]; roles: WorkflowRole[] }
+  ) => Promise<{ transferred: number; removedFromFlow: number }>;
   refreshData: (preferredWorkspaceId?: string) => Promise<void>;
 }
 
@@ -87,6 +100,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [tags, setTags] = useState<TagItem[]>([]);
   const [statuses, setStatuses] = useState<StatusItem[]>([]);
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
+  const [workflows, setWorkflows] = useState<ProjectWorkflow[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   // Rastreia para qual uid o carregamento inicial já ocorreu, para que recargas
@@ -151,18 +165,21 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setTags([]);
       setStatuses([]);
       setActivityLogs([]);
+      setWorkflows([]);
       setActiveProject(null);
       return;
     }
     try {
-      const [membersData, projectsData, tasksData, tagsData, statusesData, activityLogsData] = await Promise.all([
+      const [membersData, projectsData, tasksData, tagsData, statusesData, activityLogsData, workflowsData] = await Promise.all([
         dbService.getMembers(activeWorkspace.id),
         dbService.getProjects(activeWorkspace.id),
         dbService.getTasks(activeWorkspace.id),
         dbService.getTags(activeWorkspace.id),
         dbService.getStatuses(activeWorkspace.id),
         dbService.getWorkspaceActivityLogs(activeWorkspace.id, 5),
+        dbService.getProjectWorkflows(activeWorkspace.id),
       ]);
+      setWorkflows(workflowsData);
       setMembers(dedupeById(membersData));
       setProjects(dedupeById(projectsData));
       setTasks(dedupeById(tasksData));
@@ -298,6 +315,35 @@ useEffect(() => {
     showToast('Projeto excluído com sucesso.', 'info');
   };
 
+  // ---- Fluxo de etapas (P-002) ----
+  const actorOf = () => ({ uid: user?.uid || '', displayName: user?.displayName || 'Usuário' });
+
+  const getProjectWorkflow = (projectId: string) => workflows.find((w) => w.projectId === projectId) ?? null;
+
+  const runWorkflowAction = async (taskId: string, action: WorkflowActionName, payload: WorkflowActionPayload = {}) => {
+    const current = tasks.find((t) => t.id === taskId);
+    try {
+      const updated = await workflowApi.runAction(taskId, action, payload, current?.workflow?.revision ?? 0, actorOf());
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, ...updated } : t)));
+      return updated;
+    } catch (e: any) {
+      showToast(e?.message || 'Não foi possível concluir a ação do fluxo.', 'error');
+      // Conflito (outra pessoa avançou antes): recarrega para mostrar o estado atual.
+      if (e?.status === 409) loadWorkspaceDetails();
+      throw e;
+    }
+  };
+
+  const saveProjectWorkflow = async (
+    projectId: string,
+    input: { enabled: boolean; stages: WorkflowStage[]; roles: WorkflowRole[] }
+  ) => {
+    const result = await workflowApi.saveConfig(projectId, input, actorOf());
+    setWorkflows((prev) => [...prev.filter((w) => w.projectId !== projectId), result.config]);
+    await loadWorkspaceDetails();
+    return { transferred: result.transferred, removedFromFlow: result.removedFromFlow };
+  };
+
   // Tarefa está no status de conclusão (isDone) do próprio projeto?
   const isStatusDoneFor = (projectId: string, status: TaskStatus | undefined) =>
     isDoneStatus(resolveProjectStatuses(statuses, tasks, activeWorkspace?.id || '', projectId), status);
@@ -307,13 +353,41 @@ useEffect(() => {
     if (isStatusDoneFor(data.projectId, data.status)) {
       data = { ...data, ...completionPatch(false, true, user ? { uid: user.uid, displayName: user.displayName } : null) };
     }
-    const task = await dbService.createTask(data);
+    let task = await dbService.createTask(data);
+    // Projeto com fluxo de etapas: a tarefa entra na etapa 1 (validado no servidor).
+    if (isWorkflowActive(getProjectWorkflow(task.projectId)) && user) {
+      try {
+        task = await workflowApi.runAction(task.id, 'start', {}, 0, actorOf());
+      } catch (e: any) {
+        showToast(`Tarefa criada, mas não entrou no fluxo: ${e?.message || e}`, 'error');
+      }
+    }
     setTasks((prev) => dedupeById([task, ...prev]));
     showToast(`Tarefa "${task.title}" criada com sucesso!`, 'success');
     return task;
   };
 
   const updateTask = async (id: string, data: Partial<Task>) => {
+    // Tarefa no fluxo de etapas (P-002): status e responsável passam pelo
+    // servidor, que valida a transição; os demais campos seguem direto.
+    const current = tasks.find((t) => t.id === id);
+    if (current?.workflow) {
+      const { status, assigneeId, assigneeName, assigneePhoto, completedAt, completedById, completedByName, workflow, ...rest } = data;
+      try {
+        if (status !== undefined && status !== current.status) {
+          await runWorkflowAction(id, 'changeStatus', { status });
+        }
+        if (assigneeId !== undefined && (assigneeId || null) !== (current.assigneeId || null)) {
+          await runWorkflowAction(id, 'reassign', { assigneeId: assigneeId || null });
+        }
+      } catch {
+        return; // runWorkflowAction já avisou o motivo
+      }
+      if (Object.keys(rest).length === 0) return;
+      await dbService.updateTask(id, rest, user ? { uid: user.uid, displayName: user.displayName } : undefined);
+      setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...rest } : t)));
+      return;
+    }
     // Histórico (P-003): ao entrar/sair do status de conclusão, grava/limpa
     // data e autor da conclusão na mesma escrita da mudança de status.
     const prev = tasks.find((t) => t.id === id);
@@ -357,6 +431,13 @@ useEffect(() => {
       newTask = await dbService.duplicateTask(id, { uid: user.uid, displayName: user.displayName });
     } catch (e) {
       console.error(e);
+    }
+    if (newTask && isWorkflowActive(getProjectWorkflow(newTask.projectId))) {
+      try {
+        newTask = await workflowApi.runAction(newTask.id, 'start', {}, 0, actorOf());
+      } catch (e) {
+        console.warn('Cópia não entrou no fluxo:', e);
+      }
     }
     if (newTask) {
       setTasks((prev) => dedupeById([newTask, ...prev]));
@@ -544,6 +625,10 @@ useEffect(() => {
         deleteStatus,
         reorderStatuses,
         setStatusRole,
+        workflows,
+        getProjectWorkflow,
+        runWorkflowAction,
+        saveProjectWorkflow,
         refreshData,
       }}
     >

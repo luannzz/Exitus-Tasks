@@ -173,13 +173,29 @@ service cloud.firestore {
     // - Criação: Member, Admin ou Owner definindo creatorId == auth.uid.
     // - Edição: Member, Admin ou Owner (workspaceId e creatorId imutáveis).
     // - Exclusão: Criador da tarefa ou Admin/Owner do workspace.
+    // Fluxo de etapas (P-002): o campo `workflow` só é gravado pelo servidor
+    // (Firebase Admin). Em tarefa que está no fluxo, responsável e dados de
+    // conclusão também só mudam pelo servidor, que valida a transição.
+    // (O status continua gravável pelo app porque renomear/excluir status
+    // reescreve as tarefas; o app manda as mudanças de coluna para o servidor.)
+    function taskWorkflowFieldsUntouched() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+        resource.data.get('workflow', null) == null
+          ? ['workflow']
+          : ['workflow', 'assigneeId', 'assigneeName', 'assigneePhoto',
+             'completedAt', 'completedById', 'completedByName']
+      );
+    }
+
     match /tasks/{taskId} {
       allow read: if isWorkspaceMember(resource.data.workspaceId);
       allow create: if canWriteInWorkspace(request.resource.data.workspaceId) &&
-                       request.resource.data.creatorId == request.auth.uid;
+                       request.resource.data.creatorId == request.auth.uid &&
+                       request.resource.data.get('workflow', null) == null;
       allow update: if canWriteInWorkspace(resource.data.workspaceId) &&
                        request.resource.data.workspaceId == resource.data.workspaceId &&
-                       request.resource.data.creatorId == resource.data.creatorId;
+                       request.resource.data.creatorId == resource.data.creatorId &&
+                       taskWorkflowFieldsUntouched();
       allow delete: if canWriteInWorkspace(resource.data.workspaceId) && (
         resource.data.creatorId == request.auth.uid ||
         isWorkspaceAdminOrOwner(resource.data.workspaceId)
@@ -290,6 +306,13 @@ service cloud.firestore {
                        request.resource.data.workspaceId == resource.data.workspaceId;
                        
       allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // Configuração do fluxo de etapas de cada projeto (P-002): leitura pelos
+    // membros; gravação só pelo servidor (PUT /api/projects/:id/workflow).
+    match /projectWorkflows/{projectId} {
+      allow read: if isWorkspaceMember(resource.data.workspaceId);
+      allow write: if false;
     }
 
     // 11. Logs de Auditoria (/activityLogs/{logId})

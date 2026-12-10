@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { buildSeedData, SEED_USERS, SEED_WORKSPACE_ID } from './testData';
 import { isAllowedEmail } from '../../src/utils/emailDomain';
 import { isDoneStatus } from '../../src/utils/statusUtils';
+import { validateWorkflowConfig } from '../../src/utils/workflow';
 
 const uids = Object.fromEntries(SEED_USERS.map((u) => [u.key, `uid_${u.key}`]));
 const NOW = new Date('2026-12-10T12:00:00.000Z');
@@ -67,5 +68,13 @@ describe('dados de teste (seed)', () => {
     [...data.members, ...data.projects, ...data.statuses, ...data.tasks, ...data.subtasks].forEach((d) =>
       expect(d.workspaceId).toBe(SEED_WORKSPACE_ID)
     );
+  });
+
+  test('fluxo de etapas do Marketing é válido e usa só quem pode editar', () => {
+    expect(data.projectWorkflows).toHaveLength(1);
+    const wf = data.projectWorkflows[0];
+    expect(wf.workspaceId).toBe(SEED_WORKSPACE_ID);
+    const writerIds = new Set(data.members.filter((m) => m.role !== 'Viewer').map((m) => m.userId));
+    expect(validateWorkflowConfig(wf, { writerIds, hasDoneStatus: true })).toEqual([]);
   });
 });

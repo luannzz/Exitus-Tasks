@@ -20,6 +20,8 @@ import { formatCalendarDate, isCalendarDateBefore } from '../../utils/dateUtils.
 import { resolveMemberName } from '../../utils/memberName.ts';
 import { Modal } from '../ui/Modal.tsx';
 import { StatusSelect } from './StatusSelect.tsx';
+import { WorkflowPanel } from './WorkflowPanel.tsx';
+import { canManageProjectWorkflow } from '../../utils/workflow.ts';
 import { TagPicker } from './TagPicker.tsx';
 import { CommentText, extractMentionedMemberIds } from './CommentText.tsx';
 import { MentionAutocomplete } from './MentionAutocomplete.tsx';
@@ -120,7 +122,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   initialTab,
   onClose,
 }) => {
-  const { tasks, projects, members, updateTask, deleteTask, duplicateTask } = useWorkspace();
+  const { tasks, projects, members, updateTask, deleteTask, duplicateTask, userRole } = useWorkspace();
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
@@ -229,6 +231,19 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   // Auto-save changes to Task
   const handleFieldChange = async (fields: Partial<Task>) => {
     await updateTask(currentTask.id, fields);
+  };
+
+  // Fluxo de etapas (P-002): status e responsável passam pelo servidor, que
+  // pode recusar. Depois da tentativa, os campos voltam ao valor gravado (se
+  // a mudança foi aceita, a tarefa atualizada os sobrescreve em seguida).
+  const inWorkflow = !!currentTask.workflow;
+  const canReassignInWorkflow = canManageProjectWorkflow({ role: userRole, isLead: project?.leadId === user?.uid });
+  const handleGuardedChange = async (fields: Partial<Task>) => {
+    await handleFieldChange(fields);
+    if (inWorkflow) {
+      setStatus(currentTask.status);
+      setAssigneeId(currentTask.assigneeId || '');
+    }
   };
 
   // Subtask actions
@@ -665,7 +680,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 value={status}
                 onChange={(newStatus) => {
                   setStatus(newStatus);
-                  handleFieldChange({ status: newStatus });
+                  handleGuardedChange({ status: newStatus });
                 }}
               />
             </div>
@@ -689,16 +704,24 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               </select>
             </div>
 
-            <div className={`${propChip} max-w-full`} title="Responsável">
+            <div
+              className={`${propChip} max-w-full`}
+              title={
+                inWorkflow && !canReassignInWorkflow
+                  ? 'Responsável — definido pelo fluxo de etapas (só o gerente, Admins e o Proprietário trocam)'
+                  : 'Responsável'
+              }
+            >
               <UserRound className={propIcon} aria-hidden="true" />
               <select
                 aria-label="Responsável"
                 value={assigneeId}
+                disabled={inWorkflow && !canReassignInWorkflow}
                 onChange={(e) => {
                   const newId = e.target.value;
                   const member = members.find((m) => m.userId === newId);
                   setAssigneeId(newId);
-                  handleFieldChange({
+                  handleGuardedChange({
                     assigneeId: newId,
                     assigneeName: member?.displayName || '',
                     assigneePhoto: member?.photoURL,
@@ -772,6 +795,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               panelOpen ? 'lg:pr-8' : 'lg:pr-14'
             }`}
           >
+            {/* Fluxo de etapas (P-002): etapa atual e ações */}
+            <WorkflowPanel task={currentTask} project={project} />
+
             {/* Descrição / briefing */}
             <section>
               <div className="flex items-center justify-between mb-2">

@@ -5,6 +5,7 @@ import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
 import { resolveMemberName } from '../../utils/memberName.ts';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
+import { WorkflowStageBadge } from './WorkflowStageBadge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import {
@@ -439,6 +440,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                       <td className="py-3 px-4 font-semibold text-slate-900 group-hover:text-brand-600 transition-colors">
                         <div className="space-y-1">
                           <p className="line-clamp-1">{task.title}</p>
+                          <WorkflowStageBadge task={task} />
                           {task.tags && task.tags.length > 0 && (
                             <div className="flex flex-wrap gap-1">
                               {task.tags.slice(0, 2).map((tg, i) => (
