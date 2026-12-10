@@ -15,7 +15,8 @@ import {
 import { dbService } from '../firebase/dbService.ts';
 import { useAuth } from './AuthContext.tsx';
 import { useNotifications } from './NotificationContext.tsx';
-import { resolveProjectStatuses, statusKey } from '../utils/statusUtils.ts';
+import { isDoneStatus, resolveProjectStatuses, statusKey } from '../utils/statusUtils.ts';
+import { completionPatch } from '../utils/completion.ts';
 
 function dedupeById<T extends { id: string }>(items: T[]): T[] {
   const seen = new Set<string>();
@@ -297,7 +298,15 @@ useEffect(() => {
     showToast('Projeto excluído com sucesso.', 'info');
   };
 
+  // Tarefa está no status de conclusão (isDone) do próprio projeto?
+  const isStatusDoneFor = (projectId: string, status: TaskStatus | undefined) =>
+    isDoneStatus(resolveProjectStatuses(statuses, tasks, activeWorkspace?.id || '', projectId), status);
+
   const createTask = async (data: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'>) => {
+    // Criada já concluída: entra no histórico com o criador como autor da conclusão.
+    if (isStatusDoneFor(data.projectId, data.status)) {
+      data = { ...data, ...completionPatch(false, true, user ? { uid: user.uid, displayName: user.displayName } : null) };
+    }
     const task = await dbService.createTask(data);
     setTasks((prev) => dedupeById([task, ...prev]));
     showToast(`Tarefa "${task.title}" criada com sucesso!`, 'success');
@@ -305,6 +314,20 @@ useEffect(() => {
   };
 
   const updateTask = async (id: string, data: Partial<Task>) => {
+    // Histórico (P-003): ao entrar/sair do status de conclusão, grava/limpa
+    // data e autor da conclusão na mesma escrita da mudança de status.
+    const prev = tasks.find((t) => t.id === id);
+    if (prev && data.status !== undefined) {
+      const projectId = data.projectId ?? prev.projectId;
+      data = {
+        ...data,
+        ...completionPatch(
+          isStatusDoneFor(prev.projectId, prev.status),
+          isStatusDoneFor(projectId, data.status),
+          user ? { uid: user.uid, displayName: user.displayName } : null
+        ),
+      };
+    }
     await dbService.updateTask(
       id,
       data,

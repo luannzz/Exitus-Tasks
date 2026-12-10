@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { getWorkspaceRole, canWriteToWorkspace } from '../../workspaceAuthz';
-import { getTaskById, updateTaskDoc, getUserDisplayName } from '../../dataAccess';
+import { getTaskById, updateTaskDoc, getUserDisplayName, getStatusByRole } from '../../dataAccess';
+import { completionPatch } from '../../../src/utils/completion';
+import { statusKey } from '../../../src/utils/statusUtils';
 import type { Task } from '../../../src/types';
 import type { McpToolContext } from '../context';
 import {
@@ -81,6 +83,23 @@ export function registerUpdateTaskTool(server: McpServer, ctx: McpToolContext): 
 
       if (Object.keys(updates).length === 0) {
         return errorResult('Nenhum campo para atualizar foi informado.');
+      }
+
+      // Histórico de concluídas: mesma regra do app (WorkspaceContext.updateTask)
+      // — grava data/autor ao entrar no status de conclusão do projeto e limpa
+      // ao sair dele.
+      if (status !== undefined) {
+        try {
+          const doneStatus = await getStatusByRole(firestore, task.workspaceId, task.projectId, 'isDone');
+          const isDone = (s: string | undefined) => !!doneStatus && statusKey(doneStatus.name) === statusKey(s);
+          const patch = completionPatch(isDone(task.status), isDone(status), {
+            uid: authUser.uid,
+            displayName: (await getUserDisplayName(firestore, authUser.uid)) || '',
+          });
+          Object.assign(updates, patch);
+        } catch (err) {
+          console.warn('update_task: não foi possível registrar a conclusão:', err);
+        }
       }
 
       try {

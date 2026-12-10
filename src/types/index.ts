@@ -109,6 +109,13 @@ export interface Task {
   completedSubtasksCount: number;
   progress: number; // 0 to 100
   attachments?: TaskAttachment[];
+  // Registro da conclusão (histórico). Preenchidos quando a tarefa entra no
+  // status de conclusão (isDone) do projeto e limpos (null) ao ser reaberta.
+  // Ausentes em tarefas concluídas antes deste registro existir — o histórico
+  // usa o log de atividades como fallback (ver utils/completion.ts).
+  completedAt?: string | null;
+  completedById?: string | null;
+  completedByName?: string | null;
 }
 
 export interface Subtask {

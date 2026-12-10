@@ -1714,6 +1714,10 @@ export const dbService = {
           progress: 0,
           subtasksCount: subtasksToCopy.length,
           completedSubtasksCount: 0,
+          // A cópia nasce no status inicial: não herda a conclusão da original.
+          completedAt: undefined,
+          completedById: undefined,
+          completedByName: undefined,
         };
 
         const batch = writeBatch(db);
@@ -1770,6 +1774,9 @@ export const dbService = {
       progress: 0,
       subtasksCount: 0,
       completedSubtasksCount: 0,
+      completedAt: undefined,
+      completedById: undefined,
+      completedByName: undefined,
     };
 
     store.tasks.unshift(duplicatedTask);

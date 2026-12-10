@@ -101,10 +101,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const { initialStatus, doneStatus } = forProject(task.projectId);
     const newStatus = wasDone ? initialStatus : doneStatus;
     if (!newStatus) return;
-    await updateTask(task.id, {
-      status: newStatus,
-      completedAt: !wasDone ? new Date().toISOString() : undefined,
-    });
+    // Data/autor da conclusão são gravados pelo WorkspaceContext.updateTask.
+    await updateTask(task.id, { status: newStatus });
   };
 
   // Atividades reais recentes do workspace (activityLogs), com avatar/tarefa
