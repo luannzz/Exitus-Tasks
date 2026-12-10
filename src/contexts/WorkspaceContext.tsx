@@ -53,7 +53,11 @@ interface WorkspaceContextType {
   createProject: (data: Omit<Project, 'id' | 'createdAt'>) => Promise<Project>;
   updateProject: (id: string, data: Partial<Project>) => Promise<void>;
   deleteProject: (id: string) => Promise<void>;
-  createTask: (data: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'>) => Promise<Task>;
+  // options.workflowId: fluxo escolhido (null = sem fluxo; ausente = primeiro fluxo ativo do projeto).
+  createTask: (
+    data: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'>,
+    options?: { workflowId?: string | null }
+  ) => Promise<Task>;
   updateTask: (id: string, data: Partial<Task>) => Promise<void>;
   updateTaskStatus: (taskId: string, newStatus: TaskStatus) => Promise<void>;
   updateTaskPriority: (taskId: string, newPriority: PriorityLevel) => Promise<void>;
@@ -76,12 +80,18 @@ interface WorkspaceContextType {
   setStatusRole: (projectId: string, statusId: string, role: 'isDone' | 'isDefault') => Promise<void>;
   // Fluxo de etapas (P-002)
   workflows: ProjectWorkflow[];
-  getProjectWorkflow: (projectId: string) => ProjectWorkflow | null;
+  // Fluxos do projeto (todos, ativos e inativos), do mais antigo para o mais novo.
+  getProjectWorkflows: (projectId: string) => ProjectWorkflow[];
+  getWorkflow: (workflowId: string | null | undefined) => ProjectWorkflow | null;
+  // Fluxo que a tarefa segue (null se estiver sem fluxo).
+  getTaskWorkflow: (task: Pick<Task, 'projectId' | 'workflow'>) => ProjectWorkflow | null;
   runWorkflowAction: (taskId: string, action: WorkflowActionName, payload?: WorkflowActionPayload) => Promise<Task>;
   saveProjectWorkflow: (
     projectId: string,
-    input: { enabled: boolean; stages: WorkflowStage[]; roles: WorkflowRole[] }
-  ) => Promise<{ transferred: number; removedFromFlow: number }>;
+    workflowId: string | undefined,
+    input: { name: string; enabled: boolean; stages: WorkflowStage[]; roles: WorkflowRole[] }
+  ) => Promise<{ config: ProjectWorkflow; transferred: number; removedFromFlow: number }>;
+  deleteProjectWorkflow: (projectId: string, workflowId: string) => Promise<void>;
   refreshData: (preferredWorkspaceId?: string) => Promise<void>;
 }
 
@@ -318,7 +328,16 @@ useEffect(() => {
   // ---- Fluxo de etapas (P-002) ----
   const actorOf = () => ({ uid: user?.uid || '', displayName: user?.displayName || 'Usuário' });
 
-  const getProjectWorkflow = (projectId: string) => workflows.find((w) => w.projectId === projectId) ?? null;
+  const getProjectWorkflows = (projectId: string) =>
+    workflows
+      .filter((w) => w.projectId === projectId)
+      .sort((a, b) => (a.createdAt || a.updatedAt || '').localeCompare(b.createdAt || b.updatedAt || ''));
+  const getWorkflow = (workflowId: string | null | undefined) =>
+    (workflowId && workflows.find((w) => w.id === workflowId)) || null;
+  // Tarefas do formato anterior (sem workflowId) usam o fluxo de id = projectId.
+  const getTaskWorkflow = (task: Pick<Task, 'projectId' | 'workflow'>) =>
+    task.workflow ? getWorkflow(task.workflow.workflowId || task.projectId) : null;
+  const firstActiveWorkflow = (projectId: string) => getProjectWorkflows(projectId).find(isWorkflowActive) ?? null;
 
   const runWorkflowAction = async (taskId: string, action: WorkflowActionName, payload: WorkflowActionPayload = {}) => {
     const current = tasks.find((t) => t.id === taskId);
@@ -336,28 +355,44 @@ useEffect(() => {
 
   const saveProjectWorkflow = async (
     projectId: string,
-    input: { enabled: boolean; stages: WorkflowStage[]; roles: WorkflowRole[] }
+    workflowId: string | undefined,
+    input: { name: string; enabled: boolean; stages: WorkflowStage[]; roles: WorkflowRole[] }
   ) => {
-    const result = await workflowApi.saveConfig(projectId, input, actorOf());
-    setWorkflows((prev) => [...prev.filter((w) => w.projectId !== projectId), result.config]);
+    const result = await workflowApi.saveConfig(projectId, workflowId, input, actorOf());
+    setWorkflows((prev) => [...prev.filter((w) => w.id !== result.config.id), result.config]);
     await loadWorkspaceDetails();
-    return { transferred: result.transferred, removedFromFlow: result.removedFromFlow };
+    return result;
+  };
+
+  const deleteProjectWorkflow = async (projectId: string, workflowId: string) => {
+    await workflowApi.deleteConfig(projectId, workflowId);
+    setWorkflows((prev) => prev.filter((w) => w.id !== workflowId));
   };
 
   // Tarefa está no status de conclusão (isDone) do próprio projeto?
   const isStatusDoneFor = (projectId: string, status: TaskStatus | undefined) =>
     isDoneStatus(resolveProjectStatuses(statuses, tasks, activeWorkspace?.id || '', projectId), status);
 
-  const createTask = async (data: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'>) => {
+  const createTask = async (
+    data: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'>,
+    options: { workflowId?: string | null } = {}
+  ) => {
     // Criada já concluída: entra no histórico com o criador como autor da conclusão.
     if (isStatusDoneFor(data.projectId, data.status)) {
       data = { ...data, ...completionPatch(false, true, user ? { uid: user.uid, displayName: user.displayName } : null) };
     }
     let task = await dbService.createTask(data);
-    // Projeto com fluxo de etapas: a tarefa entra na etapa 1 (validado no servidor).
-    if (isWorkflowActive(getProjectWorkflow(task.projectId)) && user) {
+    // Projeto com fluxo de etapas: a tarefa entra na etapa 1 do fluxo escolhido
+    // (validado no servidor). null = o usuário escolheu "Sem fluxo".
+    const chosen =
+      options.workflowId === null
+        ? null
+        : options.workflowId
+          ? getWorkflow(options.workflowId)
+          : firstActiveWorkflow(task.projectId);
+    if (isWorkflowActive(chosen) && user) {
       try {
-        task = await workflowApi.runAction(task.id, 'start', {}, 0, actorOf());
+        task = await workflowApi.runAction(task.id, 'start', { workflowId: chosen.id }, 0, actorOf());
       } catch (e: any) {
         showToast(`Tarefa criada, mas não entrou no fluxo: ${e?.message || e}`, 'error');
       }
@@ -432,9 +467,12 @@ useEffect(() => {
     } catch (e) {
       console.error(e);
     }
-    if (newTask && isWorkflowActive(getProjectWorkflow(newTask.projectId))) {
+    // A cópia segue o mesmo fluxo da original, recomeçando na etapa 1.
+    const original = tasks.find((t) => t.id === id);
+    const originalFlow = original ? getTaskWorkflow(original) : null;
+    if (newTask && isWorkflowActive(originalFlow)) {
       try {
-        newTask = await workflowApi.runAction(newTask.id, 'start', {}, 0, actorOf());
+        newTask = await workflowApi.runAction(newTask.id, 'start', { workflowId: originalFlow.id }, 0, actorOf());
       } catch (e) {
         console.warn('Cópia não entrou no fluxo:', e);
       }
@@ -626,9 +664,12 @@ useEffect(() => {
         reorderStatuses,
         setStatusRole,
         workflows,
-        getProjectWorkflow,
+        getProjectWorkflows,
+        getWorkflow,
+        getTaskWorkflow,
         runWorkflowAction,
         saveProjectWorkflow,
+        deleteProjectWorkflow,
         refreshData,
       }}
     >

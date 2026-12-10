@@ -2593,7 +2593,11 @@ export const dbService = {
     if (isFirebaseConfigured() && db) {
       try {
         const snap = await getDocs(query(collection(db, 'projectWorkflows'), where('workspaceId', '==', workspaceId)));
-        return snap.docs.map((d) => d.data() as ProjectWorkflow);
+        // Documentos do formato anterior (um fluxo por projeto) não tinham id/nome.
+        return snap.docs.map((d) => {
+          const data = d.data() as ProjectWorkflow;
+          return { ...data, id: data.id || d.id, name: data.name || 'Fluxo principal' };
+        });
       } catch (e) {
         console.warn('Prisma: Firestore getProjectWorkflows error:', e);
         return [];
@@ -2638,7 +2642,11 @@ export const dbService = {
     if (expectedRevision !== undefined && (task.workflow?.revision ?? 0) !== expectedRevision) {
       throw new Error('Esta tarefa já avançou no fluxo. Atualize e tente de novo.');
     }
-    const config = store.projectWorkflows.find((w) => w.projectId === task.projectId) ?? null;
+    const choosing = action === 'start' || action === 'switchWorkflow';
+    const workflowId = choosing ? payload.workflowId ?? null : task.workflow?.workflowId ?? null;
+    const config =
+      store.projectWorkflows.find((w) => w.id === workflowId && w.projectId === task.projectId) ?? null;
+    if (choosing && workflowId && !config) throw new Error('Fluxo não encontrado neste projeto.');
     const { role, isLead, names } = this._localActor(store, task.workspaceId, task.projectId, actor.uid);
     const now = new Date().toISOString();
     const decision = decideWorkflowAction(
@@ -2691,7 +2699,8 @@ export const dbService = {
 
   async localSaveProjectWorkflow(
     projectId: string,
-    input: { enabled: boolean; stages: WorkflowStage[]; roles: WorkflowRole[] },
+    workflowId: string | undefined,
+    input: { name: string; enabled: boolean; stages: WorkflowStage[]; roles: WorkflowRole[] },
     actor: { uid: string; displayName: string }
   ): Promise<{ config: ProjectWorkflow; transferred: number; removedFromFlow: number }> {
     const store = getLocalStore();
@@ -2709,26 +2718,31 @@ export const dbService = {
     );
     const ws = store.workspaces.find((w) => w.id === project.workspaceId);
     if (ws?.ownerId) writerIds.add(ws.ownerId);
+    const prev = workflowId ? store.projectWorkflows.find((w) => w.id === workflowId && w.projectId === projectId) ?? null : null;
+    if (workflowId && !prev) throw new Error('Fluxo não encontrado neste projeto.');
+    const id = prev?.id ?? `wf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
     const errors = validateWorkflowConfig(input, {
       writerIds,
       hasDoneStatus: !!this._localProjectStatus(store, project.workspaceId, projectId, 'isDone'),
-      openTaskStageIds: input.enabled ? openTasksByStage(tasks) : undefined,
+      openTaskStageIds: input.enabled ? openTasksByStage(tasks, id) : undefined,
     });
     if (errors.length) throw new Error(errors[0]);
 
-    const prev = store.projectWorkflows.find((w) => w.projectId === projectId) ?? null;
     const now = new Date().toISOString();
     const config: ProjectWorkflow = {
+      id,
+      name: input.name.trim(),
       projectId,
       workspaceId: project.workspaceId,
       enabled: input.enabled,
       version: (prev?.version ?? 0) + 1,
       stages: input.stages,
       roles: input.roles,
+      createdAt: prev?.createdAt ?? now,
       updatedAt: now,
       updatedById: actor.uid,
     };
-    store.projectWorkflows = [...store.projectWorkflows.filter((w) => w.projectId !== projectId), config];
+    store.projectWorkflows = [...store.projectWorkflows.filter((w) => w.id !== id), config];
 
     let transferred = 0;
     let removedFromFlow = 0;
@@ -2758,13 +2772,21 @@ export const dbService = {
       }
     } else if (prev?.enabled) {
       store.tasks = store.tasks.map((t) => {
-        if (t.projectId !== projectId || !t.workflow) return t;
+        if (t.projectId !== projectId || t.workflow?.workflowId !== id) return t;
         removedFromFlow++;
         return { ...t, workflow: null };
       });
     }
     saveLocalStore(store);
     return { config, transferred, removedFromFlow };
+  },
+
+  async localDeleteProjectWorkflow(projectId: string, workflowId: string): Promise<void> {
+    const store = getLocalStore();
+    const using = store.tasks.filter((t) => t.projectId === projectId && t.workflow?.workflowId === workflowId).length;
+    if (using > 0) throw new Error(`${using} tarefa(s) usam este fluxo. Desative-o em vez de excluir.`);
+    store.projectWorkflows = store.projectWorkflows.filter((w) => w.id !== workflowId);
+    saveLocalStore(store);
   },
 
   // NOTIFICATIONS

@@ -13,15 +13,15 @@ const STYLE: Record<string, string> = {
 
 /** Selo da etapa atual da tarefa no fluxo (P-002), para cards e linhas. */
 export const WorkflowStageBadge: React.FC<{ task: Task }> = ({ task }) => {
-  const { getProjectWorkflow } = useWorkspace();
-  const config = getProjectWorkflow(task.projectId);
+  const { getTaskWorkflow } = useWorkspace();
+  const config = getTaskWorkflow(task);
   const wf = task.workflow;
   if (!wf || !isWorkflowActive(config) || wf.state === 'done') return null;
   const stage = findStage(config, wf.stageId);
   const suffix = wf.state === 'in_progress' ? '' : ` · ${WORKFLOW_STATE_LABEL[wf.state]}`;
   return (
     <span
-      title={`Etapa do fluxo: ${stage?.name ?? '—'} (${WORKFLOW_STATE_LABEL[wf.state]})`}
+      title={`${config.name} — etapa ${stage?.name ?? '—'} (${WORKFLOW_STATE_LABEL[wf.state]})`}
       className={`inline-flex max-w-full items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${STYLE[wf.state]}`}
     >
       <Workflow className="w-3 h-3 shrink-0" aria-hidden="true" />

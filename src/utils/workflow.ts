@@ -41,7 +41,8 @@ export type WorkflowActionName =
   | 'rejectAdjustment'
   | 'changeStatus'
   | 'reassign'
-  | 'forceComplete';
+  | 'forceComplete'
+  | 'switchWorkflow';
 
 export const WORKFLOW_ACTIONS: readonly WorkflowActionName[] = [
   'start',
@@ -54,9 +55,12 @@ export const WORKFLOW_ACTIONS: readonly WorkflowActionName[] = [
   'changeStatus',
   'reassign',
   'forceComplete',
+  'switchWorkflow',
 ];
 
 export interface WorkflowActionPayload {
+  // start / switchWorkflow: fluxo escolhido (null em switchWorkflow = tirar do fluxo).
+  workflowId?: string | null;
   stageId?: string;
   targetStageId?: string;
   note?: string;
@@ -151,6 +155,14 @@ export function isWorkflowActive(config: ProjectWorkflow | null | undefined): co
   return !!config && config.enabled && config.stages.length > 0;
 }
 
+/** Progresso da tarefa no fluxo: etapas concluídas ÷ total (100% quando concluída). */
+export function workflowProgress(config: ProjectWorkflow, stageId: string, state: TaskWorkflow['state']): number {
+  if (state === 'done') return 100;
+  const total = config.stages.length;
+  const idx = Math.max(0, stageIndex(config, stageId));
+  return total > 0 ? Math.round((idx / total) * 100) : 0;
+}
+
 export const WORKFLOW_STATE_LABEL: Record<TaskWorkflow['state'], string> = {
   in_progress: 'Em andamento',
   adjustment: 'Em ajuste',
@@ -201,6 +213,23 @@ export function decideWorkflowAction(
   if (!canWrite(actor.role)) {
     return deny('Seu papel no workspace não permite alterar tarefas.');
   }
+  // Tirar a tarefa do fluxo (gerente): não depende de um fluxo ativo.
+  if (action === 'switchWorkflow' && !payload.workflowId) {
+    if (!canManageProjectWorkflow(actor)) {
+      return deny('Só o gerente do projeto, Admins e o Proprietário trocam o fluxo da tarefa.');
+    }
+    if (!task.workflow) return deny('A tarefa já está sem fluxo.', 'conflict');
+    return {
+      ok: true,
+      taskPatch: { workflow: null },
+      log: {
+        action: 'Fluxo: tarefa saiu do fluxo',
+        details: `${actor.name} tirou a tarefa do fluxo de etapas.`,
+        meta: { action, revision: (task.workflow.revision ?? 0) + 1, actorId: actor.uid, fromWorkflowId: task.workflow.workflowId },
+      },
+      notifications: [],
+    };
+  }
   if (!isWorkflowActive(config)) {
     return deny('Este projeto não tem um fluxo de etapas ativo.', 'invalid');
   }
@@ -212,6 +241,7 @@ export function decideWorkflowAction(
   const baseMeta = { action, revision, actorId: actor.uid, configVersion: config.version };
 
   const nextWorkflow = (patch: Partial<TaskWorkflow>): TaskWorkflow => ({
+    workflowId: config.id,
     stageId: wf?.stageId ?? config.stages[0].id,
     state: wf?.state ?? 'in_progress',
     participantIds: wf?.participantIds ?? [],
@@ -234,6 +264,7 @@ export function decideWorkflowAction(
       holder,
       patch: {
         ...assigneeFields(holder, ctx),
+        progress: workflowProgress(config, stage.id, 'in_progress'),
         workflow: nextWorkflow({
           stageId: stage.id,
           state: 'in_progress',
@@ -282,6 +313,7 @@ export function decideWorkflowAction(
       ok: true,
       taskPatch: {
         status: ctx.doneStatus,
+        progress: 100,
         ...completionPatch(isDone(task.status), true, { uid: actor.uid, displayName: actor.name }, ctx.now),
         workflow: nextWorkflow({ stageId: fromStageId, state: 'done', adjustment: null, participantIds: participants }),
       },
@@ -297,33 +329,46 @@ export function decideWorkflowAction(
   switch (action) {
     // -----------------------------------------------------------------------
     case 'start':
-    case 'setStage': {
+    case 'setStage':
+    case 'switchWorkflow': {
       // start: coloca no fluxo uma tarefa que ainda não está nele (o criador
       // da tarefa pode, para que tarefas novas entrem na etapa 1).
       // setStage: o gerente move a tarefa para qualquer etapa.
+      // switchWorkflow: o gerente troca o fluxo da tarefa (recomeça na etapa 1 do novo).
       const isCreatorStart = action === 'start' && !wf && task.creatorId === actor.uid;
       if (!isManager && !isCreatorStart) {
-        return deny('Só o gerente do projeto, Admins e o Proprietário podem mover a tarefa entre etapas.');
+        return deny(
+          action === 'switchWorkflow'
+            ? 'Só o gerente do projeto, Admins e o Proprietário trocam o fluxo da tarefa.'
+            : 'Só o gerente do projeto, Admins e o Proprietário podem mover a tarefa entre etapas.'
+        );
       }
       if (action === 'start' && wf) {
-        return deny('A tarefa já está no fluxo.', 'conflict');
+        return deny('A tarefa já está num fluxo.', 'conflict');
       }
-      const stage = payload.stageId ? findStage(config, payload.stageId) : config.stages[0];
+      if (action === 'setStage' && wf && wf.workflowId && wf.workflowId !== config.id) {
+        return deny('Etapa de outro fluxo.', 'invalid');
+      }
+      const switching = action === 'switchWorkflow' || (action === 'start' && !wf);
+      if (action === 'switchWorkflow' && wf?.workflowId === config.id) {
+        return deny('A tarefa já usa esse fluxo.', 'conflict');
+      }
+      const stage = payload.stageId && !switching ? findStage(config, payload.stageId) : config.stages[0];
       if (!stage) return deny('Etapa não encontrada no fluxo do projeto.', 'invalid');
       if (isDone(task.status)) {
         return deny('Reabra a tarefa antes de movê-la de etapa.', 'invalid');
       }
-      const { holder, patch } = enterStage(stage, wf?.participantIds ?? []);
+      const { holder, patch } = enterStage(stage, switching ? [] : wf?.participantIds ?? []);
       const capacity: ActorCapacity = isManager ? managerCapacity(actor) : 'creator';
       return {
         ok: true,
         taskPatch: patch,
         log: {
-          action: wf ? 'Fluxo: etapa alterada' : 'Fluxo: tarefa iniciada',
-          details: wf
-            ? `${actor.name} (${CAPACITY_LABEL[capacity]}) moveu a tarefa de "${findStage(config, wf.stageId)?.name ?? '—'}" para "${stage.name}" (${who(holder, ctx)}).`
-            : `Tarefa entrou no fluxo na etapa "${stage.name}" (${who(holder, ctx)}).`,
-          meta: { ...baseMeta, capacity, fromStageId: wf?.stageId ?? null, toStageId: stage.id, toAssigneeId: holder },
+          action: switching ? (wf ? 'Fluxo: fluxo trocado' : 'Fluxo: tarefa iniciada') : 'Fluxo: etapa alterada',
+          details: switching
+            ? `Tarefa ${wf ? 'passou para o' : 'entrou no'} fluxo "${config.name}" na etapa "${stage.name}" (${who(holder, ctx)})${wf ? `, por ${actor.name}` : ''}.`
+            : `${actor.name} (${CAPACITY_LABEL[capacity]}) moveu a tarefa de "${findStage(config, wf?.stageId)?.name ?? '—'}" para "${stage.name}" (${who(holder, ctx)}).`,
+          meta: { ...baseMeta, capacity, workflowId: config.id, fromWorkflowId: wf?.workflowId ?? null, fromStageId: wf?.stageId ?? null, toStageId: stage.id, toAssigneeId: holder },
         },
         notifications:
           holder && holder !== actor.uid
@@ -596,6 +641,7 @@ export function decideWorkflowAction(
         ok: true,
         taskPatch: {
           status: ctx.doneStatus,
+          progress: 100,
           ...completionPatch(false, true, { uid: actor.uid, displayName: actor.name }, ctx.now),
           workflow: nextWorkflow({ state: 'done', adjustment: null, participantIds: addParticipants(wf?.participantIds, actor.uid) }),
         },
@@ -616,6 +662,7 @@ export function decideWorkflowAction(
 // ---------------------------------------------------------------------------
 
 export interface WorkflowConfigInput {
+  name: string;
   enabled: boolean;
   stages: WorkflowStage[];
   roles: { id: string; name: string; memberIds: string[] }[];
@@ -634,6 +681,7 @@ export function validateWorkflowConfig(
   const stages = Array.isArray(input.stages) ? input.stages : [];
   const roles = Array.isArray(input.roles) ? input.roles : [];
 
+  if (!input.name?.trim()) errors.push('Dê um nome ao fluxo.');
   if (input.enabled && stages.length === 0) errors.push('O fluxo precisa de pelo menos uma etapa.');
   if (input.enabled && !opts.hasDoneStatus) errors.push('O projeto precisa de um status de conclusão para usar o fluxo.');
 
@@ -684,7 +732,7 @@ export interface HolderTransfer {
  */
 export function planHolderTransfers(
   prev: Pick<ProjectWorkflow, 'roles'> | null,
-  next: Pick<ProjectWorkflow, 'roles' | 'stages'>,
+  next: Pick<ProjectWorkflow, 'id' | 'roles' | 'stages'>,
   tasks: Pick<Task, 'id' | 'assigneeId' | 'workflow'>[]
 ): HolderTransfer[] {
   if (!prev) return [];
@@ -696,7 +744,7 @@ export function planHolderTransfers(
     const stageIds = new Set(next.stages.filter((s) => s.roleId === role.id).map((s) => s.id));
     for (const t of tasks) {
       const wf = t.workflow;
-      if (!wf || (wf.state !== 'in_progress' && wf.state !== 'adjustment')) continue;
+      if (!wf || wf.workflowId !== next.id || (wf.state !== 'in_progress' && wf.state !== 'adjustment')) continue;
       if (!stageIds.has(wf.stageId) || t.assigneeId !== before) continue;
       transfers.push({ taskId: t.id, roleId: role.id, fromUid: before, toUid: after });
     }
@@ -704,11 +752,11 @@ export function planHolderTransfers(
   return transfers;
 }
 
-/** Contagem de tarefas abertas (não concluídas) por etapa. */
-export function openTasksByStage(tasks: Pick<Task, 'workflow'>[]): Map<string, number> {
+/** Contagem de tarefas abertas (não concluídas) por etapa de um fluxo. */
+export function openTasksByStage(tasks: Pick<Task, 'workflow'>[], workflowId: string): Map<string, number> {
   const out = new Map<string, number>();
   for (const t of tasks) {
-    if (!t.workflow || t.workflow.state === 'done') continue;
+    if (!t.workflow || t.workflow.workflowId !== workflowId || t.workflow.state === 'done') continue;
     out.set(t.workflow.stageId, (out.get(t.workflow.stageId) ?? 0) + 1);
   }
   return out;

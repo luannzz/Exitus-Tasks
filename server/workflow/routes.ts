@@ -1,6 +1,6 @@
 import type express from 'express';
 import type { AuthenticatedUser } from '../authContext';
-import { WorkflowError, runWorkflowAction, saveProjectWorkflow } from './service';
+import { WorkflowError, deleteProjectWorkflow, runWorkflowAction, saveProjectWorkflow } from './service';
 
 interface WorkflowRouteDeps {
   verifyAuthToken: (req: express.Request) => Promise<AuthenticatedUser | null>;
@@ -18,26 +18,50 @@ function sendError(res: express.Response, err: unknown) {
 /**
  * Rotas do fluxo de etapas (P-002). Toda transição passa por aqui (ou pelo
  * MCP), validada no servidor com o Firebase Admin.
- *  PUT  /api/projects/:projectId/workflow  — salvar a configuração do fluxo
- *  POST /api/tasks/:taskId/workflow        — { action, payload, expectedRevision }
+ *  POST   /api/projects/:projectId/workflows              — criar um fluxo
+ *  PUT    /api/projects/:projectId/workflows/:workflowId  — atualizar um fluxo
+ *  DELETE /api/projects/:projectId/workflows/:workflowId  — excluir (se nenhuma tarefa usa)
+ *  POST   /api/tasks/:taskId/workflow                     — { action, payload, expectedRevision }
  */
 export function registerWorkflowRoutes(app: express.Express, deps: WorkflowRouteDeps): void {
-  app.put('/api/projects/:projectId/workflow', async (req, res) => {
+  // Criar (sem :workflowId) ou atualizar um fluxo do projeto.
+  const saveHandler: express.RequestHandler = async (req, res) => {
     try {
       const authUser = await deps.verifyAuthToken(req);
       if (!authUser) return res.status(401).json({ error: 'Não autorizado. Faça login novamente.' });
       const firestore = deps.getFirestore();
       if (!firestore) return res.status(503).json({ error: 'Banco de dados indisponível no momento.' });
 
-      const { enabled, stages, roles } = req.body || {};
+      const { name, enabled, stages, roles } = req.body || {};
       const result = await saveProjectWorkflow(firestore, {
         projectId: req.params.projectId,
+        workflowId: req.params.workflowId,
+        name: typeof name === 'string' ? name : '',
         enabled: Boolean(enabled),
         stages,
         roles,
         actor: { uid: authUser.uid, displayName: authUser.displayName },
       });
       return res.json(result);
+    } catch (err) {
+      return sendError(res, err);
+    }
+  };
+  app.post('/api/projects/:projectId/workflows', saveHandler);
+  app.put('/api/projects/:projectId/workflows/:workflowId', saveHandler);
+
+  app.delete('/api/projects/:projectId/workflows/:workflowId', async (req, res) => {
+    try {
+      const authUser = await deps.verifyAuthToken(req);
+      if (!authUser) return res.status(401).json({ error: 'Não autorizado. Faça login novamente.' });
+      const firestore = deps.getFirestore();
+      if (!firestore) return res.status(503).json({ error: 'Banco de dados indisponível no momento.' });
+      await deleteProjectWorkflow(firestore, {
+        projectId: req.params.projectId,
+        workflowId: req.params.workflowId,
+        actor: { uid: authUser.uid },
+      });
+      return res.json({ ok: true });
     } catch (err) {
       return sendError(res, err);
     }

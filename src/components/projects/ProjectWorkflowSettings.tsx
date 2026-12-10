@@ -32,15 +32,36 @@ const iconBtn =
  * projeto, Admins e o Proprietário abrem esta tela; o servidor valida de novo.
  */
 export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, project }) => {
-  const { members, tasks, getProjectWorkflow, saveProjectWorkflow } = useWorkspace();
+  const { members, tasks, getProjectWorkflows, saveProjectWorkflow, deleteProjectWorkflow } = useWorkspace();
   const { showToast } = useNotifications();
-  const current = getProjectWorkflow(project.id);
+  const flows = getProjectWorkflows(project.id);
 
+  // Fluxo em edição: id de um existente ou null = novo fluxo.
+  const [selectedId, setSelectedId] = useState<string | null>(flows[0]?.id ?? null);
+  const current = flows.find((f) => f.id === selectedId) ?? null;
+
+  const [name, setName] = useState<string>(current?.name ?? '');
   const [enabled, setEnabled] = useState<boolean>(current?.enabled ?? true);
   const [roles, setRoles] = useState<WorkflowRole[]>(current?.roles ?? []);
   const [stages, setStages] = useState<WorkflowStage[]>(current?.stages ?? []);
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const load = (id: string | null) => {
+    const f = flows.find((x) => x.id === id) ?? null;
+    setSelectedId(id);
+    setName(f?.name ?? '');
+    setEnabled(f?.enabled ?? true);
+    setRoles(f?.roles ?? []);
+    setStages(f?.stages ?? []);
+    setDirty(false);
+    setError(null);
+  };
+  const select = (id: string | null) => {
+    if (dirty && !confirm('Descartar as alterações deste fluxo?')) return;
+    load(id);
+  };
 
   const writers = useMemo(() => members.filter((m) => m.role !== 'Viewer'), [members]);
   const nameOf = (uid: string) => members.find((m) => m.userId === uid)?.displayName || 'Membro';
@@ -49,36 +70,66 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
   const openByStage = useMemo(() => {
     const map = new Map<string, number>();
     tasks
-      .filter((t) => t.projectId === project.id && t.workflow && t.workflow.state !== 'done')
+      .filter((t) => t.projectId === project.id && t.workflow?.workflowId === selectedId && t.workflow.state !== 'done')
       .forEach((t) => map.set(t.workflow!.stageId, (map.get(t.workflow!.stageId) ?? 0) + 1));
     return map;
-  }, [tasks, project.id]);
+  }, [tasks, project.id, selectedId]);
+  const usingCount = tasks.filter((t) => t.projectId === project.id && t.workflow?.workflowId === selectedId).length;
 
-  const updateRole = (id: string, patch: Partial<WorkflowRole>) =>
+  const updateRole = (id: string, patch: Partial<WorkflowRole>) => {
     setRoles((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-  const updateStage = (id: string, patch: Partial<WorkflowStage>) =>
+    setDirty(true);
+  };
+  const updateStage = (id: string, patch: Partial<WorkflowStage>) => {
     setStages((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+    setDirty(true);
+  };
+  const changeRoles = (fn: (prev: WorkflowRole[]) => WorkflowRole[]) => {
+    setRoles(fn);
+    setDirty(true);
+  };
+  const changeStages = (fn: (prev: WorkflowStage[]) => WorkflowStage[]) => {
+    setStages(fn);
+    setDirty(true);
+  };
 
   const applyTemplate = () => {
     const tpl = buildWorkflowTemplate(newId);
     setRoles(tpl.roles);
     setStages(tpl.stages);
+    if (!name.trim()) setName('Fluxo principal');
+    setDirty(true);
   };
 
   const handleSave = async () => {
     setError(null);
     setSaving(true);
     try {
-      const res = await saveProjectWorkflow(project.id, { enabled, stages, roles });
-      const parts = ['Fluxo de etapas salvo.'];
+      const res = await saveProjectWorkflow(project.id, selectedId ?? undefined, { name, enabled, stages, roles });
+      const parts = [`Fluxo "${res.config.name}" salvo.`];
       if (res.transferred) parts.push(`${res.transferred} tarefa(s) passaram para o novo titular.`);
       if (res.removedFromFlow) parts.push(`${res.removedFromFlow} tarefa(s) saíram do fluxo.`);
       showToast(parts.join(' '), 'success');
-      onClose();
+      setSelectedId(res.config.id);
+      setDirty(false);
     } catch (e: any) {
       setError(e?.message || 'Não foi possível salvar o fluxo.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!current) return;
+    if (!confirm(`Excluir o fluxo "${current.name}"?`)) return;
+    setError(null);
+    try {
+      await deleteProjectWorkflow(project.id, current.id);
+      showToast(`Fluxo "${current.name}" excluído.`, 'info');
+      const rest = flows.filter((f) => f.id !== current.id);
+      load(rest[0]?.id ?? null);
+    } catch (e: any) {
+      setError(e?.message || 'Não foi possível excluir o fluxo.');
     }
   };
 
@@ -89,25 +140,74 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
       maxWidth="3xl"
       title={
         <span className="inline-flex items-center gap-2">
-          <Workflow className="w-4 h-4 text-brand-600" /> Fluxo de etapas — {project.name}
+          <Workflow className="w-4 h-4 text-brand-600" /> Fluxos de etapas — {project.name}
         </span>
       }
-      description="Defina as etapas por onde cada tarefa passa e quem responde por elas. O primeiro da lista de cada papel é o titular e recebe as tarefas."
+      description="Crie um fluxo para cada tipo de tarefa. Ao criar a tarefa, escolhe-se qual fluxo ela segue (ou nenhum). O primeiro da lista de cada papel é o titular e recebe as tarefas."
     >
       <div className="space-y-5">
+        {/* Fluxos do projeto */}
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Fluxos do projeto">
+          {flows.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              role="tab"
+              aria-selected={f.id === selectedId}
+              onClick={() => select(f.id)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                f.id === selectedId
+                  ? 'bg-brand-600 border-brand-600 text-white'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {f.name}
+              {!f.enabled && <span className="text-[10px] font-normal opacity-80">(inativo)</span>}
+            </button>
+          ))}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedId === null}
+            onClick={() => select(null)}
+            className={`inline-flex items-center gap-1 rounded-full border border-dashed px-3 py-1.5 text-xs font-semibold transition-colors ${
+              selectedId === null ? 'border-brand-400 bg-brand-50 text-brand-700' : 'border-slate-300 text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Plus className="w-3.5 h-3.5" /> Novo fluxo
+          </button>
+        </div>
+
+        <label className="block text-xs font-semibold text-slate-600">
+          Nome do fluxo
+          <input
+            className={`${inputClass} mt-1`}
+            value={name}
+            placeholder="Ex.: Post para redes sociais"
+            aria-label="Nome do fluxo"
+            onChange={(e) => {
+              setName(e.target.value);
+              setDirty(true);
+            }}
+          />
+        </label>
+
         <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
           <span className="text-xs text-slate-700">
-            <strong className="font-semibold">Fluxo ativo neste projeto</strong>
+            <strong className="font-semibold">Fluxo ativo</strong>
             <span className="block text-slate-500">
-              Desativar tira todas as tarefas do fluxo (o histórico continua guardado).
+              Inativo, não aparece para novas tarefas e as tarefas que o usam saem dele (o histórico continua guardado).
             </span>
           </span>
           <button
             type="button"
             role="switch"
             aria-checked={enabled}
-            aria-label="Fluxo ativo neste projeto"
-            onClick={() => setEnabled((v) => !v)}
+            aria-label="Fluxo ativo"
+            onClick={() => {
+              setEnabled((v) => !v);
+              setDirty(true);
+            }}
             className={`relative h-5 w-9 flex-shrink-0 rounded-full transition-colors ${enabled ? 'bg-brand-600' : 'bg-slate-300'}`}
           >
             <span
@@ -118,7 +218,9 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
 
         {roles.length === 0 && stages.length === 0 && (
           <div className="rounded-xl border border-dashed border-brand-200 bg-brand-50/50 p-4 text-center">
-            <p className="text-xs text-slate-600 mb-2">Este projeto ainda não tem fluxo configurado.</p>
+            <p className="text-xs text-slate-600 mb-2">
+              {flows.length === 0 ? 'Este projeto ainda não tem fluxo configurado.' : 'Novo fluxo, ainda sem etapas.'}
+            </p>
             <button
               type="button"
               onClick={applyTemplate}
@@ -136,7 +238,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
             <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Papéis</h3>
             <button
               type="button"
-              onClick={() => setRoles((prev) => [...prev, { id: newId('rol'), name: '', memberIds: [] }])}
+              onClick={() => changeRoles((prev) => [...prev, { id: newId('rol'), name: '', memberIds: [] }])}
               className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800"
             >
               <Plus className="w-3.5 h-3.5" /> Novo papel
@@ -161,7 +263,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
                       className={iconBtn}
                       disabled={usedBy > 0}
                       title={usedBy > 0 ? 'Usado por etapas: troque o papel delas antes' : 'Remover papel'}
-                      onClick={() => setRoles((prev) => prev.filter((r) => r.id !== role.id))}
+                      onClick={() => changeRoles((prev) => prev.filter((r) => r.id !== role.id))}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -219,7 +321,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
             <button
               type="button"
               disabled={roles.length === 0}
-              onClick={() => setStages((prev) => [...prev, { id: newId('stg'), name: '', roleId: roles[0]?.id ?? '' }])}
+              onClick={() => changeStages((prev) => [...prev, { id: newId('stg'), name: '', roleId: roles[0]?.id ?? '' }])}
               className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800 disabled:opacity-40"
             >
               <Plus className="w-3.5 h-3.5" /> Nova etapa
@@ -250,10 +352,10 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
                       </option>
                     ))}
                   </select>
-                  <button type="button" className={iconBtn} disabled={i === 0} title="Subir etapa" onClick={() => setStages((p) => move(p, i, -1))}>
+                  <button type="button" className={iconBtn} disabled={i === 0} title="Subir etapa" onClick={() => changeStages((p) => move(p, i, -1))}>
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" className={iconBtn} disabled={i === stages.length - 1} title="Descer etapa" onClick={() => setStages((p) => move(p, i, 1))}>
+                  <button type="button" className={iconBtn} disabled={i === stages.length - 1} title="Descer etapa" onClick={() => changeStages((p) => move(p, i, 1))}>
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
                   <button
@@ -261,7 +363,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
                     className={iconBtn}
                     disabled={open > 0}
                     title={open > 0 ? `${open} tarefa(s) nesta etapa: mova-as antes de remover` : 'Remover etapa'}
-                    onClick={() => setStages((p) => p.filter((s) => s.id !== stage.id))}
+                    onClick={() => changeStages((p) => p.filter((s) => s.id !== stage.id))}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -277,9 +379,27 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
           </p>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-          <button type="button" onClick={onClose} className="rounded-full px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">
-            Cancelar
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
+          {current && (
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={usingCount > 0}
+              title={usingCount > 0 ? `${usingCount} tarefa(s) usam este fluxo: desative-o em vez de excluir` : 'Excluir este fluxo'}
+              className="mr-auto inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:hover:bg-transparent"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Excluir fluxo
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (dirty && !confirm('Fechar sem salvar as alterações?')) return;
+              onClose();
+            }}
+            className="rounded-full px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+          >
+            Fechar
           </button>
           <button
             type="button"
@@ -287,7 +407,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
             disabled={saving}
             className="rounded-full bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-60"
           >
-            {saving ? 'Salvando…' : 'Salvar fluxo'}
+            {saving ? 'Salvando…' : selectedId ? 'Salvar fluxo' : 'Criar fluxo'}
           </button>
         </div>
       </div>

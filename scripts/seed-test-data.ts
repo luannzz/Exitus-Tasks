@@ -114,7 +114,7 @@ async function main() {
     ...data.subtasks.map((d) => ({ col: 'subtasks', id: d.id, data: d })),
     ...data.comments.map((d) => ({ col: 'comments', id: d.id, data: d })),
     ...data.activityLogs.map((d) => ({ col: 'activityLogs', id: d.id, data: d })),
-    ...data.projectWorkflows.map((d) => ({ col: 'projectWorkflows', id: d.projectId, data: d })),
+    ...data.projectWorkflows.map((d) => ({ col: 'projectWorkflows', id: d.id, data: d })),
   ];
   for (let i = 0; i < writes.length; i += 400) {
     const batch = db.batch();

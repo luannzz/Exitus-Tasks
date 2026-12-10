@@ -45,10 +45,26 @@ function clean<T extends Record<string, any>>(obj: T): T {
   return out as T;
 }
 
-export async function getProjectWorkflow(firestore: Firestore, projectId: string): Promise<ProjectWorkflow | null> {
-  const snap = await firestore.collection('projectWorkflows').doc(projectId).get();
-  return snap.exists ? (snap.data() as ProjectWorkflow) : null;
+// Documentos antigos (um fluxo por projeto, id = projectId) não tinham id/nome.
+function asWorkflow(id: string, data: any): ProjectWorkflow {
+  return { ...data, id: data?.id || id, name: data?.name || 'Fluxo principal' } as ProjectWorkflow;
 }
+
+export async function getWorkflowById(firestore: Firestore, workflowId: string): Promise<ProjectWorkflow | null> {
+  if (!workflowId) return null;
+  const snap = await firestore.collection('projectWorkflows').doc(workflowId).get();
+  return snap.exists ? asWorkflow(snap.id, snap.data()) : null;
+}
+
+/** Fluxos de um projeto, do mais antigo para o mais novo. */
+export async function getProjectWorkflows(firestore: Firestore, projectId: string): Promise<ProjectWorkflow[]> {
+  const snap = await firestore.collection('projectWorkflows').where('projectId', '==', projectId).get();
+  return snap.docs
+    .map((d) => asWorkflow(d.id, d.data()))
+    .sort((a, b) => (a.createdAt || a.updatedAt || '').localeCompare(b.createdAt || b.updatedAt || ''));
+}
+
+export const newWorkflowId = () => `wf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
 /** Nome de exibição e papel de cada membro do workspace. */
 async function loadMembers(firestore: Firestore, workspaceId: string) {
@@ -118,13 +134,20 @@ export async function runWorkflowAction(firestore: Firestore, input: RunWorkflow
   if (!role) throw new WorkflowError(403, 'Você não tem acesso a esta tarefa.');
   if (!canWriteToWorkspace(role)) throw new WorkflowError(403, 'Seu papel no workspace não permite alterar tarefas.');
 
-  const [project, config, doneStatus, initialStatus, members] = await Promise.all([
+  // Fluxo usado: o escolhido (iniciar/trocar) ou o da tarefa. Tarefas antigas
+  // sem workflowId usam o documento de id = projectId (formato anterior).
+  const choosing = action === 'start' || action === 'switchWorkflow';
+  const workflowId = choosing ? input.payload?.workflowId ?? null : base.workflow?.workflowId || base.projectId;
+  const [project, rawConfig, doneStatus, initialStatus, members] = await Promise.all([
     getProjectById(firestore, base.projectId),
-    getProjectWorkflow(firestore, base.projectId),
+    workflowId ? getWorkflowById(firestore, workflowId) : Promise.resolve(null),
     getStatusByRole(firestore, base.workspaceId, base.projectId, 'isDone'),
     getStatusByRole(firestore, base.workspaceId, base.projectId, 'isDefault'),
     loadMembers(firestore, base.workspaceId),
   ]);
+  // Um fluxo de outro projeto nunca vale para esta tarefa.
+  const config = rawConfig && rawConfig.projectId === base.projectId ? rawConfig : null;
+  if (choosing && workflowId && !config) throw new WorkflowError(400, 'Fluxo não encontrado neste projeto.');
   const actorName = await loadActorName(firestore, input.actor.uid, members, input.actor.displayName);
   const now = input.now ?? new Date().toISOString();
 
@@ -179,6 +202,9 @@ export async function runWorkflowAction(firestore: Firestore, input: RunWorkflow
 
 export interface SaveWorkflowInput {
   projectId: string;
+  // Ausente: cria um fluxo novo no projeto.
+  workflowId?: string;
+  name: string;
   enabled: boolean;
   stages: WorkflowStage[];
   roles: WorkflowRole[];
@@ -204,12 +230,18 @@ export async function saveProjectWorkflow(
     throw new WorkflowError(403, 'Só o gerente do projeto, Admins e o Proprietário configuram o fluxo.');
   }
 
-  const [prev, members, doneStatus, tasks] = await Promise.all([
-    getProjectWorkflow(firestore, project.id),
+  const [prevRaw, members, doneStatus, tasks] = await Promise.all([
+    input.workflowId ? getWorkflowById(firestore, input.workflowId) : Promise.resolve(null),
     loadMembers(firestore, project.workspaceId),
     getStatusByRole(firestore, project.workspaceId, project.id, 'isDone'),
     getTasksByWorkspace(firestore, project.workspaceId, project.id),
   ]);
+
+  if (input.workflowId && (!prevRaw || prevRaw.projectId !== project.id)) {
+    throw new WorkflowError(404, 'Fluxo não encontrado neste projeto.');
+  }
+  const prev = prevRaw;
+  const workflowId = prev?.id ?? newWorkflowId();
 
   // Owner pode não ter documento de membro (identificado por workspaces.ownerId).
   const writerIds = new Set([...members].filter(([, m]) => canWriteToWorkspace(m.role as any)).map(([uid]) => uid));
@@ -228,28 +260,32 @@ export async function saveProjectWorkflow(
     memberIds: (Array.isArray(r?.memberIds) ? r.memberIds : []).map(String),
   }));
   const enabled = Boolean(input.enabled);
+  const name = String(input.name ?? '').trim();
 
   const errors = validateWorkflowConfig(
-    { enabled, stages, roles },
-    { writerIds, hasDoneStatus: !!doneStatus, openTaskStageIds: enabled ? openTasksByStage(tasks) : undefined }
+    { name, enabled, stages, roles },
+    { writerIds, hasDoneStatus: !!doneStatus, openTaskStageIds: enabled ? openTasksByStage(tasks, workflowId) : undefined }
   );
   if (errors.length > 0) throw new WorkflowError(400, errors[0], errors);
 
   const now = input.now ?? new Date().toISOString();
   const actorName = await loadActorName(firestore, input.actor.uid, members, input.actor.displayName);
   const config: ProjectWorkflow = {
+    id: workflowId,
+    name,
     projectId: project.id,
     workspaceId: project.workspaceId,
     enabled,
     version: (prev?.version ?? 0) + 1,
     stages,
     roles,
+    createdAt: prev?.createdAt ?? prev?.updatedAt ?? now,
     updatedAt: now,
     updatedById: input.actor.uid,
   };
 
   type Write = (batch: FirebaseFirestore.WriteBatch) => void;
-  const writes: Write[] = [(b) => b.set(firestore.collection('projectWorkflows').doc(project.id), clean(config as any))];
+  const writes: Write[] = [(b) => b.set(firestore.collection('projectWorkflows').doc(workflowId), clean(config as any))];
 
   const logFor = (task: Task, revision: number, action: string, details: string, meta: Record<string, unknown>): Write => {
     const log: ActivityLog = {
@@ -308,11 +344,11 @@ export async function saveProjectWorkflow(
     }
     for (const [uid, count] of perHolder) {
       const n: AppNotification = {
-        id: `notif_wf_cfg_${project.id}_${config.version}_${uid}`,
+        id: `notif_wf_cfg_${workflowId}_${config.version}_${uid}`,
         userId: uid,
         workspaceId: project.workspaceId,
         title: 'Tarefas transferidas para você',
-        message: `Você virou titular no fluxo do projeto "${project.name}" e recebeu ${count} tarefa(s).`,
+        message: `Você virou titular no fluxo "${name}" do projeto "${project.name}" e recebeu ${count} tarefa(s).`,
         type: 'workflow',
         projectId: project.id,
         read: false,
@@ -322,11 +358,11 @@ export async function saveProjectWorkflow(
       writes.push((b) => b.set(firestore.collection('notifications').doc(n.id), clean(n as any)));
     }
   } else if (prev?.enabled) {
-    for (const task of tasks.filter((t) => t.workflow)) {
+    for (const task of tasks.filter((t) => t.workflow && (t.workflow.workflowId || project.id) === workflowId)) {
       const revision = (task.workflow!.revision ?? 0) + 1;
       writes.push((b) => b.update(firestore.collection('tasks').doc(task.id), { workflow: null }));
       writes.push(
-        logFor(task, revision, 'Fluxo: desativado', `${actorName} desativou o fluxo de etapas do projeto; a tarefa saiu do fluxo.`, {
+        logFor(task, revision, 'Fluxo: desativado', `${actorName} desativou o fluxo "${name}"; a tarefa saiu do fluxo.`, {
           action: 'disable',
           revision,
         })
@@ -345,15 +381,41 @@ export async function saveProjectWorkflow(
 }
 
 /**
- * Depois de criar uma tarefa num projeto com fluxo ativo, coloca-a na etapa 1
- * (usado pelo MCP create_task; o app chama a rota com a ação "start").
+ * Exclui um fluxo do projeto. Só quando nenhuma tarefa o usa (para não perder
+ * a referência do histórico) — senão, desative-o.
+ */
+export async function deleteProjectWorkflow(
+  firestore: Firestore,
+  input: { projectId: string; workflowId: string; actor: { uid: string } }
+): Promise<void> {
+  const project = await getProjectById(firestore, input.projectId);
+  if (!project) throw new WorkflowError(404, 'Projeto não encontrado.');
+  const role = await getWorkspaceRole(firestore, project.workspaceId, input.actor.uid);
+  if (!role || !canManageProjectWorkflow({ role, isLead: project.leadId === input.actor.uid })) {
+    throw new WorkflowError(403, 'Só o gerente do projeto, Admins e o Proprietário configuram o fluxo.');
+  }
+  const wf = await getWorkflowById(firestore, input.workflowId);
+  if (!wf || wf.projectId !== project.id) throw new WorkflowError(404, 'Fluxo não encontrado neste projeto.');
+  const tasks = await getTasksByWorkspace(firestore, project.workspaceId, project.id);
+  const using = tasks.filter((t) => t.workflow && (t.workflow.workflowId || project.id) === wf.id).length;
+  if (using > 0) {
+    throw new WorkflowError(400, `${using} tarefa(s) usam este fluxo. Desative-o em vez de excluir.`);
+  }
+  await firestore.collection('projectWorkflows').doc(wf.id).delete();
+}
+
+/**
+ * Depois de criar uma tarefa, coloca-a na etapa 1 do fluxo escolhido (ou, sem
+ * escolha, do primeiro fluxo ativo do projeto). Usado pelo MCP create_task.
  */
 export async function startWorkflowIfActive(
   firestore: Firestore,
   task: Pick<Task, 'id' | 'projectId'>,
-  actor: { uid: string; displayName?: string }
+  actor: { uid: string; displayName?: string },
+  workflowId?: string
 ): Promise<Task | null> {
-  const config = await getProjectWorkflow(firestore, task.projectId);
-  if (!isWorkflowActive(config)) return null;
-  return runWorkflowAction(firestore, { taskId: task.id, action: 'start', actor });
+  const flows = (await getProjectWorkflows(firestore, task.projectId)).filter(isWorkflowActive);
+  const chosen = workflowId ? flows.find((f) => f.id === workflowId) : flows[0];
+  if (!chosen) return null;
+  return runWorkflowAction(firestore, { taskId: task.id, action: 'start', payload: { workflowId: chosen.id }, actor });
 }

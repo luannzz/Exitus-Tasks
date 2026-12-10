@@ -447,7 +447,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                     </div>
 
                     {/* Subtask Progress (if any) */}
-                    {task.subtasksCount > 0 && (
+                    {/* Tarefa no fluxo de etapas não usa subtarefas (o selo mostra a etapa) */}
+                    {!task.workflow && task.subtasksCount > 0 && (
                       <div className="mt-2.5 pt-2 border-t border-slate-100">
                         <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1">
                           <span className="flex items-center gap-1">

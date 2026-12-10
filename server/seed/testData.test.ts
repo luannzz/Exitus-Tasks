@@ -70,11 +70,12 @@ describe('dados de teste (seed)', () => {
     );
   });
 
-  test('fluxo de etapas do Marketing é válido e usa só quem pode editar', () => {
-    expect(data.projectWorkflows).toHaveLength(1);
-    const wf = data.projectWorkflows[0];
-    expect(wf.workspaceId).toBe(SEED_WORKSPACE_ID);
+  test('fluxos de etapas do Marketing são válidos e usa só quem pode editar', () => {
+    expect(data.projectWorkflows).toHaveLength(2);
     const writerIds = new Set(data.members.filter((m) => m.role !== 'Viewer').map((m) => m.userId));
-    expect(validateWorkflowConfig(wf, { writerIds, hasDoneStatus: true })).toEqual([]);
+    for (const wf of data.projectWorkflows) {
+      expect(wf.workspaceId).toBe(SEED_WORKSPACE_ID);
+      expect(validateWorkflowConfig(wf, { writerIds, hasDoneStatus: true })).toEqual([]);
+    }
   });
 });

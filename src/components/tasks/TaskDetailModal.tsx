@@ -21,7 +21,7 @@ import { resolveMemberName } from '../../utils/memberName.ts';
 import { Modal } from '../ui/Modal.tsx';
 import { StatusSelect } from './StatusSelect.tsx';
 import { WorkflowPanel } from './WorkflowPanel.tsx';
-import { canManageProjectWorkflow } from '../../utils/workflow.ts';
+import { canManageProjectWorkflow, stageIndex, workflowProgress } from '../../utils/workflow.ts';
 import { TagPicker } from './TagPicker.tsx';
 import { CommentText, extractMentionedMemberIds } from './CommentText.tsx';
 import { MentionAutocomplete } from './MentionAutocomplete.tsx';
@@ -122,7 +122,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   initialTab,
   onClose,
 }) => {
-  const { tasks, projects, members, updateTask, deleteTask, duplicateTask, userRole } = useWorkspace();
+  const { tasks, projects, members, updateTask, deleteTask, duplicateTask, userRole, getTaskWorkflow } = useWorkspace();
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
@@ -580,12 +580,17 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   // Calculate Subtask Progress
   const totalSubtasks = subtasks.length;
   const completedSubtasks = subtasks.filter((s) => s.status === 'Concluído').length;
-  const calculatedProgress =
-    totalSubtasks > 0
+  // Tarefa no fluxo de etapas: progresso pelas etapas (sem subtarefas).
+  const taskFlow = getTaskWorkflow(currentTask);
+  const flowStageIdx = taskFlow && currentTask.workflow ? stageIndex(taskFlow, currentTask.workflow.stageId) : -1;
+  const flowStagesDone = currentTask.workflow?.state === 'done' ? taskFlow?.stages.length ?? 0 : Math.max(0, flowStageIdx);
+  const calculatedProgress = taskFlow
+    ? workflowProgress(taskFlow, currentTask.workflow!.stageId, currentTask.workflow!.state)
+    : totalSubtasks > 0
       ? Math.round((completedSubtasks / totalSubtasks) * 100)
       : isDoneStatus(status)
-      ? 100
-      : 0;
+        ? 100
+        : 0;
 
   // Abas do painel lateral (Comentários, Anexos, Histórico) com contadores.
   const panelTabs: { key: PanelTab; label: string; icon: React.ElementType; count: number }[] = [
@@ -769,9 +774,11 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             <div
               className={`${propChip} cursor-default`}
               title={
-                totalSubtasks > 0
-                  ? `Progresso — calculado: ${completedSubtasks} de ${totalSubtasks} subtarefas concluídas`
-                  : 'Progresso — nenhuma subtarefa adicionada'
+                taskFlow
+                  ? `Progresso — ${flowStagesDone} de ${taskFlow.stages.length} etapas concluídas`
+                  : totalSubtasks > 0
+                    ? `Progresso — calculado: ${completedSubtasks} de ${totalSubtasks} subtarefas concluídas`
+                    : 'Progresso — nenhuma subtarefa adicionada'
               }
             >
               <ChartNoAxesColumnIncreasing className={propIcon} aria-hidden="true" />
@@ -780,7 +787,11 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 <ProgressBar progress={calculatedProgress} size="sm" color="brand" />
               </div>
               <span className="text-[11px] text-slate-400 tabular-nums">
-                {totalSubtasks > 0 ? `${completedSubtasks}/${totalSubtasks}` : 'Sem subtarefas'}
+                {taskFlow
+                  ? `${flowStagesDone}/${taskFlow.stages.length} etapas`
+                  : totalSubtasks > 0
+                    ? `${completedSubtasks}/${totalSubtasks}`
+                    : 'Sem subtarefas'}
               </span>
             </div>
           </div>
@@ -795,9 +806,6 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               panelOpen ? 'lg:pr-8' : 'lg:pr-14'
             }`}
           >
-            {/* Fluxo de etapas (P-002): etapa atual e ações */}
-            <WorkflowPanel task={currentTask} project={project} />
-
             {/* Descrição / briefing */}
             <section>
               <div className="flex items-center justify-between mb-2">
@@ -824,7 +832,12 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               />
             </section>
 
-            {/* Subtarefas */}
+            {/* Fluxo de etapas (P-002): abaixo da descrição. Tarefa no fluxo não
+                tem subtarefas — as etapas fazem esse papel. */}
+            <WorkflowPanel task={currentTask} project={project} />
+
+            {/* Subtarefas (só em tarefas sem fluxo) */}
+            {!inWorkflow && (
             <section>
               <div className="flex items-center gap-2 pb-2.5 mb-4 border-b border-slate-200">
                 <h3 className="text-[15px] font-bold text-slate-900">Subtarefas</h3>
@@ -1190,6 +1203,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 </form>
               </div>
             </section>
+            )}
 
             {/* Demais informações: tags e metadados */}
             <section className="space-y-4">

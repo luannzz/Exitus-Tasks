@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
+import { isWorkflowActive, stageHolder } from '../../utils/workflow.ts';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { aiService } from '../../services/aiService.ts';
@@ -24,7 +25,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   defaultProjectId,
   defaultStatus,
 }) => {
-  const { activeWorkspace, projects, members, createTask } = useWorkspace();
+  const { activeWorkspace, projects, members, createTask, getProjectWorkflows } = useWorkspace();
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
@@ -42,6 +43,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [aiSuggestingPriority, setAiSuggestingPriority] = useState(false);
+  // Fluxo de etapas (P-002): fluxos ativos do projeto; '' = "Sem fluxo".
+  const activeFlows = getProjectWorkflows(projectId).filter(isWorkflowActive);
+  const [workflowChoice, setWorkflowChoice] = useState<string>(activeFlows[0]?.id ?? '');
+  const chosenFlow = activeFlows.find((f) => f.id === workflowChoice) ?? null;
+  const firstHolderId = chosenFlow ? stageHolder(chosenFlow, chosenFlow.stages[0]?.id) : null;
 
   // Sync project when opens or projects load
   React.useEffect(() => {
@@ -56,6 +62,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   React.useEffect(() => {
     if (isOpen) setStatus(defaultStatus || initialStatus || '');
   }, [isOpen, defaultStatus]);
+
+  // Ao abrir ou trocar de projeto, o fluxo sugerido é o primeiro fluxo ativo.
+  React.useEffect(() => {
+    if (isOpen) setWorkflowChoice(activeFlows[0]?.id ?? '');
+  }, [isOpen, projectId, activeFlows.length]);
 
   // Ao trocar de projeto, um status que não existe no novo projeto volta para o
   // status inicial dele (status não são compartilhados entre projetos).
@@ -119,7 +130,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         startDate: startDate || undefined,
         dueDate: dueDate || undefined,
         tags: selectedTags,
-      });
+      }, { workflowId: activeFlows.length > 0 ? workflowChoice || null : undefined });
 
       onClose();
       // Reset form
@@ -154,6 +165,33 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             ))}
           </select>
         </div>
+
+        {/* Fluxo de etapas */}
+        {activeFlows.length > 0 && (
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="task-workflow">
+              Fluxo de etapas
+            </label>
+            <select
+              id="task-workflow"
+              value={workflowChoice}
+              onChange={(e) => setWorkflowChoice(e.target.value)}
+              className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            >
+              {activeFlows.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name} ({f.stages.length} etapas)
+                </option>
+              ))}
+              <option value="">Sem fluxo (tarefa simples)</option>
+            </select>
+            {chosenFlow && (
+              <p className="mt-1 text-[11px] text-slate-500">
+                {chosenFlow.stages.map((st) => st.name).join(' › ')}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Title */}
         <div>
@@ -218,8 +256,15 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         {/* Assignee */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">Responsável</label>
+          {chosenFlow && (
+            <p className="mb-1 text-[11px] text-slate-500">
+              Definido pelo fluxo: começa com{' '}
+              <strong>{members.find((m) => m.userId === firstHolderId)?.displayName || 'o titular da etapa 1'}</strong>.
+            </p>
+          )}
           <select
-            value={assigneeId}
+            value={chosenFlow ? firstHolderId || '' : assigneeId}
+            disabled={!!chosenFlow}
             onChange={(e) => setAssigneeId(e.target.value)}
             className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >

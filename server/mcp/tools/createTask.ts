@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { getWorkspaceRole, canWriteToWorkspace } from '../../workspaceAuthz';
 import { getProjectById, createTaskDoc, getUserDisplayName, getStatusByRole } from '../../dataAccess';
 import type { Task } from '../../../src/types';
-import { startWorkflowIfActive } from '../../workflow/service';
+import { getProjectWorkflows, startWorkflowIfActive } from '../../workflow/service';
 import type { McpToolContext } from '../context';
 import {
   accessDeniedResult,
@@ -30,7 +30,9 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         'projectId é obrigatório e de uso interno: obtenha-o a partir do resultado da tool list_projects quando ' +
         'o usuário mencionar um projeto pelo nome. O parâmetro assigneeId é opcional e de uso interno (obtenha-o ' +
         'pelas outras tools quando o usuário mencionar uma pessoa). Nunca peça, solicite ou exiba projectId, ' +
-        'assigneeId, workspaceId, firebaseUid ou qualquer outro identificador técnico ao usuário.',
+        'assigneeId, workspaceId, firebaseUid ou qualquer outro identificador técnico ao usuário. ' +
+        'Em projetos com fluxo de etapas, a tarefa entra na etapa 1 do fluxo informado em workflowName (pelo nome) ' +
+        'ou, sem informar, do primeiro fluxo ativo; use withoutWorkflow=true para criar sem fluxo.',
       inputSchema: {
         projectId: z.string().min(1, 'projectId é obrigatório'),
         title: z.string().min(1, 'title é obrigatório'),
@@ -41,9 +43,13 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         tags: z.array(z.string().min(1)).optional(),
         startDate: z.string().min(1).optional(),
         dueDate: z.string().min(1).optional(),
+        // Fluxo de etapas (P-002): nome do fluxo do projeto; sem informar, usa o
+        // primeiro fluxo ativo. withoutWorkflow cria a tarefa sem fluxo.
+        workflowName: z.string().min(1).optional(),
+        withoutWorkflow: z.boolean().optional(),
       },
     },
-    async ({ projectId, title, description, status, priority, assigneeId, tags, startDate, dueDate }) => {
+    async ({ projectId, title, description, status, priority, assigneeId, tags, startDate, dueDate, workflowName, withoutWorkflow }) => {
       const { authUser, firestore } = ctx;
       if (!firestore) {
         return errorResult(DATABASE_UNAVAILABLE_MESSAGE);
@@ -108,7 +114,19 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         const task = await createTaskDoc(firestore, data);
         // Projeto com fluxo de etapas ativo (P-002): a tarefa entra na etapa 1,
         // com o titular do papel como responsável.
-        const inFlow = await startWorkflowIfActive(firestore, task, { uid: authUser.uid, displayName: creatorName }).catch((err) => {
+        let chosenWorkflowId: string | undefined;
+        if (workflowName) {
+          const key = workflowName.trim().toLowerCase();
+          chosenWorkflowId = (await getProjectWorkflows(firestore, projectId)).find(
+            (f) => f.enabled && f.name.trim().toLowerCase() === key
+          )?.id;
+          if (!chosenWorkflowId) {
+            return jsonResult({ task, warning: `Fluxo "${workflowName}" não encontrado ou inativo; a tarefa ficou sem fluxo.` });
+          }
+        }
+        const inFlow = withoutWorkflow
+          ? null
+          : await startWorkflowIfActive(firestore, task, { uid: authUser.uid, displayName: creatorName }, chosenWorkflowId).catch((err) => {
           console.warn('create_task: não foi possível colocar a tarefa no fluxo:', err?.message || err);
           return null;
         });

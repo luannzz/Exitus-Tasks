@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { WorkflowError, getProjectWorkflow, runWorkflowAction } from '../../workflow/service';
+import { WorkflowError, getWorkflowById, runWorkflowAction } from '../../workflow/service';
 import type { McpToolContext } from '../context';
 import { errorResult, jsonResult, DATABASE_UNAVAILABLE_MESSAGE } from './shared';
 
@@ -39,8 +39,8 @@ export function registerTaskWorkflowActionTool(server: McpServer, ctx: McpToolCo
         let targetStageId: string | undefined;
         if (stageName) {
           const taskSnap = await firestore.collection('tasks').doc(taskId).get();
-          const projectId = taskSnap.exists ? taskSnap.data()?.projectId : undefined;
-          const config = projectId ? await getProjectWorkflow(firestore, projectId) : null;
+          const data = taskSnap.exists ? taskSnap.data() : undefined;
+          const config = data?.workflow ? await getWorkflowById(firestore, data.workflow.workflowId || data.projectId) : null;
           const key = stageName.trim().toLowerCase();
           targetStageId = config?.stages.find((s) => s.name.trim().toLowerCase() === key)?.id;
           if (!targetStageId) return errorResult(`Etapa "${stageName}" não encontrada no fluxo do projeto.`);

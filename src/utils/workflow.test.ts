@@ -4,6 +4,7 @@
 import { describe, test, expect } from 'bun:test';
 import type { ProjectWorkflow, Task, WorkspaceRole } from '../types/index.ts';
 import {
+  workflowProgress,
   decideWorkflowAction,
   planHolderTransfers,
   validateWorkflowConfig,
@@ -21,6 +22,8 @@ const NAMES: Record<string, string> = {
 // Etapas: Criação (Bia) → Revisão (Caio) → Aprovação final (Ana). Gerente do projeto: Gil.
 function config(over: Partial<ProjectWorkflow> = {}): ProjectWorkflow {
   return {
+    id: 'wf1',
+    name: 'Post',
     projectId: 'p1',
     workspaceId: 'ws',
     enabled: true,
@@ -80,7 +83,8 @@ const started = () => run(task(), 'start', 'edu');
 describe('início e avanço (D1, D3)', () => {
   test('o criador coloca a tarefa nova na etapa 1, com o titular do papel', () => {
     const t = started();
-    expect(t.workflow).toMatchObject({ stageId: 's1', state: 'in_progress', revision: 1, configVersion: 3 });
+    expect(t.workflow).toMatchObject({ workflowId: 'wf1', stageId: 's1', state: 'in_progress', revision: 1, configVersion: 3 });
+    expect(t.progress).toBe(0);
     expect(t.assigneeId).toBe('bia');
     expect(t.assigneeName).toBe('Bia');
     expect(t.workflow!.participantIds).toEqual(['bia']);
@@ -282,7 +286,7 @@ describe('configuração por projeto (D7) e troca de titular (D1)', () => {
   const writers = new Set(['ana', 'bia', 'caio', 'duda', 'gil']);
 
   test('aceita fluxos de tamanhos diferentes', () => {
-    const one = { enabled: true, roles: [{ id: 'r', name: 'Único', memberIds: ['ana'] }], stages: [{ id: 's', name: 'Fazer', roleId: 'r' }] };
+    const one = { name: 'Rápido', enabled: true, roles: [{ id: 'r', name: 'Único', memberIds: ['ana'] }], stages: [{ id: 's', name: 'Fazer', roleId: 'r' }] };
     expect(validateWorkflowConfig(one, { writerIds: writers, hasDoneStatus: true })).toEqual([]);
     expect(validateWorkflowConfig(config(), { writerIds: writers, hasDoneStatus: true })).toEqual([]);
   });
@@ -290,6 +294,7 @@ describe('configuração por projeto (D7) e troca de titular (D1)', () => {
   test('recusa configurações inválidas', () => {
     const errs = (input: any, extra: any = {}) => validateWorkflowConfig(input, { writerIds: writers, hasDoneStatus: true, ...extra });
     expect(errs({ ...config(), stages: [] })).not.toEqual([]);
+    expect(errs({ ...config(), name: ' ' })[0]).toContain('nome');
     expect(errs({ ...config(), stages: [{ id: 's1', name: 'X', roleId: 'nope' }] })).not.toEqual([]);
     expect(errs({ ...config(), roles: [{ id: 'r_des', name: 'D', memberIds: ['vera'] }, ...config().roles.slice(1)] })).not.toEqual([]);
     expect(errs(config(), { hasDoneStatus: false })).not.toEqual([]);
@@ -299,7 +304,7 @@ describe('configuração por projeto (D7) e troca de titular (D1)', () => {
   test('reordenar o papel transfere só as tarefas abertas que estavam com o titular anterior', () => {
     const prev = config();
     const next = config({ roles: [{ id: 'r_des', name: 'Design', memberIds: ['duda', 'bia'] }, ...prev.roles.slice(1)] });
-    const wf = (stageId: string, state: any) => ({ stageId, state, revision: 1, configVersion: 3, stageEnteredAt: '', participantIds: [], adjustment: null });
+    const wf = (stageId: string, state: any, workflowId = 'wf1') => ({ workflowId, stageId, state, revision: 1, configVersion: 3, stageEnteredAt: '', participantIds: [], adjustment: null });
     const tasks = [
       { id: 'a', assigneeId: 'bia', workflow: wf('s1', 'in_progress') }, // transfere
       { id: 'b', assigneeId: 'bia', workflow: wf('s1', 'adjustment') }, // transfere
@@ -307,9 +312,57 @@ describe('configuração por projeto (D7) e troca de titular (D1)', () => {
       { id: 'd', assigneeId: 'bia', workflow: wf('s1', 'awaiting_review') }, // aguardando conferência: fica
       { id: 'e', assigneeId: 'caio', workflow: wf('s2', 'in_progress') }, // outro papel: fica
       { id: 'f', assigneeId: 'bia', workflow: wf('s1', 'done') }, // concluída: fica
+      { id: 'g', assigneeId: 'bia', workflow: wf('s1', 'in_progress', 'wf2') }, // outro fluxo do projeto: fica
     ];
     expect(planHolderTransfers(prev, next, tasks).map((t) => t.taskId)).toEqual(['a', 'b']);
     expect(planHolderTransfers(prev, next, tasks)[0]).toMatchObject({ fromUid: 'bia', toUid: 'duda' });
-    expect(openTasksByStage(tasks).get('s1')).toBe(4);
+    expect(openTasksByStage(tasks, 'wf1').get('s1')).toBe(4);
+    expect(openTasksByStage(tasks, 'wf2').get('s1')).toBe(1);
+  });
+});
+
+describe('vários fluxos por projeto', () => {
+  // Fluxo "Campanha": mesmas pessoas, papéis em outra ordem (Duda é titular do Design).
+  const campanha = () =>
+    config({
+      id: 'wf2',
+      name: 'Campanha',
+      roles: [
+        { id: 'r_des', name: 'Design', memberIds: ['duda', 'bia'] },
+        { id: 'r_apr', name: 'Aprovação', memberIds: ['caio'] },
+      ],
+      stages: [
+        { id: 'c1', name: 'Conceito', roleId: 'r_des' },
+        { id: 'c2', name: 'Aprovação', roleId: 'r_apr' },
+      ],
+    });
+
+  test('a tarefa segue o fluxo escolhido, com os titulares dele', () => {
+    const t = run(task(), 'start', 'edu', { workflowId: 'wf2' }, campanha());
+    expect(t.workflow).toMatchObject({ workflowId: 'wf2', stageId: 'c1' });
+    expect(t.assigneeId).toBe('duda');
+  });
+
+  test('gerente troca o fluxo (recomeça na etapa 1) ou tira a tarefa do fluxo', () => {
+    let t = run(started(), 'completeStage', 'bia');
+    refuse(t, 'switchWorkflow', 'bia', { workflowId: 'wf2' }, campanha());
+    t = run(t, 'switchWorkflow', 'gil', { workflowId: 'wf2' }, campanha());
+    expect(t.workflow).toMatchObject({ workflowId: 'wf2', stageId: 'c1', state: 'in_progress', participantIds: ['duda'] });
+    expect(t.assigneeId).toBe('duda');
+    refuse(t, 'switchWorkflow', 'gil', { workflowId: 'wf2' }, campanha());
+    t = run(t, 'switchWorkflow', 'gil', { workflowId: null }, null as any);
+    expect(t.workflow).toBeNull();
+  });
+
+  test('progresso acompanha as etapas', () => {
+    let t = started();
+    expect(t.progress).toBe(0);
+    t = run(t, 'completeStage', 'bia');
+    expect(t.progress).toBe(33);
+    t = run(t, 'completeStage', 'caio');
+    expect(t.progress).toBe(67);
+    t = run(t, 'completeStage', 'ana');
+    expect(t.progress).toBe(100);
+    expect(workflowProgress(config(), 's2', 'adjustment')).toBe(33);
   });
 });

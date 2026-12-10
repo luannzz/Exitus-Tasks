@@ -139,14 +139,19 @@ export interface WorkflowRole {
   memberIds: string[];
 }
 
-// Configuração do fluxo de um projeto: /projectWorkflows/{projectId}.
+// Um fluxo de etapas de um projeto: /projectWorkflows/{id}. Um projeto pode
+// ter vários fluxos (ex.: "Post" e "Campanha", com responsáveis diferentes);
+// cada tarefa escolhe o seu ou fica sem fluxo.
 export interface ProjectWorkflow {
+  id: string;
+  name: string;
   projectId: string;
   workspaceId: string;
   enabled: boolean;
   version: number;
   stages: WorkflowStage[];
   roles: WorkflowRole[];
+  createdAt?: string;
   updatedAt: string;
   updatedById?: string;
 }
@@ -169,6 +174,8 @@ export interface WorkflowAdjustment {
 }
 
 export interface TaskWorkflow {
+  // Fluxo (ProjectWorkflow.id) que a tarefa segue.
+  workflowId: string;
   stageId: string;
   state: WorkflowState;
   revision: number;

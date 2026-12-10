@@ -31,19 +31,22 @@ const secondaryBtn =
  * fazer. As permissões aqui só escondem botões: quem decide é o servidor.
  */
 export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined }> = ({ task, project }) => {
-  const { getProjectWorkflow, runWorkflowAction, userRole, members } = useWorkspace();
+  const { getProjectWorkflows, getTaskWorkflow, runWorkflowAction, userRole, members } = useWorkspace();
   const { user } = useAuth();
-  const config = getProjectWorkflow(task.projectId);
+  const activeFlows = getProjectWorkflows(task.projectId).filter(isWorkflowActive);
+  const config = getTaskWorkflow(task);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<null | 'request' | 'reject'>(null);
   const [targetStageId, setTargetStageId] = useState('');
   const [note, setNote] = useState('');
   const [moveTo, setMoveTo] = useState('');
+  const [flowChoice, setFlowChoice] = useState('');
 
-  if (!isWorkflowActive(config) || !user) return null;
-
+  if (!user) return null;
   const uid = user.uid;
   const isManager = canManageProjectWorkflow({ role: userRole, isLead: project?.leadId === uid });
+  // Projeto sem nenhum fluxo ativo e tarefa fora de fluxo: nada a mostrar.
+  if (!task.workflow && activeFlows.length === 0) return null;
   const wf = task.workflow ?? null;
   const nameOf = (id: string | null | undefined) =>
     (id && members.find((m) => m.userId === id)?.displayName) || (id ? 'Membro' : 'Sem responsável');
@@ -55,6 +58,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
       setForm(null);
       setNote('');
       setMoveTo('');
+      setFlowChoice('');
     } catch {
       // o motivo já foi mostrado (toast)
     } finally {
@@ -62,17 +66,37 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
     }
   };
 
-  // Tarefa do projeto com fluxo que ainda não entrou nele (ex.: já existia).
-  if (!wf) {
+  // Tarefa sem fluxo num projeto que tem fluxos (escolheu "Sem fluxo" ou já existia).
+  if (!wf || !isWorkflowActive(config)) {
     return (
-      <section className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-3 flex flex-wrap items-center justify-between gap-2">
+      <section aria-label="Fluxo de etapas" className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-3 flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 text-xs text-slate-600">
-          <Workflow className="w-4 h-4 text-slate-400" /> Fora do fluxo de etapas deste projeto.
+          <Workflow className="w-4 h-4 text-slate-400" />
+          {wf ? 'O fluxo desta tarefa foi desativado.' : 'Tarefa sem fluxo de etapas.'}
         </span>
-        {isManager && (
-          <button type="button" className={secondaryBtn} disabled={busy} onClick={() => act('start')}>
-            <PlayCircle className="w-3.5 h-3.5" /> Colocar no fluxo (etapa 1)
-          </button>
+        {isManager && activeFlows.length > 0 && (
+          <span className="inline-flex items-center gap-2">
+            <select
+              aria-label="Fluxo para a tarefa"
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+              value={flowChoice || activeFlows[0].id}
+              onChange={(e) => setFlowChoice(e.target.value)}
+            >
+              {activeFlows.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className={secondaryBtn}
+              disabled={busy}
+              onClick={() => act(wf ? 'switchWorkflow' : 'start', { workflowId: flowChoice || activeFlows[0].id })}
+            >
+              <PlayCircle className="w-3.5 h-3.5" /> Colocar no fluxo
+            </button>
+          </span>
         )}
       </section>
     );
@@ -109,6 +133,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
           <Workflow className="w-4 h-4 text-brand-600" /> Fluxo de etapas
+          <span className="normal-case tracking-normal font-semibold text-slate-700">· {config.name}</span>
         </span>
         <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${STATE_STYLE[wf.state]}`}>
           {WORKFLOW_STATE_LABEL[wf.state]}
@@ -172,20 +197,34 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
       {/* Ações */}
       {form ? (
         <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <label className="block text-xs font-semibold text-slate-600">
-            {form === 'request' ? 'Voltar para a etapa' : 'Devolver para a etapa'}
-            <select
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
-              value={targetStageId}
-              onChange={(e) => setTargetStageId(e.target.value)}
-            >
+          <fieldset>
+            <legend className="text-xs font-semibold text-slate-600 mb-1.5">
+              {form === 'request' ? 'Para qual etapa vai o ajuste?' : 'Para qual etapa vai o novo ajuste?'}
+            </legend>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup">
               {adjustableStages.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} — {nameOf(stageHolder(config, s.id))}
-                </option>
+                <label
+                  key={s.id}
+                  className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                    targetStageId === s.id
+                      ? 'border-amber-400 bg-amber-50 text-amber-900 font-semibold'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={`adj-stage-${task.id}`}
+                    className="sr-only"
+                    value={s.id}
+                    checked={targetStageId === s.id}
+                    onChange={() => setTargetStageId(s.id)}
+                  />
+                  {s.name}
+                  <span className="block text-[10px] font-normal text-slate-500">{nameOf(stageHolder(config, s.id))}</span>
+                </label>
               ))}
-            </select>
-          </label>
+            </div>
+          </fieldset>
           <label className="block text-xs font-semibold text-slate-600">
             O que precisa ser ajustado?
             <textarea
@@ -282,6 +321,28 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
           >
             Concluir fora do fluxo
           </button>
+          <span className="text-slate-300" aria-hidden="true">|</span>
+          <select
+            aria-label="Trocar o fluxo da tarefa"
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600"
+            value=""
+            onChange={(e) => {
+              const target = e.target.value;
+              if (!target) return;
+              const label = target === '__none' ? 'tirar a tarefa do fluxo' : `passar para o fluxo "${activeFlows.find((f) => f.id === target)?.name}" (recomeça na etapa 1)`;
+              if (confirm(`Deseja ${label}?`)) act('switchWorkflow', { workflowId: target === '__none' ? null : target });
+            }}
+          >
+            <option value="">Trocar fluxo…</option>
+            {activeFlows
+              .filter((f) => f.id !== config.id)
+              .map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            <option value="__none">Sem fluxo</option>
+          </select>
         </div>
       )}
     </section>

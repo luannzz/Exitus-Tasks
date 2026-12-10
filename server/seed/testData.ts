@@ -279,13 +279,15 @@ export function buildSeedData(uids: Record<string, string>, now: Date = new Date
     });
   });
 
+  // Dois fluxos no Marketing, com responsáveis diferentes por etapa, para
+  // testar a escolha do fluxo na tarefa.
   const marketing = PROJECT_SPECS[0];
+  const base = { projectId: marketing.id, workspaceId: ws, enabled: true, version: 1, updatedById: userOf('ana').uid };
   const projectWorkflows: ProjectWorkflow[] = [
     {
-      projectId: marketing.id,
-      workspaceId: ws,
-      enabled: true,
-      version: 1,
+      ...base,
+      id: 'wf_teste_post',
+      name: 'Post para redes sociais',
       roles: [
         { id: 'rol_coord', name: 'Coordenação de Marketing', memberIds: [userOf('ana').uid] },
         { id: 'rol_red', name: 'Redação', memberIds: [userOf('bia').uid] },
@@ -300,8 +302,25 @@ export function buildSeedData(uids: Record<string, string>, now: Date = new Date
         { id: 'stg_aprovacao', name: 'Aprovação', roleId: 'rol_coord' },
         { id: 'stg_final', name: 'Aprovação final', roleId: 'rol_head' },
       ],
+      createdAt: iso(now, -2),
+      updatedAt: iso(now, -2),
+    },
+    {
+      ...base,
+      id: 'wf_teste_campanha',
+      name: 'Campanha (Design lidera)',
+      roles: [
+        { id: 'rol_des', name: 'Design', memberIds: [userOf('duda').uid, userOf('caio').uid] },
+        { id: 'rol_red', name: 'Redação', memberIds: [userOf('bia').uid] },
+        { id: 'rol_aprov', name: 'Aprovação', memberIds: [userOf('edu').uid] },
+      ],
+      stages: [
+        { id: 'stg_conceito', name: 'Conceito visual', roleId: 'rol_des' },
+        { id: 'stg_textos', name: 'Textos', roleId: 'rol_red' },
+        { id: 'stg_aprov', name: 'Aprovação', roleId: 'rol_aprov' },
+      ],
+      createdAt: iso(now, -1),
       updatedAt: iso(now, -1),
-      updatedById: userOf('ana').uid,
     },
   ];
 

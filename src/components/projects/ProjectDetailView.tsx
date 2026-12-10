@@ -46,7 +46,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   onSelectTask,
   onOpenNewTaskModal,
 }) => {
-  const { tasks, updateTask, updateTaskStatus, updateTaskPriority, deleteProject, updateProject, userRole, getProjectWorkflow } =
+  const { tasks, updateTask, updateTaskStatus, updateTaskPriority, deleteProject, updateProject, userRole, getProjectWorkflows } =
     useWorkspace();
   const { isDone, initialStatus } = useProjectStatuses(project.id);
   const { showToast } = useNotifications();
@@ -57,7 +57,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAISummary, setShowAISummary] = useState(false);
   const [showWorkflow, setShowWorkflow] = useState(false);
-  const workflowActive = isWorkflowActive(getProjectWorkflow(project.id));
+  const activeFlowCount = getProjectWorkflows(project.id).filter(isWorkflowActive).length;
+  const workflowActive = activeFlowCount > 0;
   const canManageWorkflow = canManageProjectWorkflow({ role: userRole, isLead: project.leadId === user?.uid });
 
   // Project tasks
@@ -153,7 +154,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 type="button"
                 onClick={() => canManageWorkflow && setShowWorkflow(true)}
                 disabled={!canManageWorkflow}
-                title={canManageWorkflow ? 'Configurar o fluxo de etapas' : 'Fluxo de etapas ativo (só o gerente, Admins e o Proprietário configuram)'}
+                title={canManageWorkflow ? 'Configurar os fluxos de etapas' : 'Fluxos de etapas ativos (só o gerente, Admins e o Proprietário configuram)'}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors shadow-2xs ${
                   workflowActive
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
@@ -161,7 +162,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 } disabled:cursor-default`}
               >
                 <Workflow className="w-3.5 h-3.5" />
-                <span>{workflowActive ? 'Fluxo de etapas ativo' : 'Fluxo de etapas'}</span>
+                <span>{workflowActive ? (activeFlowCount > 1 ? `${activeFlowCount} fluxos de etapas` : 'Fluxo de etapas ativo') : 'Fluxo de etapas'}</span>
               </button>
             )}
 
