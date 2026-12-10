@@ -4,9 +4,12 @@ import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
+import { useAuth } from '../../contexts/AuthContext.tsx';
+import { useShowCompletedPreference } from '../../hooks/useShowCompletedPreference.ts';
 import { KanbanBoard } from '../tasks/KanbanBoard.tsx';
 import { TaskListView } from '../tasks/TaskListView.tsx';
 import { TaskCalendarView } from '../tasks/TaskCalendarView.tsx';
+import { AssigneeView } from '../tasks/AssigneeView.tsx';
 import { ProjectSummaryAIModal } from './ProjectSummaryAIModal.tsx';
 import { ProjectModal } from './ProjectModal.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
@@ -26,6 +29,7 @@ import {
   Clock,
   AlertCircle,
   Archive,
+  UsersRound,
 } from 'lucide-react';
 
 interface ProjectDetailViewProps {
@@ -43,13 +47,21 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     useWorkspace();
   const { isDone, initialStatus } = useProjectStatuses(project.id);
   const { showToast } = useNotifications();
+  const { user } = useAuth();
+  const [showCompleted, setShowCompleted] = useShowCompletedPreference(user?.uid);
 
-  const [activeView, setActiveView] = useState<'kanban' | 'list' | 'calendar'>('kanban');
+  const [activeView, setActiveView] = useState<'kanban' | 'list' | 'calendar' | 'by-assignee'>('kanban');
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAISummary, setShowAISummary] = useState(false);
 
   // Project tasks
   const projectTasks = tasks.filter((t) => t.projectId === project.id);
+
+  // Kanban e Lista: com "Mostrar concluídas" desligado, as tarefas no status de
+  // conclusão do projeto ficam fora da tela (os dados não mudam). Métricas e
+  // Calendário continuam usando todas as tarefas.
+  const boardTasks = showCompleted ? projectTasks : projectTasks.filter((t) => !isDone(t.status));
+  const hiddenCompletedCount = projectTasks.length - boardTasks.length;
 
   // Calculate real metrics
   const totalTasks = projectTasks.length;
@@ -219,8 +231,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       </div>
 
       {/* View Switcher Tabs: Kanban, Lista, Calendário */}
-      <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveView('kanban')}
@@ -259,18 +271,65 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             <Calendar className="w-3.5 h-3.5" />
             <span>Calendário</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveView('by-assignee')}
+            className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
+              activeView === 'by-assignee'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                : 'bg-white border-slate-300 text-slate-600 font-semibold hover:border-brand-600 hover:text-slate-900'
+            }`}
+          >
+            <UsersRound className="w-3.5 h-3.5" />
+            <span>Por responsável</span>
+          </button>
         </div>
 
-        <span className="text-xs text-slate-400 font-medium">
-          {projectTasks.length} {projectTasks.length === 1 ? 'tarefa' : 'tarefas'} no projeto
-        </span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {(activeView === 'kanban' || activeView === 'list') && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showCompleted}
+              onClick={() => setShowCompleted(!showCompleted)}
+              title={
+                showCompleted
+                  ? 'Ocultar as tarefas concluídas do Kanban e da Lista'
+                  : 'Exibir as tarefas concluídas no Kanban e na Lista'
+              }
+              className="group flex items-center gap-2 h-9 px-1 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+            >
+              <span
+                aria-hidden="true"
+                className={`relative w-8 h-[18px] rounded-full transition-colors ${
+                  showCompleted ? 'bg-brand-600' : 'bg-slate-300 group-hover:bg-slate-400'
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow-sm transition-transform ${
+                    showCompleted ? 'translate-x-3.5' : 'translate-x-0'
+                  }`}
+                />
+              </span>
+              <span>Mostrar concluídas</span>
+            </button>
+          )}
+
+          <span className="text-xs text-slate-400 font-medium">
+            {projectTasks.length} {projectTasks.length === 1 ? 'tarefa' : 'tarefas'} no projeto
+            {!showCompleted && hiddenCompletedCount > 0 && (activeView === 'kanban' || activeView === 'list') && (
+              <> · {hiddenCompletedCount} {hiddenCompletedCount === 1 ? 'concluída oculta' : 'concluídas ocultas'}</>
+            )}
+          </span>
+        </div>
       </div>
 
       {/* View Content */}
       {activeView === 'kanban' && (
         <KanbanBoard
           projectId={project.id}
-          tasks={projectTasks}
+          tasks={boardTasks}
           onSelectTask={onSelectTask}
           onUpdateTaskStatus={updateTaskStatus}
           onQuickAddTask={(colStatus) => onOpenNewTaskModal(project.id, colStatus)}
@@ -280,7 +339,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {activeView === 'list' && (
         <TaskListView
           projectId={project.id}
-          tasks={projectTasks}
+          tasks={boardTasks}
           onSelectTask={onSelectTask}
           onUpdateTaskStatus={updateTaskStatus}
           onUpdateTaskPriority={updateTaskPriority}
@@ -289,6 +348,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {activeView === 'calendar' && (
         <TaskCalendarView tasks={projectTasks} onSelectTask={onSelectTask} />
+      )}
+
+      {activeView === 'by-assignee' && (
+        // key: ao trocar de projeto, o filtro de pessoa recomeça em "Todas".
+        <AssigneeView key={project.id} projectId={project.id} tasks={projectTasks} onSelectTask={onSelectTask} />
       )}
 
       {/* Edit Project Modal */}
