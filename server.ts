@@ -699,6 +699,7 @@ app.post('/api/invitations/accept', async (req, res) => {
     // STRICT VERIFIED EMAIL REQUIREMENT
     if (!authUser.emailVerified) {
       return res.status(403).json({
+        code: 'email_not_verified',
         error: 'Para aceitar convites de workspace, seu e-mail precisa estar verificado. Por favor, confirme a verificação do seu e-mail antes de continuar.',
       });
     }

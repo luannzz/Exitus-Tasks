@@ -35,6 +35,14 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState<boolean>(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
+  // Conta ainda sem e-mail verificado (criada pelo admin no console do Firebase):
+  // o servidor exige a verificação para aceitar convites.
+  const [needsVerification, setNeedsVerification] = useState<boolean>(() =>
+    invitationApiService.isCurrentEmailUnverified()
+  );
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [verificationBusy, setVerificationBusy] = useState<null | 'send' | 'check'>(null);
+  const [verificationMsg, setVerificationMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) {
@@ -84,6 +92,10 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
         setAcceptError(res.error || 'Falha ao aceitar o convite.');
       }
     } catch (err: any) {
+      if (err?.code === 'email_not_verified') {
+        setNeedsVerification(true);
+        return;
+      }
       let friendlyMsg = err?.message || 'Falha ao aceitar o convite. Tente novamente.';
       if (friendlyMsg.includes('401') || friendlyMsg.includes('não autenticado')) {
         friendlyMsg = 'Sua sessão expirou. Por favor, faça login novamente.';
@@ -99,6 +111,37 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
       setAcceptError(friendlyMsg);
     } finally {
       setAccepting(false);
+    }
+  };
+
+  const handleSendVerification = async () => {
+    setVerificationBusy('send');
+    setVerificationMsg(null);
+    try {
+      await invitationApiService.sendVerificationEmail();
+      setVerificationSent(true);
+    } catch (err: any) {
+      setVerificationMsg(err?.message || 'Não foi possível enviar o e-mail de verificação.');
+    } finally {
+      setVerificationBusy(null);
+    }
+  };
+
+  const handleCheckVerification = async () => {
+    setVerificationBusy('check');
+    setVerificationMsg(null);
+    try {
+      const verified = await invitationApiService.refreshEmailVerification();
+      if (!verified) {
+        setVerificationMsg('Ainda não identificamos a confirmação. Abra o link do e-mail e tente de novo.');
+        return;
+      }
+      setNeedsVerification(false);
+      await handleAccept();
+    } catch {
+      setVerificationMsg('Não foi possível conferir a verificação. Tente novamente.');
+    } finally {
+      setVerificationBusy(null);
     }
   };
 
@@ -291,6 +334,52 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                 </div>
               </div>
 
+              {needsVerification && (
+                <div
+                  id="invite-email-verification"
+                  className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-slate-700 space-y-2.5"
+                >
+                  <p className="flex items-start gap-2 leading-relaxed">
+                    <Mail className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                    <span>
+                      Antes de aceitar, confirme que o e-mail <strong>{user?.email}</strong> é seu.
+                      {verificationSent
+                        ? ' Enviamos um link para ele. Abra o e-mail (confira também o spam), clique no link e volte aqui.'
+                        : ' Vamos enviar um link de confirmação para ele.'}
+                    </span>
+                  </p>
+                  {verificationMsg && <p className="text-rose-700 font-medium">{verificationMsg}</p>}
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    {verificationSent && (
+                      <button
+                        type="button"
+                        id="btn-check-email-verification"
+                        onClick={handleCheckVerification}
+                        disabled={verificationBusy !== null}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white font-bold rounded-full transition-colors"
+                      >
+                        {verificationBusy === 'check' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                        Já confirmei, aceitar convite
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      id="btn-send-email-verification"
+                      onClick={handleSendVerification}
+                      disabled={verificationBusy !== null}
+                      className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 font-bold rounded-full transition-colors disabled:opacity-60 ${
+                        verificationSent
+                          ? 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                          : 'bg-brand-600 hover:bg-brand-700 text-white'
+                      }`}
+                    >
+                      {verificationBusy === 'send' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+                      {verificationSent ? 'Reenviar e-mail' : 'Enviar e-mail de verificação'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {acceptError && (
                 <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -299,6 +388,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
               )}
 
               <div className="flex flex-col gap-2 pt-2">
+                {!needsVerification && (
                 <button
                   type="button"
                   id="btn-confirm-accept-invite"
@@ -318,6 +408,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                     </>
                   )}
                 </button>
+                )}
 
                 <button
                   type="button"

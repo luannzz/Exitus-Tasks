@@ -1,3 +1,4 @@
+import { sendEmailVerification } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from '../firebase/config.ts';
 import { WorkspaceInvitation, WorkspaceRole } from '../types/index.ts';
 
@@ -231,9 +232,56 @@ export const invitationApiService = {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(data.error || `Erro ao aceitar convite (${response.status})`);
+      const err = new Error(data.error || `Erro ao aceitar convite (${response.status})`) as Error & { code?: string };
+      err.code = data.code;
+      throw err;
     }
 
     return data;
+  },
+
+  /**
+   * A conta logada ainda não confirmou o e-mail? (contas criadas pelo admin no
+   * console do Firebase nascem não verificadas). Falso no modo local.
+   */
+  isCurrentEmailUnverified(): boolean {
+    return Boolean(isFirebaseConfigured() && auth?.currentUser && !auth.currentUser.emailVerified);
+  },
+
+  /**
+   * Envia o e-mail de verificação do Firebase para a conta logada. O link
+   * volta para a página atual (o convite) quando o domínio é autorizado no
+   * Firebase; senão, o e-mail é enviado sem o botão de retorno.
+   */
+  async sendVerificationEmail(): Promise<void> {
+    const current = auth?.currentUser;
+    if (!current) throw new Error('Faça login para verificar seu e-mail.');
+    auth!.languageCode = 'pt-BR';
+    try {
+      await sendEmailVerification(current, { url: window.location.href });
+    } catch (err: any) {
+      const code = err?.code || '';
+      if (code === 'auth/unauthorized-continue-uri' || code === 'auth/invalid-continue-uri') {
+        await sendEmailVerification(current);
+        return;
+      }
+      if (code === 'auth/too-many-requests') {
+        throw new Error('Muitos envios seguidos. Aguarde alguns minutos e tente de novo.');
+      }
+      throw new Error('Não foi possível enviar o e-mail de verificação. Tente novamente.');
+    }
+  },
+
+  /**
+   * Relê a conta no Firebase e renova o token de login, para que o servidor
+   * enxergue a verificação feita pelo link. Retorna true se já verificado.
+   */
+  async refreshEmailVerification(): Promise<boolean> {
+    const current = auth?.currentUser;
+    if (!current) return false;
+    await current.reload();
+    if (!auth!.currentUser?.emailVerified) return false;
+    await auth!.currentUser.getIdToken(true);
+    return true;
   },
 };
