@@ -96,9 +96,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     });
   }, [projects]);
 
-  const totalProjects = uniqueProjects.filter((p) => !p.isArchived).length;
   const totalTasks = tasks.length;
-  const pendingTasks = tasks.filter((t) => !isTaskDone(t)).length;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -200,30 +198,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     );
   };
 
-  const kpis = [
-    {
-      label: 'Projetos ativos',
-      value: totalProjects,
-      note: `${uniqueProjects.length} no total`,
-      noteClass: 'text-slate-500',
-      accent: 'bg-brand-400',
-    },
-    {
-      label: 'Tarefas pendentes',
-      value: pendingTasks,
-      note: `de ${totalTasks} tarefas no workspace`,
-      noteClass: 'text-slate-500',
-      accent: 'bg-brand-600',
-    },
-    {
-      label: 'Atrasadas',
-      value: overdueTasks.length,
-      note: overdueTasks.length > 0 ? 'Requer ação imediata' : 'Todos os prazos em dia',
-      noteClass: overdueTasks.length > 0 ? 'text-rose-600' : 'text-emerald-600',
-      accent: overdueTasks.length > 0 ? 'bg-rose-500' : 'bg-emerald-500',
-    },
-  ];
-
   return (
     <div className="flex flex-col gap-5">
       {/* 1. Banner de boas-vindas (Exitus DS · variante Azul), mais compacto */}
@@ -270,25 +244,86 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
-      {/* 2. Indicadores principais */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 shrink-0">
-        {kpis.map((kpi, idx) => (
-          <div
-            key={kpi.label}
-            className={`relative overflow-hidden ${sectionCard} px-5 py-4 ${idx === 2 ? 'col-span-2 md:col-span-1' : ''}`}
-          >
-            <span className="flex items-center gap-2 text-[11.5px] sm:text-[12px] font-bold uppercase tracking-[0.08em] text-slate-500">
-              <span className={`w-1.5 h-1.5 rounded-full ${kpi.accent}`} aria-hidden="true" />
-              {kpi.label}
-            </span>
-            <p className="mt-1.5 text-[34px] sm:text-[40px] font-extrabold leading-none tracking-[-0.035em] text-slate-900 tabular-nums">
-              {kpi.value}
-            </p>
-            <p className={`mt-2 text-[13px] font-semibold ${kpi.noteClass}`}>{kpi.note}</p>
-          </div>
-        ))}
-      </div>
+      {/* 2. Projetos do Workspace — logo abaixo do banner, para acesso rápido */}
+      <section className={`${sectionCard} p-5 @container`}>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className={`${sectionTitle} flex items-center gap-2`}>
+            <FolderKanban className="w-4 h-4 text-brand-600" />
+            <span>Projetos do Workspace</span>
+          </h3>
+          <span className="text-xs text-slate-400 font-medium">
+            {uniqueProjects.length} {uniqueProjects.length === 1 ? 'projeto' : 'projetos'}
+          </span>
+        </div>
 
+        {/* Colunas pela largura da própria seção (container query): 4 em telas largas. */}
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4 gap-3">
+          {uniqueProjects.map((proj) => {
+            const projTasks = tasks.filter((t) => t.projectId === proj.id);
+            const projDone = projTasks.filter((t) => isTaskDone(t)).length;
+            const pct =
+              projTasks.length > 0 ? Math.round((projDone / projTasks.length) * 100) : 0;
+            const projOverdue = overdueTasks.filter((t) => t.projectId === proj.id).length;
+            const leadName =
+              members.find((m) => m.userId === proj.leadId)?.displayName || proj.leadName || '';
+
+            return (
+              <button
+                type="button"
+                key={proj.id}
+                onClick={() => onSelectProject(proj)}
+                className="text-left p-4 rounded-xl border border-slate-200 hover:border-brand-300 hover:shadow-xs transition-all bg-slate-50/50 group flex flex-col"
+              >
+                <div className="flex items-start justify-between gap-2 w-full">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="w-3 h-3 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: proj.color || '#6366f1' }}
+                    />
+                    <h4 title={proj.name} className="text-[15px] font-bold text-slate-900 group-hover:text-brand-600 transition-colors truncate">
+                      {proj.name}
+                    </h4>
+                  </div>
+                  <StatusBadge status={proj.status} size="sm" />
+                </div>
+
+                <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed min-h-[2.5em]">
+                  {proj.description || 'Nenhuma descrição fornecida.'}
+                </p>
+
+                <div className="mt-3 w-full">
+                  <div className="flex items-baseline justify-between mb-1.5">
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      {projDone}/{projTasks.length} tarefas concluídas
+                    </span>
+                    <span className="text-sm font-extrabold text-slate-900 tabular-nums">{pct}%</span>
+                  </div>
+                  <ProgressBar progress={pct} size="sm" />
+                </div>
+
+                <div className="mt-3 pt-3 border-t border-slate-100 w-full flex items-center justify-between gap-2 text-[11px]">
+                  {leadName ? (
+                    <span className="flex items-center gap-1.5 min-w-0 text-slate-500">
+                      <Avatar name={leadName} size="xs" />
+                      <span className="truncate">{leadName}</span>
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">Sem gerente definido</span>
+                  )}
+                  {projOverdue > 0 ? (
+                    <span className="inline-flex items-center gap-1 font-bold text-rose-600 shrink-0">
+                      <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                      {projOverdue} atrasada{projOverdue > 1 ? 's' : ''}
+                    </span>
+                  ) : (
+                    <span className="text-slate-400 shrink-0">Sem atrasos</span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
       {/* 3. Atenção necessária */}
       <section className={`${sectionCard} px-4 py-3 sm:px-5`} aria-labelledby="dash-attention">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
@@ -355,7 +390,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         )}
       </section>
 
-      {/* 4. Minhas Tarefas Ativas + Atividade da Equipe */}
+      {/* 4 e 5. Minhas Tarefas Ativas + Atividade da Equipe */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <section className={`${sectionCard} lg:col-span-2 flex flex-col min-w-0`}>
           <div className="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-2">
@@ -496,7 +531,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </aside>
       </div>
 
-      {/* 5. Distribuição por Prioridade */}
+      {/* 6. Distribuição por Prioridade */}
       <section className={`${sectionCard} px-5 py-4`}>
         <div className="flex items-center justify-between mb-3">
           <h3 className={sectionTitle}>Distribuição por Prioridade</h3>
@@ -530,85 +565,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
-      {/* 6. Projetos do Workspace */}
-      <section className={`${sectionCard} p-5`}>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className={`${sectionTitle} flex items-center gap-2`}>
-            <FolderKanban className="w-4 h-4 text-brand-600" />
-            <span>Projetos do Workspace</span>
-          </h3>
-          <span className="text-xs text-slate-400 font-medium">
-            {uniqueProjects.length} {uniqueProjects.length === 1 ? 'projeto' : 'projetos'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {uniqueProjects.map((proj) => {
-            const projTasks = tasks.filter((t) => t.projectId === proj.id);
-            const projDone = projTasks.filter((t) => isTaskDone(t)).length;
-            const pct =
-              projTasks.length > 0 ? Math.round((projDone / projTasks.length) * 100) : 0;
-            const projOverdue = overdueTasks.filter((t) => t.projectId === proj.id).length;
-            const leadName =
-              members.find((m) => m.userId === proj.leadId)?.displayName || proj.leadName || '';
-
-            return (
-              <button
-                type="button"
-                key={proj.id}
-                onClick={() => onSelectProject(proj)}
-                className="text-left p-4 rounded-xl border border-slate-200 hover:border-brand-300 hover:shadow-xs transition-all bg-slate-50/50 group flex flex-col"
-              >
-                <div className="flex items-start justify-between gap-2 w-full">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className="w-3 h-3 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: proj.color || '#6366f1' }}
-                    />
-                    <h4 className="text-[15px] font-bold text-slate-900 group-hover:text-brand-600 transition-colors truncate">
-                      {proj.name}
-                    </h4>
-                  </div>
-                  <StatusBadge status={proj.status} size="sm" />
-                </div>
-
-                <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed min-h-[2.5em]">
-                  {proj.description || 'Nenhuma descrição fornecida.'}
-                </p>
-
-                <div className="mt-3 w-full">
-                  <div className="flex items-baseline justify-between mb-1.5">
-                    <span className="text-[11px] font-semibold text-slate-500">
-                      {projDone}/{projTasks.length} tarefas concluídas
-                    </span>
-                    <span className="text-sm font-extrabold text-slate-900 tabular-nums">{pct}%</span>
-                  </div>
-                  <ProgressBar progress={pct} size="sm" />
-                </div>
-
-                <div className="mt-3 pt-3 border-t border-slate-100 w-full flex items-center justify-between gap-2 text-[11px]">
-                  {leadName ? (
-                    <span className="flex items-center gap-1.5 min-w-0 text-slate-500">
-                      <Avatar name={leadName} size="xs" />
-                      <span className="truncate">{leadName}</span>
-                    </span>
-                  ) : (
-                    <span className="text-slate-400">Sem gerente definido</span>
-                  )}
-                  {projOverdue > 0 ? (
-                    <span className="inline-flex items-center gap-1 font-bold text-rose-600 shrink-0">
-                      <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-                      {projOverdue} atrasada{projOverdue > 1 ? 's' : ''}
-                    </span>
-                  ) : (
-                    <span className="text-slate-400 shrink-0">Sem atrasos</span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
     </div>
   );
 };
