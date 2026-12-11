@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Project, Task, TaskStatus, PriorityLevel } from '../../types/index.ts';
 import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
+import { isCalendarDateBefore } from '../../utils/dateUtils.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
@@ -78,12 +79,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     (t) => !isDone(t.status) && statusKey(t.status) !== statusKey(initialStatus)
   ).length;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const overdueTasks = projectTasks.filter((t) => {
-    if (isDone(t.status) || !t.dueDate) return false;
-    return new Date(t.dueDate) < today;
-  }).length;
+  // Prazo como data de calendário local: tarefas com prazo para hoje não contam como atrasadas.
+  const overdueTasks = projectTasks.filter(
+    (t) => !isDone(t.status) && !!t.dueDate && isCalendarDateBefore(t.dueDate)
+  ).length;
 
   const progressPercent =
     totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;

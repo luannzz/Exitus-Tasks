@@ -6,7 +6,8 @@
 // string sempre como componentes de data local, nunca como um instante UTC.
 
 export function parseCalendarDate(dateString: string): Date {
-  const [year, month, day] = dateString.split('-').map(Number);
+  // Aceita também um ISO com horário ("2026-12-11T00:00:00Z"): usa só a data.
+  const [year, month, day] = dateString.slice(0, 10).split('-').map(Number);
   return new Date(year, (month || 1) - 1, day || 1);
 }
 
