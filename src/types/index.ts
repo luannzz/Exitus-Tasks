@@ -162,7 +162,7 @@ export interface WorkflowAdjustment {
   round: number;
   requestedById: string;
   requestedByName: string;
-  // Etapa em que o ajuste foi pedido: para onde a tarefa volta depois de ajustada.
+  // Etapa em que o ajuste foi pedido (registro; depois do ajuste o fluxo segue normalmente).
   fromStageId: string;
   targetStageId: string;
   note: string;

@@ -266,7 +266,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
           )}
           {canFinishAdjustment && (
             <button type="button" className={primaryBtn} disabled={busy} onClick={() => act('completeAdjustment')}>
-              <Check className="w-3.5 h-3.5" /> Ajuste feito
+              <Check className="w-3.5 h-3.5" /> {isLast ? 'Ajuste feito e concluir a tarefa' : `Ajuste feito → ${nextStage?.name}`}
             </button>
           )}
           {canReview && (

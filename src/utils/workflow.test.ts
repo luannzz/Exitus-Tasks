@@ -146,47 +146,48 @@ describe('início e avanço (D1, D3)', () => {
   });
 });
 
-describe('ajustes (D2, D4 e conferência)', () => {
+describe('ajustes (D2 e D4)', () => {
   const atReview = () => run(started(), 'completeStage', 'bia'); // s2, Caio
   const atFinal = () => run(atReview(), 'completeStage', 'caio'); // s3, Ana
 
-  test('ajuste volta direto para a etapa de quem pediu, aguardando a conferência dele', () => {
+  test('depois do ajuste feito, a tarefa segue o fluxo para a próxima etapa (não volta para quem pediu)', () => {
     let t = run(atFinal(), 'requestAdjustment', 'ana', { targetStageId: 's1', note: 'Trocar a foto' });
     expect(t.workflow).toMatchObject({ stageId: 's1', state: 'adjustment' });
-    expect(t.workflow!.adjustment).toMatchObject({ round: 1, requestedById: 'ana', fromStageId: 's3', requesterCanAdvance: true });
+    expect(t.workflow!.adjustment).toMatchObject({ round: 1, requestedById: 'ana', fromStageId: 's3' });
     expect(t.assigneeId).toBe('bia');
 
-    t = run(t, 'completeAdjustment', 'bia');
-    // Pula a Revisão (Caio): volta direto para a Aprovação final, com a Ana.
-    expect(t.workflow).toMatchObject({ stageId: 's3', state: 'awaiting_review' });
+    const d = decideWorkflowAction(t, config(), 'completeAdjustment', {}, actor('bia'), ctx);
+    expect(d.ok).toBe(true);
+    if (!d.ok) return;
+    // Segue para a Revisão (Caio), como numa conclusão normal da Criação.
+    expect(d.taskPatch.workflow).toMatchObject({ stageId: 's2', state: 'in_progress', adjustment: null });
+    expect(d.taskPatch.assigneeId).toBe('caio');
+    expect(d.log.action).toBe('Fluxo: ajuste feito');
+    // Caio recebe a etapa; Ana é avisada de que o ajuste foi feito.
+    expect(d.notifications.map((n) => n.userId)).toEqual(['caio', 'ana']);
+
+    t = { ...t, ...d.taskPatch };
+    t = run(t, 'completeStage', 'caio');
+    expect(t.workflow).toMatchObject({ stageId: 's3', state: 'in_progress' });
     expect(t.assigneeId).toBe('ana');
   });
 
-  test('aprovar o ajuste na última etapa conclui a tarefa (D4)', () => {
-    let t = run(atFinal(), 'requestAdjustment', 'ana', { targetStageId: 's1', note: 'Trocar a foto' });
-    t = run(t, 'completeAdjustment', 'bia');
-    t = run(t, 'approveAdjustment', 'ana');
-    expect(t.status).toBe('Concluído');
-    expect(t.workflow!.state).toBe('done');
-    expect(t.completedById).toBe('ana');
+  test('gerente, Admin e Owner marcam o ajuste como feito; outro membro não', () => {
+    const pending = () => run(atFinal(), 'requestAdjustment', 'ana', { targetStageId: 's1', note: 'x' });
+    for (const who of ['gil', 'admin', 'owner']) {
+      expect(run(pending(), 'completeAdjustment', who).workflow).toMatchObject({ stageId: 's2', state: 'in_progress' });
+    }
+    refuse(pending(), 'completeAdjustment', 'caio');
   });
 
-  test('aprovar ajuste numa etapa intermediária avança para a próxima', () => {
-    let t = run(atReview(), 'requestAdjustment', 'caio', { targetStageId: 's1', note: 'Cor errada' });
-    t = run(t, 'completeAdjustment', 'bia');
-    t = run(t, 'approveAdjustment', 'caio');
-    expect(t.workflow).toMatchObject({ stageId: 's3', state: 'in_progress', adjustment: null });
-    expect(t.assigneeId).toBe('ana');
-  });
-
-  test('reprovar abre nova rodada e mantém quem pediu como conferente', () => {
-    let t = run(atFinal(), 'requestAdjustment', 'ana', { targetStageId: 's1', note: 'Foto' });
-    t = run(t, 'completeAdjustment', 'bia');
-    t = run(t, 'rejectAdjustment', 'ana', { note: 'Ainda escura', targetStageId: 's2' });
-    expect(t.workflow).toMatchObject({ stageId: 's2', state: 'adjustment' });
-    expect(t.workflow!.adjustment).toMatchObject({ round: 2, requestedById: 'ana', fromStageId: 's3', note: 'Ainda escura' });
-    t = run(t, 'completeAdjustment', 'caio');
-    expect(t.assigneeId).toBe('ana');
+  test('tarefas antigas aguardando conferência ainda podem ser aprovadas ou reprovadas', () => {
+    const legacy = () => {
+      const t = run(atFinal(), 'requestAdjustment', 'ana', { targetStageId: 's1', note: 'x' });
+      return { ...t, assigneeId: 'ana', workflow: { ...t.workflow!, stageId: 's3', state: 'awaiting_review' as const } };
+    };
+    expect(run(legacy(), 'approveAdjustment', 'ana').workflow!.state).toBe('done');
+    expect(run(legacy(), 'rejectAdjustment', 'ana', { note: 'y' }).workflow!.state).toBe('adjustment');
+    refuse(legacy(), 'approveAdjustment', 'caio');
   });
 
   test('quem já trabalhou na tarefa pode pedir ajuste; quem nunca trabalhou, não', () => {
@@ -205,28 +206,6 @@ describe('ajustes (D2, D4 e conferência)', () => {
     refuse(atReview(), 'requestAdjustment', 'caio', { targetStageId: 's1', note: '  ' });
     refuse(atReview(), 'requestAdjustment', 'caio', { targetStageId: 's3', note: 'x' });
     refuse(atReview(), 'requestAdjustment', 'caio', { targetStageId: 's2', note: 'x' });
-  });
-
-  test('gerente, Admin e Owner aprovam ou reprovam no lugar de quem pediu; outro membro não', () => {
-    const pending = () => run(run(atFinal(), 'requestAdjustment', 'ana', { targetStageId: 's1', note: 'x' }), 'completeAdjustment', 'bia');
-    for (const who of ['gil', 'admin', 'owner']) {
-      expect(run(pending(), 'approveAdjustment', who).workflow!.state).toBe('done');
-      expect(run(pending(), 'rejectAdjustment', who, { note: 'y' }).workflow!.state).toBe('adjustment');
-    }
-    refuse(pending(), 'approveAdjustment', 'caio');
-    refuse(pending(), 'rejectAdjustment', 'bia', { note: 'y' });
-  });
-
-  test('participante que não respondia pela etapa: aprovar devolve a tarefa ao responsável dela', () => {
-    let t = run(atFinal(), 'requestAdjustment', 'bia', { targetStageId: 's2', note: 'Texto' });
-    expect(t.workflow!.adjustment!.requesterCanAdvance).toBe(false);
-    t = run(t, 'completeAdjustment', 'caio');
-    expect(t.assigneeId).toBe('bia');
-    t = run(t, 'approveAdjustment', 'bia');
-    // Não conclui sem a Ana: volta para a Aprovação final com ela.
-    expect(t.status).toBe('Em andamento');
-    expect(t.workflow).toMatchObject({ stageId: 's3', state: 'in_progress', adjustment: null });
-    expect(t.assigneeId).toBe('ana');
   });
 
   test('não é possível concluir a etapa durante o ajuste', () => {

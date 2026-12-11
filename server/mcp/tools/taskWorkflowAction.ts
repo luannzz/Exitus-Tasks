@@ -19,8 +19,8 @@ export function registerTaskWorkflowActionTool(server: McpServer, ctx: McpToolCo
         'Executa uma ação do fluxo de etapas de uma tarefa (projetos com fluxo configurado): ' +
         'completeStage (concluir a etapa atual e passar para a próxima, ou concluir a tarefa na última), ' +
         'requestAdjustment (pedir ajuste para uma etapa anterior, informando stageName e note), ' +
-        'completeAdjustment (marcar o ajuste como feito; volta para quem pediu conferir), ' +
-        'approveAdjustment (aprovar o ajuste) e rejectAdjustment (pedir novo ajuste, com note e opcionalmente stageName). ' +
+        'completeAdjustment (marcar o ajuste como feito; a tarefa segue o fluxo para a próxima etapa), ' +
+        'approveAdjustment e rejectAdjustment (só para tarefas antigas que ainda aguardam conferência de ajuste). ' +
         'As permissões são as do app: responsável pela etapa, quem pediu o ajuste, gerente do projeto, Admin ou Proprietário. ' +
         'Use get_task para ver a etapa atual. O taskId é de uso interno: obtenha-o por list_tasks, get_task ou search, ' +
         'e nunca o peça ou exiba ao usuário.',

@@ -11,9 +11,11 @@
  *  D2  Quem já trabalhou na tarefa pode pedir ajuste; gerente, Admin e Owner também.
  *  D3  Concluem etapa: responsável atual, gerente do projeto, Admin e Owner.
  *      O histórico registra quem agiu e em que condição.
- *  D4  Depois do ajuste, a tarefa volta direto para a etapa de quem pediu
- *      (sem refazer as etapas do meio) e espera a conferência dele. Na última
- *      etapa, aprovar conclui a tarefa.
+ *  D4  Depois do ajuste feito, a tarefa segue o fluxo normalmente a partir da
+ *      etapa ajustada (vai para a próxima etapa, não volta para quem pediu).
+ *      (Revisado em 2026-12-11; antes voltava direto para quem pediu conferir.
+ *      approve/rejectAdjustment ficam só para tarefas antigas em
+ *      'awaiting_review'.)
  *  D5  O Kanban continua com os status; a etapa é independente da coluna.
  *  D6  Reabrir volta para a última etapa e limpa os dados de conclusão.
  *  D7  Cada projeto configura o próprio fluxo.
@@ -278,6 +280,9 @@ export function decideWorkflowAction(
 
   const isDone = (status: string | undefined) => !!ctx.doneStatus && statusKey(status) === statusKey(ctx.doneStatus);
 
+  const stageVerb = (verb: string) =>
+    verb === 'ajuste aprovado' ? 'aprovada após ajuste' : verb === 'ajuste feito' ? 'ajustada' : 'concluída';
+
   // Avança a partir de uma etapa: vai para a próxima ou conclui a tarefa.
   const advanceFrom = (fromStageId: string, participants: string[], capacity: ActorCapacity, verb: string): WorkflowDecision => {
     const idx = stageIndex(config, fromStageId);
@@ -295,7 +300,7 @@ export function decideWorkflowAction(
         taskPatch: patch,
         log: {
           action: `Fluxo: ${verb}`,
-          details: `Etapa "${from?.name}" ${verb === 'ajuste aprovado' ? 'aprovada após ajuste' : 'concluída'} por ${actorLabel}${onBehalf(capacity)} — encaminhada para "${next.name}" (${who(holder, ctx)}).`,
+          details: `Etapa "${from?.name}" ${stageVerb(verb)} por ${actorLabel}${onBehalf(capacity)} — encaminhada para "${next.name}" (${who(holder, ctx)}).`,
           meta: { ...baseMeta, capacity, fromStageId, toStageId: next.id, onBehalfOfId: task.assigneeId ?? null, toAssigneeId: holder },
         },
         notifications,
@@ -319,7 +324,7 @@ export function decideWorkflowAction(
       },
       log: {
         action: 'Fluxo: tarefa concluída',
-        details: `Etapa final "${from?.name}" ${verb === 'ajuste aprovado' ? 'aprovada após ajuste' : 'concluída'} por ${actorLabel}${onBehalf(capacity)}. Tarefa movida para "${ctx.doneStatus}".`,
+        details: `Etapa final "${from?.name}" ${stageVerb(verb)} por ${actorLabel}${onBehalf(capacity)}. Tarefa movida para "${ctx.doneStatus}".`,
         meta: { ...baseMeta, capacity, fromStageId, toStageId: null, onBehalfOfId: task.assigneeId ?? null, status: ctx.doneStatus },
       },
       notifications,
@@ -459,32 +464,19 @@ export function decideWorkflowAction(
       if (!isAssignee && !isManager) {
         return deny('Só o responsável pelo ajuste, o gerente do projeto, Admins e o Proprietário podem marcá-lo como feito.');
       }
+      // D4: ajuste feito = etapa ajustada concluída; o fluxo segue normalmente
+      // para a próxima etapa (não volta para quem pediu).
       const adj = wf.adjustment;
       const capacity: ActorCapacity = isAssignee ? 'assignee' : managerCapacity(actor);
-      const from = findStage(config, adj.fromStageId);
-      const reviewer = adj.requestedById;
-      return {
-        ok: true,
-        taskPatch: {
-          ...assigneeFields(reviewer, ctx),
-          assigneeName: (ctx.nameOf(reviewer) ?? adj.requestedByName) as string,
-          workflow: nextWorkflow({
-            stageId: adj.fromStageId,
-            state: 'awaiting_review',
-            stageEnteredAt: ctx.now,
-            participantIds: addParticipants(wf.participantIds, actor.uid),
-          }),
-        },
-        log: {
-          action: 'Fluxo: ajuste feito',
-          details: `Ajuste em "${findStage(config, wf.stageId)?.name}" feito por ${actor.name} (${CAPACITY_LABEL[capacity]})${onBehalf(capacity)}. Voltou para "${from?.name}" aguardando a conferência de ${adj.requestedByName}.`,
-          meta: { ...baseMeta, capacity, fromStageId: wf.stageId, toStageId: adj.fromStageId, toAssigneeId: reviewer, round: adj.round },
-        },
-        notifications:
-          reviewer !== actor.uid
-            ? [{ userId: reviewer, title: 'Ajuste pronto para conferir', message: `O ajuste que você pediu em "${task.title}" foi feito.` }]
-            : [],
-      };
+      const decision = advanceFrom(wf.stageId, addParticipants(wf.participantIds, actor.uid), capacity, 'ajuste feito');
+      if (decision.ok && adj.requestedById !== actor.uid && adj.requestedById !== decision.taskPatch.assigneeId) {
+        decision.notifications.push({
+          userId: adj.requestedById,
+          title: 'Ajuste feito',
+          message: `O ajuste que você pediu em "${task.title}" foi feito; a tarefa seguiu o fluxo.`,
+        });
+      }
+      return decision;
     }
 
     // -----------------------------------------------------------------------
