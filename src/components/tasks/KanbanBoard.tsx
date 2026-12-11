@@ -4,6 +4,7 @@ import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
+import { formatCalendarDate, isCalendarDateBefore } from '../../utils/dateUtils.ts';
 import { resolveMemberName } from '../../utils/memberName.ts';
 import { PriorityBadge } from '../ui/Badge.tsx';
 import { WorkflowStageBadge } from './WorkflowStageBadge.tsx';
@@ -190,10 +191,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
   const isOverdue = (dateString?: string, status?: TaskStatus) => {
     if (!dateString || isDone(status)) return false;
-    const due = new Date(dateString);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return due < today;
+    // Data de calendário local: prazo para hoje não é atrasado.
+    return isCalendarDateBefore(dateString);
   };
 
   const menuItemClass =
@@ -481,7 +480,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                             ) : (
                               <Calendar className="w-3 h-3 text-slate-400" />
                             )}
-                            <span>{new Date(task.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span>
+                            <span>{formatCalendarDate(task.dueDate)}</span>
                           </span>
                         )}
 

@@ -6,6 +6,7 @@ import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
+import { formatCalendarDate, isCalendarDateBefore } from '../../utils/dateUtils.ts';
 import { CheckSquare, Calendar, AlertCircle, Plus, Search } from 'lucide-react';
 
 interface MyTasksViewProps {
@@ -74,10 +75,8 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
   const isOverdue = (task: Task) => {
     const dateString = task.dueDate;
     if (!dateString || isTaskDone(task)) return false;
-    const due = new Date(dateString);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return due < today;
+    // Data de calendário local: prazo para hoje não é atrasado.
+    return isCalendarDateBefore(dateString);
   };
 
   return (
@@ -236,7 +235,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
                     >
                       {overdue && <AlertCircle className="w-3.5 h-3.5 text-rose-500" />}
                       <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                      {new Date(task.dueDate).toLocaleDateString('pt-BR')}
+                      {formatCalendarDate(task.dueDate, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                     </span>
                   )}
 

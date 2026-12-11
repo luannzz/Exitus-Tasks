@@ -3,6 +3,7 @@ import { Task, TaskStatus, PriorityLevel, Project } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useTaskStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
+import { formatCalendarDate, isCalendarDateBefore } from '../../utils/dateUtils.ts';
 import { resolveMemberName } from '../../utils/memberName.ts';
 import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { WorkflowStageBadge } from './WorkflowStageBadge.tsx';
@@ -97,10 +98,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
       // Overdue
       if (onlyOverdue) {
         if (isTaskDone(t) || !t.dueDate) return false;
-        const due = new Date(t.dueDate);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        if (due >= today) return false;
+        if (!isCalendarDateBefore(t.dueDate)) return false;
       }
 
       // Completed
@@ -180,10 +178,8 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
   const isOverdue = (task: Task) => {
     const dateString = task.dueDate;
     if (!dateString || isTaskDone(task)) return false;
-    const due = new Date(dateString);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return due < today;
+    // Data de calendário local: prazo para hoje não é atrasado.
+    return isCalendarDateBefore(dateString);
   };
 
   return (
@@ -514,7 +510,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                             }`}
                           >
                             {overdue && <AlertCircle className="w-3 h-3 text-rose-600" />}
-                            {new Date(task.dueDate).toLocaleDateString('pt-BR')}
+                            {formatCalendarDate(task.dueDate, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                           </span>
                         ) : (
                           <span className="text-slate-300">-</span>
