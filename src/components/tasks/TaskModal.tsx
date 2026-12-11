@@ -17,6 +17,8 @@ interface TaskModalProps {
   onClose: () => void;
   defaultProjectId?: string;
   defaultStatus?: TaskStatus;
+  // Sprint (P-006): a tarefa criada é vinculada a ela ("Nova demanda").
+  sprintId?: string;
 }
 
 export const TaskModal: React.FC<TaskModalProps> = ({
@@ -24,8 +26,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   onClose,
   defaultProjectId,
   defaultStatus,
+  sprintId,
 }) => {
-  const { activeWorkspace, projects, members, createTask, getProjectWorkflows } = useWorkspace();
+  const { activeWorkspace, projects, members, createTask, getProjectWorkflows, sprints } = useWorkspace();
+  const sprint = sprintId ? sprints.find((sp) => sp.id === sprintId) ?? null : null;
+  // Na sprint, os projetos envolvidos vêm primeiro.
+  const sprintProjects = sprint ? projects.filter((p) => sprint.projectIds.includes(p.id)) : [];
+  const otherProjects = sprint ? projects.filter((p) => !sprint.projectIds.includes(p.id)) : projects;
   const { user } = useAuth();
   const { showToast } = useNotifications();
 
@@ -53,10 +60,12 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   React.useEffect(() => {
     if (defaultProjectId) {
       setProjectId(defaultProjectId);
+    } else if (sprint && sprintProjects.length > 0 && isOpen) {
+      setProjectId(sprintProjects[0].id);
     } else if (projects.length > 0 && !projectId) {
       setProjectId(projects[0].id);
     }
-  }, [defaultProjectId, projects]);
+  }, [defaultProjectId, projects, isOpen, sprintId]);
 
   // A cada abertura, aplica o status recebido ou o status inicial atual do projeto
   React.useEffect(() => {
@@ -130,7 +139,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         startDate: startDate || undefined,
         dueDate: dueDate || undefined,
         tags: selectedTags,
-      }, { workflowId: activeFlows.length > 0 ? workflowChoice || null : undefined });
+      }, {
+        workflowId: activeFlows.length > 0 ? workflowChoice || null : undefined,
+        sprintId: sprint?.id,
+      });
 
       onClose();
       // Reset form
@@ -145,8 +157,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Nova Tarefa" maxWidth="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={sprint ? 'Nova demanda' : 'Nova Tarefa'} maxWidth="lg">
       <form onSubmit={handleSubmit} className="space-y-4">
+        {sprint && (
+          <p className="rounded-lg bg-brand-50 border border-brand-100 px-3 py-2 text-xs text-brand-800">
+            A tarefa é criada no projeto escolhido e entra na sprint <strong>{sprint.name}</strong>.
+          </p>
+        )}
         {/* Project Selector */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -158,11 +175,32 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             required
             className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
+            {sprint && sprintProjects.length > 0 ? (
+              <>
+                <optgroup label="Projetos da sprint">
+                  {sprintProjects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </optgroup>
+                {otherProjects.length > 0 && (
+                  <optgroup label="Outros projetos">
+                    {otherProjects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </>
+            ) : (
+              projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))
+            )}
           </select>
         </div>
 
@@ -316,7 +354,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             disabled={loading}
             className="px-5 py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-full shadow-sm transition-colors"
           >
-            {loading ? 'Criando...' : 'Criar Tarefa'}
+            {loading ? 'Criando...' : sprint ? 'Criar demanda' : 'Criar Tarefa'}
           </button>
         </div>
       </form>

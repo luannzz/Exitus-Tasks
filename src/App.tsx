@@ -11,6 +11,7 @@ import { ProjectDetailView } from './components/projects/ProjectDetailView.tsx';
 import { MyTasksView } from './components/tasks/MyTasksView.tsx';
 import { TaskCalendarView } from './components/tasks/TaskCalendarView.tsx';
 import { TeamView } from './components/team/TeamView.tsx';
+import { SprintsView } from './components/sprints/SprintsView.tsx';
 import { TaskModal } from './components/tasks/TaskModal.tsx';
 import { TaskDetailModal } from './components/tasks/TaskDetailModal.tsx';
 import { ProjectModal } from './components/projects/ProjectModal.tsx';
@@ -113,6 +114,9 @@ const AppContent: React.FC = () => {
   const [taskModalDefaultProject, setTaskModalDefaultProject] = useState<string | undefined>();
   // undefined = TaskModal usa o status inicial (isDefault) do workspace
   const [taskModalDefaultStatus, setTaskModalDefaultStatus] = useState<TaskStatus | undefined>(undefined);
+  // Sprint (P-006) à qual a nova tarefa será vinculada ("Nova demanda").
+  const [taskModalSprintId, setTaskModalSprintId] = useState<string | undefined>(undefined);
+  const [sprintsViewKey, setSprintsViewKey] = useState(0);
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
@@ -241,9 +245,10 @@ const AppContent: React.FC = () => {
     setIsTaskDetailOpen(true);
   };
 
-  const handleOpenNewTask = (projectId?: string, status?: TaskStatus) => {
+  const handleOpenNewTask = (projectId?: string, status?: TaskStatus, sprintId?: string) => {
     setTaskModalDefaultProject(projectId || selectedProjectId || undefined);
     setTaskModalDefaultStatus(status || undefined);
+    setTaskModalSprintId(sprintId);
     setIsTaskModalOpen(true);
   };
 
@@ -258,6 +263,8 @@ const AppContent: React.FC = () => {
         onSelectSection={(sec) => {
           setCurrentSection(sec);
           setSelectedProjectId(null);
+          // Clicar em "Sprints" no menu sempre volta para a lista de sprints.
+          if (sec === 'sprints') setSprintsViewKey((k) => k + 1);
         }}
         selectedProjectId={selectedProjectId}
         onSelectProject={handleSelectProject}
@@ -339,6 +346,14 @@ const AppContent: React.FC = () => {
                 </div>
               )}
 
+              {currentSection === 'sprints' && (
+                <SprintsView
+                  key={sprintsViewKey}
+                  onSelectTask={handleSelectTask}
+                  onNewDemand={(sprintId, projectId) => handleOpenNewTask(projectId, undefined, sprintId)}
+                />
+              )}
+
               {currentSection === 'team' && <TeamView />}
             </>
           )}
@@ -348,9 +363,13 @@ const AppContent: React.FC = () => {
       {/* Global Modals */}
       <TaskModal
         isOpen={isTaskModalOpen}
-        onClose={() => setIsTaskModalOpen(false)}
+        onClose={() => {
+          setIsTaskModalOpen(false);
+          setTaskModalSprintId(undefined);
+        }}
         defaultProjectId={taskModalDefaultProject}
         defaultStatus={taskModalDefaultStatus}
+        sprintId={taskModalSprintId}
       />
 
       <TaskDetailModal

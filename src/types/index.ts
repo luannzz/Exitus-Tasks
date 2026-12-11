@@ -120,7 +120,40 @@ export interface Task {
   // ativo. Gravado SOMENTE pelo servidor (ver server/workflow) — as regras do
   // Firestore impedem o app de alterá-lo diretamente.
   workflow?: TaskWorkflow | null;
+  // Sprint (P-006) a que a tarefa pertence (no máximo uma). É o único vínculo
+  // entre tarefa e sprint. Gravado SOMENTE pelo servidor (server/sprints) —
+  // as regras do Firestore impedem o app de alterá-lo diretamente.
+  sprintId?: string | null;
 }
+
+// ---------------------------------------------------------------------------
+// Sprints (P-006)
+// ---------------------------------------------------------------------------
+
+// Camada de planejamento sobre as tarefas: a sprint não guarda tarefas nem
+// cópias delas. As demandas são as tarefas com `sprintId` igual ao id da sprint.
+export interface Sprint {
+  id: string;
+  workspaceId: string;
+  name: string;
+  description: string;
+  // Datas de calendário "YYYY-MM-DD".
+  startDate: string;
+  endDate: string;
+  creatorId: string;
+  creatorName: string;
+  participantIds: string[];
+  // Projetos (setores) envolvidos.
+  projectIds: string[];
+  // Encerramento manual. Sem closedAt, a fase vem das datas (planejada/em andamento).
+  closedAt?: string | null;
+  closedById?: string | null;
+  closedByName?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export type SprintPhase = 'planned' | 'active' | 'closed';
 
 // ---------------------------------------------------------------------------
 // Fluxo de etapas (P-002)

@@ -18,7 +18,7 @@ Gerenciador de projetos, tarefas e colaboração em equipe com Kanban, lista, su
 
 **Visão geral** — [01](#01-stack-tecnológico) Stack tecnológico · [02](#02-arquitetura) Arquitetura · [03](#03-estrutura-de-pastas) Estrutura de pastas
 **Identidade & acesso** — [04](#04-autenticação) Autenticação · [05](#05-workspaces-membros--permissões) Workspaces & permissões · [06](#06-convites) Convites
-**Gestão de trabalho** — [07](#07-projetos--tarefas) Projetos & tarefas · [08](#08-kanban-lista--minhas-tarefas) Kanban, Lista & Minhas Tarefas · [09](#09-subtarefas) Subtarefas · [10](#10-comentários-menções--histórico) Comentários & histórico · [11](#11-status-por-projeto--tags) Status & tags
+**Gestão de trabalho** — [07](#07-projetos--tarefas) Projetos & tarefas · [08](#08-kanban-lista--minhas-tarefas) Kanban, Lista & Minhas Tarefas · [09](#09-subtarefas) Subtarefas · [10](#10-comentários-menções--histórico) Comentários & histórico · [11](#11-status-por-projeto--tags) Status & tags · [11.2](#112-sprints-p-006) Sprints
 **Comunicação** — [12](#12-notificações--caixa-de-entrada) Notificações & Inbox · [13](#13-dashboard) Dashboard
 **Inteligência & busca** — [14](#14-prisma-ia) Prisma IA · [15](#15-busca-global) Busca global
 **Plataforma** — [16](#16-backend--api) Backend & API · [17](#17-firestore-collections--regras) Firestore & regras · [18](#18-e-mails-convites-redefinição-de-senha-e-resumo-diário) E-mails & resumo diário · [19](#19-variáveis-de-ambiente) Variáveis de ambiente
@@ -301,6 +301,28 @@ Depois do ajuste feito, a tarefa **segue o fluxo normalmente** a partir da etapa
 
 No **modo local** (sem Firebase) as mesmas regras rodam no navegador, só para demonstração e testes.
 
+## 11.2 Sprints (P-006)
+
+Item **Sprints** no menu lateral: planejamento e acompanhamento das demandas de **todos os projetos** num só lugar. Os projetos são os setores — não há cadastro paralelo; qualquer projeto do workspace (inclusive os criados depois) pode entrar numa sprint.
+
+**Modelo de dados.** A sprint é só planejamento: `/sprints/{id}` guarda `name`, `description` (objetivo), `startDate`/`endDate` (datas de calendário), `creatorId`/`creatorName`, `participantIds`, `projectIds` (projetos envolvidos) e o encerramento (`closedAt`, `closedById`, `closedByName`). **Não existe coleção de tarefas da sprint**: as demandas são as tarefas reais com `Task.sprintId` = id da sprint. Por isso o progresso, as concluídas, as pendentes e as atrasadas são sempre calculados das tarefas (nada é copiado) e qualquer mudança feita no projeto aparece na sprint na hora. Uma tarefa está em no máximo uma sprint.
+
+**Fase:** encerrada (`closedAt`) → planejada (hoje antes do início) → em andamento. Não há dias fixos; depois da data de encerramento a sprint mostra "Período terminou" até alguém encerrar.
+
+**Demandas.** "Nova demanda" abre a mesma janela de nova tarefa (projeto, responsável, prioridade, prazo, tags, fluxo de etapas…): a tarefa é criada no projeto pelo caminho normal e, em seguida, o servidor grava o vínculo. Se o vínculo falhar, a tarefa continua no projeto e o usuário é avisado. "Adicionar existente" vincula tarefas já criadas, sem duplicá-las (tarefas que já estão em outra sprint aparecem bloqueadas — use "Mover para outra sprint"). Uma demanda de um projeto que ainda não estava na sprint inclui esse projeto nos envolvidos. Os detalhes da sprint agrupam as demandas por projeto, com filtros Todas/Pendentes/Concluídas/Atrasadas; clicar abre a tarefa original.
+
+**Remover, transferir, encerrar, excluir.** Remover da sprint só limpa o `sprintId` (a tarefa fica no projeto com tudo o que tinha). "Mover para outra sprint" troca o vínculo de uma tarefa não concluída. Encerrar permite transferir, na mesma transação, as pendências escolhidas para uma sprint planejada ou em andamento; as concluídas ficam registradas na sprint encerrada. Sprint encerrada não recebe demandas, mas pode ser reaberta. Excluir a sprint limpa os vínculos das tarefas e apaga só o documento da sprint. Cada vínculo, remoção e transferência grava um registro no histórico da tarefa ("Adicionou à sprint", "Removeu da sprint", "Transferiu de sprint").
+
+| Ação | Quem pode |
+|---|---|
+| Ver sprints e demandas | Qualquer membro do workspace |
+| Criar sprint | Member, Admin, Proprietário (não Viewer) |
+| Editar, adicionar/remover/transferir demandas, encerrar, reabrir, excluir | Quem criou a sprint, Admin, Proprietário |
+
+Participantes acompanham a sprint e trabalham nas tarefas normalmente nos projetos.
+
+**Validação no servidor.** As regras ficam em `src/utils/sprints.ts` (sem acesso a banco, com testes) e toda gravação passa por `server/sprints/service.ts` (rotas em `server/sprints/routes.ts`, tabela no §16). Vínculos e encerramento rodam em transação e relêem a tarefa dentro dela, então duas pessoas agindo ao mesmo tempo nunca deixam uma tarefa em duas sprints. As regras do Firestore deixam `/sprints` só para leitura dos membros e impedem o app de gravar `sprintId` (na criação da tarefa ele precisa estar vazio). No **modo local** as mesmas regras rodam no navegador.
+
 ## 12. Notificações & Caixa de Entrada
 
 `AppNotification { id, userId, workspaceId, title, message, type, taskId?, projectId?, read, createdAt, createdBy? }`. `NotificationType`: `assignment`, `project_added`, `comment`, `mention`, `deadline_near`, `overdue`, `task_completed`.
@@ -363,6 +385,11 @@ Todas as rotas `/api/ai/*` exigem **Bearer token** (`verifyAuthToken`, 401 sem t
 | POST | `/api/ai/suggest-priority` | Bearer | Gemini/heurística — sugere prioridade |
 | POST | `/api/ai/task-description` | Bearer | Gemini/heurística — gera/melhora descrição |
 | GET | `/api/oauth/authorize/details` | Bearer (Firebase ID Token) | valida client_id/redirect_uri/PKCE e devolve dados para a tela de consentimento OAuth |
+| POST | `/api/sprints` | Bearer · Member+ | cria uma sprint (§11.2) |
+| PUT · DELETE | `/api/sprints/:sprintId` | Bearer · criador/Admin/Owner | edita · exclui (limpa os vínculos; tarefas ficam) |
+| POST | `/api/sprints/:sprintId/close` · `/reopen` | Bearer · criador/Admin/Owner | encerra (com transferência opcional das pendências) · reabre |
+| POST · DELETE | `/api/sprints/:sprintId/tasks` · `/tasks/:taskId` | Bearer · criador/Admin/Owner | vincula tarefas (`{ taskIds }`) · remove o vínculo |
+| POST | `/api/sprints/:sprintId/transfer` | Bearer · criador/Admin/Owner nas duas sprints | transfere pendências (`{ toSprintId, taskIds }`) |
 | POST | `/api/oauth/authorize/decision` | Bearer (Firebase ID Token) | aprova/recusa o consentimento; se aprovado, emite o authorization code |
 
 As rotas de IA respondem 200 com um `source` indicando a origem (`gemini | heuristic | fallback`) — a API nunca quebra a UI por falta de chave ou erro do modelo. As duas rotas `/api/oauth/authorize/*` só existem quando o Firestore Admin está configurado (ver §24); nesse caso o servidor também expõe, **fora** do prefixo `/api`, `POST /mcp` (protocolo MCP em si), `/register` (DCR), `/token` e as rotas de metadata `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource` — todas detalhadas em §23–§24.
@@ -382,7 +409,8 @@ Em todas as regras, "autenticado" (`isAuthenticated()`) significa **logado com e
 | workspaceMembers | workspaceId, userId, email, displayName, role, joinedAt | o próprio ou membros do workspace | create: só bootstrap do Owner (`{ws}_{uid}`) — demais via backend · update: Admin/Owner, só displayName/photoURL/role, nunca de/para Owner · delete: Admin/Owner ou o próprio, nunca o Owner |
 | workspaceInvitations | email, role, status, tokenHash, expiresAt | Admin/Owner | bloqueada — só backend (Admin SDK) |
 | projects | name, status, priority, memberIds | membros | create/update: Member+ · delete: Admin/Owner |
-| tasks | title, status, priority, assigneeId, tags[] | membros | create: Member+ com creatorId=self · update: Member+ (creatorId imutável) · delete: criador ou Admin/Owner |
+| tasks | title, status, priority, assigneeId, tags[], workflow?, sprintId? | membros | create: Member+ com creatorId=self, sem `workflow`/`sprintId` · update: Member+ (creatorId imutável; `workflow` e `sprintId` só pelo servidor) · delete: criador ou Admin/Owner |
+| sprints | workspaceId, name, startDate, endDate, creatorId, participantIds, projectIds, closedAt | membros | bloqueada — só backend (§11.2) |
 | subtasks | taskId, title, status | membros | Member/Admin/Owner (taskId imutável) |
 | comments | taskId, userId, text | membros | criar: Member+ · editar: autor · excluir: autor ou Admin/Owner |
 | tags | workspaceId, name, color | membros | Member/Admin/Owner |

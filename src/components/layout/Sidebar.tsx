@@ -18,9 +18,10 @@ import {
   X,
   Hash,
   Inbox,
+  IterationCw,
 } from 'lucide-react';
 
-export type MainNavSection = 'dashboard' | 'inbox' | 'projects' | 'my-tasks' | 'calendar' | 'team';
+export type MainNavSection = 'dashboard' | 'inbox' | 'projects' | 'sprints' | 'my-tasks' | 'calendar' | 'team';
 
 interface SidebarProps {
   currentSection: MainNavSection;
@@ -224,6 +225,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <FolderKanban className="w-4 h-4" />
               <span>Todos os Projetos</span>
+            </button>
+
+            {/* Sprints (P-006): planejamento das demandas de todos os projetos */}
+            <button
+              type="button"
+              onClick={() => {
+                onSelectSection('sprints');
+                if (onCloseMobile) onCloseMobile();
+              }}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm transition-colors ${
+                currentSection === 'sprints' && !selectedProjectId
+                  ? 'bg-brand-100 text-slate-900 font-bold [&_svg]:text-brand-600'
+                  : 'text-slate-600 hover:bg-brand-50 hover:text-slate-900 font-medium'
+              }`}
+            >
+              <IterationCw className="w-4 h-4" />
+              <span>Sprints</span>
             </button>
 
             <button

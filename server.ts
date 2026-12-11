@@ -19,6 +19,7 @@ import { verifyAuthToken, getFirestoreAdmin, isUidFromAllowedDomain } from './se
 import { resolveFirebaseTarget, type FirebaseTarget } from './server/appEnv';
 import { createMcpServer } from './server/mcp/server';
 import { registerWorkflowRoutes } from './server/workflow/routes';
+import { registerSprintRoutes } from './server/sprints/routes';
 import { FirestoreOAuthClientsStore } from './server/oauth/clientsStore';
 import { FirestoreOAuthProvider } from './server/oauth/provider';
 import { getOAuthIssuerUrl } from './server/oauth/config';
@@ -926,6 +927,7 @@ app.post('/api/invitations/:id/resend', async (req, res) => {
 // Endpoint to ensure Owner vínculo via trusted backend operation
 // Fluxo de etapas (P-002): toda transição validada no servidor.
 registerWorkflowRoutes(app, { verifyAuthToken, getFirestore: getFirestoreAdmin });
+registerSprintRoutes(app, { verifyAuthToken, getFirestore: getFirestoreAdmin });
 
 app.post('/api/workspaces/ensure-owner', async (req, res) => {
   try {

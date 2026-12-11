@@ -14,8 +14,11 @@ import {
   ProjectWorkflow,
   WorkflowStage,
   WorkflowRole,
+  Sprint,
 } from '../types/index.ts';
 import { workflowApi } from '../firebase/workflowApi.ts';
+import { sprintApi } from '../firebase/sprintApi.ts';
+import type { SprintInput } from '../utils/sprints.ts';
 import { isWorkflowActive, type WorkflowActionName, type WorkflowActionPayload } from '../utils/workflow.ts';
 import { dbService } from '../firebase/dbService.ts';
 import { useAuth } from './AuthContext.tsx';
@@ -54,9 +57,10 @@ interface WorkspaceContextType {
   updateProject: (id: string, data: Partial<Project>) => Promise<void>;
   deleteProject: (id: string) => Promise<void>;
   // options.workflowId: fluxo escolhido (null = sem fluxo; ausente = primeiro fluxo ativo do projeto).
+  // options.sprintId: sprint (P-006) à qual a tarefa nova é vinculada (pelo servidor).
   createTask: (
     data: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'>,
-    options?: { workflowId?: string | null }
+    options?: { workflowId?: string | null; sprintId?: string | null }
   ) => Promise<Task>;
   updateTask: (id: string, data: Partial<Task>) => Promise<void>;
   updateTaskStatus: (taskId: string, newStatus: TaskStatus) => Promise<void>;
@@ -92,6 +96,16 @@ interface WorkspaceContextType {
     input: { name: string; enabled: boolean; stages: WorkflowStage[]; roles: WorkflowRole[] }
   ) => Promise<{ config: ProjectWorkflow; transferred: number; removedFromFlow: number }>;
   deleteProjectWorkflow: (projectId: string, workflowId: string) => Promise<void>;
+  // Sprints (P-006): leitura do Firestore; gravações validadas no servidor.
+  sprints: Sprint[];
+  createSprint: (data: SprintInput) => Promise<Sprint>;
+  updateSprint: (sprintId: string, data: SprintInput) => Promise<Sprint>;
+  deleteSprint: (sprintId: string) => Promise<void>;
+  closeSprint: (sprintId: string, transfer: { toSprintId: string; taskIds: string[] } | null) => Promise<void>;
+  reopenSprint: (sprintId: string) => Promise<void>;
+  linkTasksToSprint: (sprintId: string, taskIds: string[]) => Promise<void>;
+  unlinkTaskFromSprint: (sprintId: string, taskId: string) => Promise<void>;
+  transferSprintTasks: (fromSprintId: string, toSprintId: string, taskIds: string[]) => Promise<void>;
   refreshData: (preferredWorkspaceId?: string) => Promise<void>;
 }
 
@@ -111,6 +125,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [statuses, setStatuses] = useState<StatusItem[]>([]);
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
   const [workflows, setWorkflows] = useState<ProjectWorkflow[]>([]);
+  const [sprints, setSprints] = useState<Sprint[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   // Rastreia para qual uid o carregamento inicial já ocorreu, para que recargas
@@ -176,11 +191,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setStatuses([]);
       setActivityLogs([]);
       setWorkflows([]);
+      setSprints([]);
       setActiveProject(null);
       return;
     }
     try {
-      const [membersData, projectsData, tasksData, tagsData, statusesData, activityLogsData, workflowsData] = await Promise.all([
+      const [membersData, projectsData, tasksData, tagsData, statusesData, activityLogsData, workflowsData, sprintsData] = await Promise.all([
         dbService.getMembers(activeWorkspace.id),
         dbService.getProjects(activeWorkspace.id),
         dbService.getTasks(activeWorkspace.id),
@@ -188,8 +204,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         dbService.getStatuses(activeWorkspace.id),
         dbService.getWorkspaceActivityLogs(activeWorkspace.id, 5),
         dbService.getProjectWorkflows(activeWorkspace.id),
+        dbService.getSprints(activeWorkspace.id),
       ]);
       setWorkflows(workflowsData);
+      setSprints(dedupeById(sprintsData));
       setMembers(dedupeById(membersData));
       setProjects(dedupeById(projectsData));
       setTasks(dedupeById(tasksData));
@@ -369,14 +387,67 @@ useEffect(() => {
     setWorkflows((prev) => prev.filter((w) => w.id !== workflowId));
   };
 
+  // ---- Sprints (P-006) ----
+  // Depois de cada gravação, recarrega do banco: as tarefas e a sprint
+  // refletem exatamente o que o servidor gravou (sem estado duplicado).
+  const sprintAction = async <T,>(fn: () => Promise<T>, success?: string): Promise<T> => {
+    try {
+      const result = await fn();
+      await loadWorkspaceDetails();
+      if (success) showToast(success, 'success');
+      return result;
+    } catch (e: any) {
+      showToast(e?.message || 'Não foi possível concluir a operação da sprint.', 'error');
+      if (e?.status === 409 || e?.status === 404) loadWorkspaceDetails();
+      throw e;
+    }
+  };
+
+  const createSprint = (data: SprintInput) => {
+    if (!activeWorkspace) return Promise.reject(new Error('Nenhum workspace selecionado'));
+    return sprintAction(() => sprintApi.create(activeWorkspace.id, data, actorOf()), `Sprint "${data.name.trim()}" criada!`);
+  };
+  const updateSprint = (sprintId: string, data: SprintInput) =>
+    sprintAction(() => sprintApi.update(sprintId, data, actorOf()), 'Sprint atualizada.');
+  const deleteSprint = async (sprintId: string) => {
+    await sprintAction(() => sprintApi.remove(sprintId, actorOf()), 'Sprint excluída. As tarefas continuam nos projetos.');
+  };
+  const closeSprint = async (sprintId: string, transfer: { toSprintId: string; taskIds: string[] } | null) => {
+    const res = await sprintAction(() => sprintApi.close(sprintId, transfer, actorOf()));
+    showToast(
+      res.transferred.length
+        ? `Sprint encerrada. ${res.transferred.length} pendência(s) transferida(s).`
+        : 'Sprint encerrada.',
+      'success'
+    );
+  };
+  const reopenSprint = async (sprintId: string) => {
+    await sprintAction(() => sprintApi.reopen(sprintId, actorOf()), 'Sprint reaberta.');
+  };
+  const linkTasksToSprint = async (sprintId: string, taskIds: string[]) => {
+    const res = await sprintAction(() => sprintApi.linkTasks(sprintId, taskIds, actorOf()));
+    showToast(`${res.linked.length} tarefa(s) adicionada(s) à sprint.`, 'success');
+  };
+  const unlinkTaskFromSprint = async (sprintId: string, taskId: string) => {
+    await sprintAction(() => sprintApi.unlinkTask(sprintId, taskId, actorOf()), 'Tarefa removida da sprint. Ela continua no projeto.');
+  };
+  const transferSprintTasks = async (fromSprintId: string, toSprintId: string, taskIds: string[]) => {
+    const res = await sprintAction(() => sprintApi.transfer(fromSprintId, toSprintId, taskIds, actorOf()));
+    const target = sprints.find((sp) => sp.id === toSprintId);
+    showToast(`${res.transferred.length} tarefa(s) transferida(s) para "${target?.name || 'outra sprint'}".`, 'success');
+  };
+
   // Tarefa está no status de conclusão (isDone) do próprio projeto?
   const isStatusDoneFor = (projectId: string, status: TaskStatus | undefined) =>
     isDoneStatus(resolveProjectStatuses(statuses, tasks, activeWorkspace?.id || '', projectId), status);
 
   const createTask = async (
     data: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'>,
-    options: { workflowId?: string | null } = {}
+    options: { workflowId?: string | null; sprintId?: string | null } = {}
   ) => {
+    // O vínculo com a sprint só é gravado pelo servidor (depois de criada).
+    const { sprintId: _ignoredSprint, ...taskData } = data as typeof data & { sprintId?: string | null };
+    data = taskData;
     // Criada já concluída: entra no histórico com o criador como autor da conclusão.
     if (isStatusDoneFor(data.projectId, data.status)) {
       data = { ...data, ...completionPatch(false, true, user ? { uid: user.uid, displayName: user.displayName } : null) };
@@ -397,12 +468,27 @@ useEffect(() => {
         showToast(`Tarefa criada, mas não entrou no fluxo: ${e?.message || e}`, 'error');
       }
     }
+    // Demanda criada dentro de uma sprint (P-006): a tarefa é real, no projeto,
+    // e o servidor grava o vínculo. Se o vínculo falhar, a tarefa continua no projeto.
+    if (options.sprintId && user) {
+      try {
+        await sprintApi.linkTasks(options.sprintId, [task.id], actorOf());
+        task = { ...task, sprintId: options.sprintId };
+      } catch (e: any) {
+        setTasks((prev) => dedupeById([task, ...prev]));
+        showToast(`Tarefa criada no projeto, mas não entrou na sprint: ${e?.message || e}`, 'error');
+        return task;
+      }
+    }
     setTasks((prev) => dedupeById([task, ...prev]));
     showToast(`Tarefa "${task.title}" criada com sucesso!`, 'success');
     return task;
   };
 
-  const updateTask = async (id: string, data: Partial<Task>) => {
+  const updateTask = async (id: string, rawData: Partial<Task>) => {
+    // `sprintId` só muda pelas ações de sprint (servidor); nunca por aqui.
+    const { sprintId: _ignoredSprint, ...cleanData } = rawData;
+    let data: Partial<Task> = cleanData;
     // Tarefa no fluxo de etapas (P-002): status e responsável passam pelo
     // servidor, que valida a transição; os demais campos seguem direto.
     const current = tasks.find((t) => t.id === id);
@@ -670,6 +756,15 @@ useEffect(() => {
         runWorkflowAction,
         saveProjectWorkflow,
         deleteProjectWorkflow,
+        sprints,
+        createSprint,
+        updateSprint,
+        deleteSprint,
+        closeSprint,
+        reopenSprint,
+        linkTasksToSprint,
+        unlinkTaskFromSprint,
+        transferSprintTasks,
         refreshData,
       }}
     >

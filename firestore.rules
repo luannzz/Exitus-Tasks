@@ -187,15 +187,23 @@ service cloud.firestore {
       );
     }
 
+    // Sprints (P-006): o vínculo tarefa ↔ sprint (`sprintId`) só é gravado
+    // pelo servidor (POST /api/sprints/...), que valida quem organiza a sprint.
+    function taskSprintUntouched() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['sprintId']);
+    }
+
     match /tasks/{taskId} {
       allow read: if isWorkspaceMember(resource.data.workspaceId);
       allow create: if canWriteInWorkspace(request.resource.data.workspaceId) &&
                        request.resource.data.creatorId == request.auth.uid &&
-                       request.resource.data.get('workflow', null) == null;
+                       request.resource.data.get('workflow', null) == null &&
+                       request.resource.data.get('sprintId', null) == null;
       allow update: if canWriteInWorkspace(resource.data.workspaceId) &&
                        request.resource.data.workspaceId == resource.data.workspaceId &&
                        request.resource.data.creatorId == resource.data.creatorId &&
-                       taskWorkflowFieldsUntouched();
+                       taskWorkflowFieldsUntouched() &&
+                       taskSprintUntouched();
       allow delete: if canWriteInWorkspace(resource.data.workspaceId) && (
         resource.data.creatorId == request.auth.uid ||
         isWorkspaceAdminOrOwner(resource.data.workspaceId)
@@ -311,6 +319,13 @@ service cloud.firestore {
     // Configuração do fluxo de etapas de cada projeto (P-002): leitura pelos
     // membros; gravação só pelo servidor (PUT /api/projects/:id/workflow).
     match /projectWorkflows/{projectId} {
+      allow read: if isWorkspaceMember(resource.data.workspaceId);
+      allow write: if false;
+    }
+
+    // Sprints (P-006): leitura pelos membros do workspace; gravação só pelo
+    // servidor (/api/sprints), que valida criador, Admin e Proprietário.
+    match /sprints/{sprintId} {
       allow read: if isWorkspaceMember(resource.data.workspaceId);
       allow write: if false;
     }

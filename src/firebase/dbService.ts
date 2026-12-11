@@ -33,7 +33,23 @@ import {
   ProjectWorkflow,
   WorkflowStage,
   WorkflowRole,
+  Sprint,
 } from '../types/index.ts';
+import {
+  SPRINT_ERROR_STATUS,
+  canCreateSprint,
+  checkSprintLifecycle,
+  newSprintId,
+  planLinkTasks,
+  planTransferTasks,
+  planUnlinkTask,
+  todayKey,
+  validateSprintInput,
+  type SprintActor,
+  type SprintDenied,
+  type SprintInput,
+  type SprintLinkPlan,
+} from '../utils/sprints.ts';
 import {
   canManageProjectWorkflow,
   decideWorkflowAction,
@@ -70,6 +86,7 @@ type StoreType = {
   notifications: AppNotification[];
   activityLogs: ActivityLog[];
   projectWorkflows: ProjectWorkflow[];
+  sprints: Sprint[];
 };
 
 function getLocalStore(): StoreType {
@@ -85,6 +102,9 @@ function getLocalStore(): StoreType {
       }
       if (!parsed.projectWorkflows) {
         parsed.projectWorkflows = [];
+      }
+      if (!parsed.sprints) {
+        parsed.sprints = [];
       }
       return parsed;
     }
@@ -621,6 +641,7 @@ function initDefaultStore(): StoreType {
     notifications: defaultNotifications,
     activityLogs: defaultLogs,
     projectWorkflows: [],
+    sprints: [],
   };
 
   try {
@@ -1738,6 +1759,8 @@ export const dbService = {
           // O fluxo de etapas (P-002) é gravado só pelo servidor: a cópia nasce
           // fora dele e entra na etapa 1 depois (WorkspaceContext.duplicateTask).
           workflow: undefined,
+          // Sprint (P-006): a cópia nasce fora da sprint (vínculo só pelo servidor).
+          sprintId: undefined,
         };
 
         const batch = writeBatch(db);
@@ -1798,6 +1821,7 @@ export const dbService = {
       completedById: undefined,
       completedByName: undefined,
       workflow: undefined,
+      sprintId: undefined,
     };
 
     store.tasks.unshift(duplicatedTask);
@@ -2790,6 +2814,255 @@ export const dbService = {
   },
 
   // NOTIFICATIONS
+  // SPRINTS (P-006)
+  // Leitura das sprints do workspace. Toda gravação (sprints e vínculos
+  // tarefa ↔ sprint) é feita pelo servidor — ver src/firebase/sprintApi.ts.
+  // As funções localSprint* existem só para o modo local (sem Firebase), com
+  // as mesmas regras de src/utils/sprints.ts.
+  async getSprints(workspaceId: string): Promise<Sprint[]> {
+    const normalize = (sp: Sprint): Sprint => ({
+      ...sp,
+      participantIds: Array.isArray(sp.participantIds) ? sp.participantIds : [],
+      projectIds: Array.isArray(sp.projectIds) ? sp.projectIds : [],
+    });
+    if (isFirebaseConfigured() && db) {
+      try {
+        const snap = await getDocs(query(collection(db, 'sprints'), where('workspaceId', '==', workspaceId)));
+        return snap.docs.map((d) => normalize({ ...(d.data() as Sprint), id: d.id }));
+      } catch (e) {
+        console.warn('Prisma: Firestore getSprints error:', e);
+        return [];
+      }
+    }
+    return getLocalStore().sprints.filter((sp) => sp.workspaceId === workspaceId).map(normalize);
+  },
+
+  _localSprintFail(denied: SprintDenied): never {
+    const err: any = new Error(denied.message);
+    err.status = SPRINT_ERROR_STATUS[denied.code];
+    throw err;
+  },
+
+  _localSprintActor(store: StoreType, workspaceId: string, actor: { uid: string; displayName: string }): SprintActor {
+    const ws = store.workspaces.find((w) => w.id === workspaceId);
+    const member = store.workspaceMembers.find((m) => m.workspaceId === workspaceId && m.userId === actor.uid);
+    const role: WorkspaceRole | null = ws?.ownerId === actor.uid ? 'Owner' : member?.role ?? null;
+    return { uid: actor.uid, name: member?.displayName || actor.displayName, role };
+  },
+
+  _localSprintContext(store: StoreType, workspaceId: string) {
+    const memberIds = new Set(store.workspaceMembers.filter((m) => m.workspaceId === workspaceId).map((m) => m.userId));
+    const owner = store.workspaces.find((w) => w.id === workspaceId)?.ownerId;
+    if (owner) memberIds.add(owner);
+    return { memberIds, projectIds: new Set(store.projects.filter((p) => p.workspaceId === workspaceId).map((p) => p.id)) };
+  },
+
+  _localFindSprint(store: StoreType, sprintId: string): Sprint {
+    const sprint = store.sprints.find((sp) => sp.id === sprintId);
+    if (!sprint) this._localSprintFail({ ok: false, code: 'not_found', message: 'Sprint não encontrada.' });
+    return sprint!;
+  },
+
+  _localApplyLinkPlan(store: StoreType, plan: SprintLinkPlan, target: Sprint | null, actor: SprintActor, now: string) {
+    plan.taskIds.forEach((id) => {
+      const t = store.tasks.find((x) => x.id === id);
+      if (t) t.sprintId = plan.sprintId;
+    });
+    if (target && plan.addProjectIds.length) {
+      target.projectIds = [...target.projectIds, ...plan.addProjectIds];
+      target.updatedAt = now;
+    }
+    plan.logs.forEach((l, i) => {
+      const t = store.tasks.find((x) => x.id === l.taskId);
+      if (!t) return;
+      store.activityLogs.unshift({
+        id: `${t.id}_sprint_${Date.parse(now)}_${i}`,
+        taskId: t.id,
+        workspaceId: t.workspaceId,
+        userId: actor.uid,
+        userName: actor.name,
+        action: l.action,
+        details: l.details,
+        createdAt: now,
+      });
+    });
+  },
+
+  _localIsTaskDone(store: StoreType, task: Task): boolean {
+    return isDoneStatus(
+      resolveProjectStatuses(
+        store.statuses.filter((st) => st.workspaceId === task.workspaceId),
+        store.tasks.filter((t) => t.workspaceId === task.workspaceId),
+        task.workspaceId,
+        task.projectId
+      ),
+      task.status
+    );
+  },
+
+  async localSprintCreate(workspaceId: string, data: Partial<SprintInput>, actorRef: { uid: string; displayName: string }): Promise<Sprint> {
+    const store = getLocalStore();
+    const actor = this._localSprintActor(store, workspaceId, actorRef);
+    if (!canCreateSprint(actor.role)) {
+      this._localSprintFail({ ok: false, code: 'forbidden', message: 'Seu papel no workspace não permite criar sprints.' });
+    }
+    const valid = validateSprintInput(data, this._localSprintContext(store, workspaceId));
+    if (valid.ok === false) this._localSprintFail(valid);
+    const now = new Date().toISOString();
+    const sprint: Sprint = {
+      id: newSprintId(),
+      workspaceId,
+      ...(valid as any).value,
+      creatorId: actor.uid,
+      creatorName: actor.name,
+      closedAt: null,
+      closedById: null,
+      closedByName: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.sprints.unshift(sprint);
+    saveLocalStore(store);
+    return sprint;
+  },
+
+  async localSprintUpdate(sprintId: string, data: Partial<SprintInput>, actorRef: { uid: string; displayName: string }): Promise<Sprint> {
+    const store = getLocalStore();
+    const sprint = this._localFindSprint(store, sprintId);
+    const actor = this._localSprintActor(store, sprint.workspaceId, actorRef);
+    const denied = checkSprintLifecycle(sprint, actor, 'update');
+    if (denied) this._localSprintFail(denied);
+    const valid = validateSprintInput(data, this._localSprintContext(store, sprint.workspaceId));
+    if (valid.ok === false) this._localSprintFail(valid);
+    const value = (valid as any).value;
+    if (store.tasks.some((t) => t.sprintId === sprint.id && !value.projectIds.includes(t.projectId))) {
+      this._localSprintFail({
+        ok: false,
+        code: 'conflict',
+        message: 'Há demandas de um projeto que você tirou da sprint. Remova ou transfira essas demandas antes.',
+      });
+    }
+    Object.assign(sprint, value, { updatedAt: new Date().toISOString() });
+    saveLocalStore(store);
+    return { ...sprint };
+  },
+
+  async localSprintDelete(sprintId: string, actorRef: { uid: string; displayName: string }): Promise<{ unlinked: number }> {
+    const store = getLocalStore();
+    const sprint = this._localFindSprint(store, sprintId);
+    const actor = this._localSprintActor(store, sprint.workspaceId, actorRef);
+    const denied = checkSprintLifecycle(sprint, actor, 'delete');
+    if (denied) this._localSprintFail(denied);
+    const now = new Date().toISOString();
+    const linked = store.tasks.filter((t) => t.sprintId === sprint.id);
+    this._localApplyLinkPlan(
+      store,
+      {
+        ok: true,
+        taskIds: linked.map((t) => t.id),
+        sprintId: null,
+        addProjectIds: [],
+        logs: linked.map((t) => ({
+          taskId: t.id,
+          action: 'Removeu da sprint',
+          details: `A sprint "${sprint.name}" foi excluída por ${actor.name}. A tarefa continua no projeto.`,
+        })),
+      },
+      null,
+      actor,
+      now
+    );
+    store.sprints = store.sprints.filter((sp) => sp.id !== sprint.id);
+    saveLocalStore(store);
+    return { unlinked: linked.length };
+  },
+
+  async localSprintLink(sprintId: string, taskIds: string[], actorRef: { uid: string; displayName: string }): Promise<{ linked: string[] }> {
+    const store = getLocalStore();
+    const sprint = this._localFindSprint(store, sprintId);
+    const actor = this._localSprintActor(store, sprint.workspaceId, actorRef);
+    const tasks = taskIds.map((id) => store.tasks.find((t) => t.id === id)).filter(Boolean) as Task[];
+    if (tasks.length !== taskIds.length) {
+      this._localSprintFail({ ok: false, code: 'not_found', message: 'Uma das tarefas não existe mais. Atualize a página.' });
+    }
+    const plan = planLinkTasks(sprint, tasks, actor, {
+      today: todayKey(),
+      sprintNameOf: (id) => store.sprints.find((sp) => sp.id === id)?.name,
+    });
+    if (plan.ok === false) this._localSprintFail(plan);
+    const now = new Date().toISOString();
+    this._localApplyLinkPlan(store, plan as SprintLinkPlan, sprint, actor, now);
+    saveLocalStore(store);
+    return { linked: (plan as SprintLinkPlan).taskIds };
+  },
+
+  async localSprintUnlink(sprintId: string, taskId: string, actorRef: { uid: string; displayName: string }): Promise<void> {
+    const store = getLocalStore();
+    const sprint = this._localFindSprint(store, sprintId);
+    const actor = this._localSprintActor(store, sprint.workspaceId, actorRef);
+    const task = store.tasks.find((t) => t.id === taskId);
+    if (!task) this._localSprintFail({ ok: false, code: 'not_found', message: 'Tarefa não encontrada.' });
+    const plan = planUnlinkTask(sprint, task!, actor);
+    if (plan.ok === false) this._localSprintFail(plan);
+    this._localApplyLinkPlan(store, plan as SprintLinkPlan, null, actor, new Date().toISOString());
+    saveLocalStore(store);
+  },
+
+  async localSprintTransfer(
+    fromSprintId: string,
+    toSprintId: string,
+    taskIds: string[],
+    actorRef: { uid: string; displayName: string }
+  ): Promise<{ transferred: string[] }> {
+    const store = getLocalStore();
+    const from = this._localFindSprint(store, fromSprintId);
+    const to = this._localFindSprint(store, toSprintId);
+    const actor = this._localSprintActor(store, from.workspaceId, actorRef);
+    const tasks = taskIds.map((id) => store.tasks.find((t) => t.id === id)).filter(Boolean) as Task[];
+    const plan = planTransferTasks(from, to, tasks, actor, (t) => this._localIsTaskDone(store, t), { today: todayKey() });
+    if (plan.ok === false) this._localSprintFail(plan);
+    this._localApplyLinkPlan(store, plan as SprintLinkPlan, to, actor, new Date().toISOString());
+    saveLocalStore(store);
+    return { transferred: (plan as SprintLinkPlan).taskIds };
+  },
+
+  async localSprintClose(
+    sprintId: string,
+    transferToSprintId: string | null,
+    taskIds: string[],
+    actorRef: { uid: string; displayName: string }
+  ): Promise<{ sprint: Sprint; transferred: string[] }> {
+    const store = getLocalStore();
+    const sprint = this._localFindSprint(store, sprintId);
+    const actor = this._localSprintActor(store, sprint.workspaceId, actorRef);
+    const denied = checkSprintLifecycle(sprint, actor, 'close');
+    if (denied) this._localSprintFail(denied);
+    const now = new Date().toISOString();
+    let transferred: string[] = [];
+    if (transferToSprintId && taskIds.length) {
+      const to = this._localFindSprint(store, transferToSprintId);
+      const tasks = taskIds.map((id) => store.tasks.find((t) => t.id === id)).filter(Boolean) as Task[];
+      const plan = planTransferTasks(sprint, to, tasks, actor, (t) => this._localIsTaskDone(store, t), { today: todayKey() });
+      if (plan.ok === false) this._localSprintFail(plan);
+      this._localApplyLinkPlan(store, plan as SprintLinkPlan, to, actor, now);
+      transferred = (plan as SprintLinkPlan).taskIds;
+    }
+    Object.assign(sprint, { closedAt: now, closedById: actor.uid, closedByName: actor.name, updatedAt: now });
+    saveLocalStore(store);
+    return { sprint: { ...sprint }, transferred };
+  },
+
+  async localSprintReopen(sprintId: string, actorRef: { uid: string; displayName: string }): Promise<Sprint> {
+    const store = getLocalStore();
+    const sprint = this._localFindSprint(store, sprintId);
+    const actor = this._localSprintActor(store, sprint.workspaceId, actorRef);
+    const denied = checkSprintLifecycle(sprint, actor, 'reopen');
+    if (denied) this._localSprintFail(denied);
+    Object.assign(sprint, { closedAt: null, closedById: null, closedByName: null, updatedAt: new Date().toISOString() });
+    saveLocalStore(store);
+    return { ...sprint };
+  },
+
   async createNotification(
     data: Omit<AppNotification, 'id' | 'createdAt' | 'read'>
   ): Promise<AppNotification> {
@@ -3012,6 +3285,7 @@ subscribe(workspaceId: string, onChange: () => void): () => void {
   let unsubFsTasks: (() => void) | null = null;
   let unsubFsStatuses: (() => void) | null = null;
   let unsubFsWorkflows: (() => void) | null = null;
+  let unsubFsSprints: (() => void) | null = null;
 
   if (isFirebaseConfigured() && db && workspaceId) {
     try {
@@ -3065,6 +3339,15 @@ subscribe(workspaceId: string, onChange: () => void): () => void {
         },
         (err) => console.warn('Firestore projectWorkflows snapshot error:', err)
       );
+
+      // Sprints (P-006)
+      unsubFsSprints = onSnapshot(
+        query(collection(db, 'sprints'), where('workspaceId', '==', workspaceId)),
+        () => {
+          onChange();
+        },
+        (err) => console.warn('Firestore sprints snapshot error:', err)
+      );
     } catch (err) {
       console.warn(
         'Could not attach Firestore onSnapshot listeners:',
@@ -3080,6 +3363,7 @@ subscribe(workspaceId: string, onChange: () => void): () => void {
     if (unsubFsTasks) unsubFsTasks();
     if (unsubFsStatuses) unsubFsStatuses();
     if (unsubFsWorkflows) unsubFsWorkflows();
+    if (unsubFsSprints) unsubFsSprints();
   };
 },
 };
