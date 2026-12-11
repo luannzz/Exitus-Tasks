@@ -113,9 +113,9 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                             <p className="text-sm font-medium text-slate-900 group-hover:text-brand-600">
                               {proj.name}
                             </p>
-                            <p className="text-xs text-slate-500 line-clamp-1">
-                              {proj.description || 'Sem descrição'}
-                            </p>
+                            {proj.description && (
+                              <p className="text-xs text-slate-500 line-clamp-1">{proj.description}</p>
+                            )}
                           </div>
                         </div>
                         <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-brand-600 opacity-0 group-hover:opacity-100 transition-all" />

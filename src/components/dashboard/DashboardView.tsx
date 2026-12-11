@@ -288,7 +288,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
 
                 <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed min-h-[2.5em]">
-                  {proj.description || 'Nenhuma descrição fornecida.'}
+                  {/* Sem descrição: espaço vazio, para alinhar o progresso entre os cards */}
+                  {proj.description}
                 </p>
 
                 <div className="mt-3 w-full">

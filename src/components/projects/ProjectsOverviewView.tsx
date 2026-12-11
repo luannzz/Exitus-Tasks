@@ -141,9 +141,11 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
                   <StatusBadge status={project.status} size="sm" />
                 </div>
 
-                <p className="text-xs text-slate-500 mt-2.5 line-clamp-2 leading-relaxed">
-                  {project.description || 'Nenhuma descrição fornecida.'}
-                </p>
+                {project.description && (
+                  <p className="text-xs text-slate-500 mt-2.5 line-clamp-2 leading-relaxed">
+                    {project.description}
+                  </p>
+                )}
 
                 <div className="flex items-center gap-2 mt-4">
                   <PriorityBadge priority={project.priority} size="sm" />

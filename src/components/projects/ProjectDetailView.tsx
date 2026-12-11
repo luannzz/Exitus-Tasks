@@ -131,9 +131,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                {project.description || 'Nenhuma descrição fornecida para este projeto.'}
-              </p>
+              {project.description && (
+                <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+                  {project.description}
+                </p>
+              )}
             </div>
           </div>
 
