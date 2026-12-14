@@ -6,15 +6,14 @@ import type { Sprint, SprintPhase, WorkspaceMember } from '../../types/index.ts'
 import { SPRINT_PHASE_LABEL, isSprintPastEnd, sprintPhase } from '../../utils/sprints.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 
-export const inputClass =
-  'w-full text-sm border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600';
-export const labelClass = 'block text-xs font-semibold text-slate-700 mb-1';
-export const primaryBtn =
-  'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
-export const secondaryBtn =
-  'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-brand-50 hover:text-brand-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
-export const ghostBtn =
-  'inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-full text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors';
+// Campos e botões do módulo, com as classes do design system (index.css e ui/Button).
+export const inputClass = 'ds-input';
+export const labelClass = 'ds-label';
+const btnBase =
+  'inline-flex items-center justify-center gap-1.5 h-9 rounded-pill text-label transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+export const primaryBtn = `${btnBase} px-4 bg-primary text-on-primary hover:bg-primary-hover`;
+export const secondaryBtn = `${btnBase} px-4 bg-secondary text-secondary-fg border border-secondary-border hover:bg-secondary-hover hover:border-line-strong`;
+export const ghostBtn = `${btnBase} px-3 text-fg-muted hover:bg-hover hover:text-fg`;
 
 const PHASE_STYLE: Record<SprintPhase, string> = {
   active: 'bg-brand-100 text-brand-700',

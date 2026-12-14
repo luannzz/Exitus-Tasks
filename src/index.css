@@ -59,6 +59,7 @@
   --color-secondary-fg: var(--ds-secondary-fg);
   --color-secondary-border: var(--ds-secondary-border);
 
+  --color-accent: var(--ds-azul);            /* destaque leve: borda de hover */
   --color-hover: var(--ds-hover);
   --color-selected: var(--ds-selected);
   --color-focus: var(--ds-focus);
@@ -206,7 +207,8 @@
   --color-slate-600: #5B5C66;  /* Grafite 2 */
   --color-slate-700: #45464F;
   --color-slate-800: #36373D;
-  --color-slate-900: #2E2E32;  /* Grafite */
+  /* Etapa 2: o texto principal passa a ser Noite, como no Clay.ton (era o Grafite #2E2E32) */
+  --color-slate-900: #030324;
   --color-slate-950: #1F1F23;
 
   /* Sucesso (--sucesso #17804F / --sucesso-bg #E3F4EB) */
@@ -278,6 +280,15 @@
   /* Tipografia: tudo é Outfit (mesma pilha de --ds-font-sans) */
   --font-sans: 'Outfit', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
+  /*
+   * Pesos (Etapa 2): o Clay.ton usa só 400 e 600. font-bold, font-extrabold e
+   * font-black passam a 600 sem mexer nas classes das telas. O logo do Prisma
+   * fixa o próprio peso (font-[800]) e não é afetado.
+   */
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+
   /* Raios: --r-sm 10 · --r-md 16 · --r-lg 24 (cards) · banner 32 */
   --radius-md: 10px;
   --radius-lg: 12px;
@@ -305,19 +316,31 @@
     --sombra-foco: var(--ds-focus-ring);
   }
 
-  /* O fundo é da marca: canvas com grade de pontos de 22px, fixa, sem vinheta.
-     Os pontos são desenhados com gradiente para seguir a cor do tema. */
+  /* Fundo de luz do Clay.ton (Etapa 2): manchas azul e lilás sobre degradê,
+     fixo atrás de todo o app. Cores em tokens.css (--ds-blob-*, --ds-glow-*). */
   body {
     background-color: var(--ds-canvas);
-    background-image: radial-gradient(circle at 11px 11px, var(--ds-canvas-dots) 1.1px, transparent 1.6px);
-    background-size: 22px 22px;
-    background-attachment: fixed;
     /* Texto padrão ainda no Grafite dos componentes atuais (text-slate-900);
        migra para var(--ds-fg) junto com os componentes. */
     color: var(--color-slate-900);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(42% 38% at 34% 42%, var(--ds-blob-1), transparent 80%),
+      radial-gradient(38% 34% at 72% 70%, var(--ds-blob-2), transparent 80%),
+      radial-gradient(40% 38% at 78% 18%, var(--ds-blob-3), transparent 80%),
+      radial-gradient(44% 42% at 6% 6%, var(--ds-blob-4), transparent 80%),
+      radial-gradient(34% 32% at 20% 88%, var(--ds-blob-5), transparent 80%),
+      linear-gradient(150deg, var(--ds-glow-from) 0%, var(--ds-glow-to) 100%);
   }
 
   ::selection {
@@ -388,6 +411,61 @@ select:focus-visible {
     font-weight: 700;
     letter-spacing: -0.015em;
     color: var(--color-slate-900);
+  }
+
+  /*
+   * Campos de formulário do design system (Etapa 2). Classes de componente:
+   * utilitários (w-full, h-9, text-xs...) continuam podendo ajustar.
+   *   ds-input  input, select e textarea (raio 12, borda forte, foco Anil)
+   *   ds-label  rótulo do campo (13px, 600)
+   *   ds-help   texto de ajuda abaixo do campo
+   */
+  .ds-input {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: var(--ds-radius-12);
+    border: var(--ds-border-width) solid var(--ds-border-strong);
+    background: var(--ds-surface);
+    color: var(--ds-fg);
+    font-size: 14px;
+    line-height: 20px;
+    transition: border-color var(--ds-duration-fast), box-shadow var(--ds-duration-fast);
+  }
+  .ds-input:hover:not(:disabled):not(:focus) {
+    border-color: var(--ds-azul);
+  }
+  .ds-input:focus,
+  .ds-input:focus-visible {
+    outline: none;
+    border-color: var(--ds-focus);
+    box-shadow: var(--ds-focus-ring-field);
+  }
+  .ds-input:disabled {
+    background: var(--ds-disabled);
+    color: var(--ds-disabled-fg);
+    cursor: not-allowed;
+  }
+  .ds-input[aria-invalid='true'] {
+    border-color: var(--ds-danger);
+  }
+  textarea.ds-input {
+    resize: vertical;
+  }
+  .ds-label {
+    display: block;
+    margin-bottom: var(--spacing-field);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--ds-fg-muted);
+  }
+  .ds-help {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ds-fg-subtle);
   }
 
   /* Card de 24px na superfície do tema, borda e sombra azulada */

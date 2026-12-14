@@ -73,7 +73,15 @@
 
   /* Fundos e superfícies */
   --ds-canvas: var(--ds-nevoa);              /* fundo da aplicação */
-  --ds-canvas-dots: #BFCBEC;                 /* grade de pontos do fundo */
+  --ds-canvas-dots: #BFCBEC;                 /* grade de pontos (legado, não usada desde a Etapa 2) */
+  /* Fundo de luz do Clay.ton: manchas azul e lilás sobre degradê Névoa → Céu */
+  --ds-blob-1: rgba(117, 160, 255, 0.70);
+  --ds-blob-2: rgba(137, 94, 246, 0.46);
+  --ds-blob-3: rgba(84, 126, 255, 0.55);
+  --ds-blob-4: rgba(170, 200, 255, 0.85);
+  --ds-blob-5: rgba(160, 128, 250, 0.50);
+  --ds-glow-from: var(--ds-nevoa);
+  --ds-glow-to: var(--ds-ceu);
   --ds-surface: var(--ds-branco);            /* cartões, painéis, linhas de tabela */
   --ds-surface-raised: var(--ds-branco);     /* menus, popovers, modais */
   --ds-surface-sunken: #EEF2FD;              /* colunas do Kanban, poços, cabeçalhos */
@@ -149,6 +157,13 @@
 
   --ds-canvas: var(--ds-noite-900);
   --ds-canvas-dots: rgba(127, 168, 255, 0.10);
+  --ds-blob-1: rgba(45, 86, 212, 0.55);
+  --ds-blob-2: rgba(137, 94, 246, 0.40);
+  --ds-blob-3: rgba(26, 63, 174, 0.55);
+  --ds-blob-4: rgba(10, 39, 119, 0.65);
+  --ds-blob-5: rgba(99, 56, 221, 0.36);
+  --ds-glow-from: var(--ds-noite-900);
+  --ds-glow-to: var(--ds-noite-800);
   --ds-surface: var(--ds-noite-700);
   --ds-surface-raised: var(--ds-noite-600);
   --ds-surface-sunken: var(--ds-noite-800);

@@ -18,7 +18,7 @@ export const Avatar: React.FC<AvatarProps> = ({
     sm: 'w-7 h-7 text-xs',
     md: 'w-8 h-8 text-xs',
     lg: 'w-10 h-10 text-sm',
-    xl: 'w-14 h-14 text-base font-medium',
+    xl: 'w-14 h-14 text-base',
   }[size];
 
   const getInitials = (n: string) => {
@@ -34,28 +34,28 @@ export const Avatar: React.FC<AvatarProps> = ({
         src={photoURL}
         alt={name}
         referrerPolicy="no-referrer"
-        className={`rounded-full object-cover border border-slate-200 shadow-xs flex-shrink-0 ${sizeClasses} ${className}`}
+        className={`rounded-full object-cover border border-line shadow-xs flex-shrink-0 ${sizeClasses} ${className}`}
       />
     );
   }
 
-  // Avatares do DS: círculo com iniciais em tons de disciplina (tom claro,
-  // segmento Básico). Iniciais em Noite/Grafite para contraste AA.
+  // Avatares: círculo com iniciais em tons claros fixos (identificam a pessoa,
+  // não seguem o tema). Iniciais em Noite para contraste AA em todos os tons.
   const colors = [
-    'bg-[#81ABFA] text-[#162C75]',
-    'bg-[#C4D7FB] text-[#162C75]',
-    'bg-[#BCE1F0] text-[#2E2E32]',
-    'bg-[#BCE7D8] text-[#2E2E32]',
-    'bg-[#CFE7C5] text-[#2E2E32]',
-    'bg-[#D5D0F9] text-[#2E2E32]',
-    'bg-[#EDD4E6] text-[#2E2E32]',
+    'bg-[#86ABF8]',
+    'bg-[#C4D7FB]',
+    'bg-[#BCE1F0]',
+    'bg-[#BCE7D8]',
+    'bg-[#CFE7C5]',
+    'bg-[#D5D0F9]',
+    'bg-[#EDD4E6]',
   ];
   const charCodeSum = name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
   const colorClass = colors[charCodeSum % colors.length];
 
   return (
     <div
-      className={`rounded-full flex items-center justify-center font-extrabold border-2 border-white shadow-xs flex-shrink-0 select-none ${sizeClasses} ${colorClass} ${className}`}
+      className={`rounded-full flex items-center justify-center font-semibold text-noite border-2 border-surface shadow-xs flex-shrink-0 select-none ${sizeClasses} ${colorClass} ${className}`}
     >
       {getInitials(name)}
     </div>

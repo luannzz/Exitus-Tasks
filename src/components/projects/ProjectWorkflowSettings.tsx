@@ -25,8 +25,8 @@ function move<T>(list: T[], index: number, delta: number): T[] {
 // Valor do seletor de papel da etapa que cria um papel novo para ela.
 const NEW_ROLE = '__new_role__';
 
-const inputClass =
-  'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100';
+// Campo do design system, compacto: esta tela lista muitos papéis e etapas.
+const inputClass = 'ds-input min-h-9 py-1.5 px-2.5 text-xs';
 const iconBtn =
   'p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors';
 

@@ -1,6 +1,6 @@
 # Design Tokens do Prisma
 
-Fundação visual para a adoção do design system **Clay.ton** (Etapa 1). Os valores ficam em
+Fundação visual para a adoção do design system **Clay.ton** (Etapa 1) e componentes base (Etapa 2). Os valores ficam em
 `src/styles/tokens.css` e viram utilitários do Tailwind em `src/index.css`. Componentes novos
 ou migrados usam **só os tokens semânticos**: nada de hex, `bg-white` ou `text-slate-*` novos.
 
@@ -156,3 +156,31 @@ Azuladas no claro; no escuro, escuras e curtas, sem brilho.
 | `shadow-lg` / `shadow-xl` (menu, modal) | `shadow-popover` |
 | `rounded-2xl` (cartão 24px) | `rounded-card` |
 | `font-bold` / `font-extrabold` | `font-semibold` (600), ou o peso embutido do `text-*` semântico |
+
+## Etapa 2 — componentes base e ajustes globais
+
+**Componentes** (`src/components/ui/`):
+
+| Componente | Uso |
+|---|---|
+| `Button` | `variant`: `primary` (um por área), `secondary`, `soft`, `ghost`, `danger`; `size`: `sm` (32px), `md` (40px), `lg` (48px); `loading`, `block` |
+| `IconButton` | Botão redondo só com ícone; `aria-label` obrigatório |
+| `Card` | `padding`: `none`/`sm`/`md`/`lg`; `interactive` (hover com borda Azul e sombra); `sunken` |
+| `Modal` | Superfície elevada, raio 28, título `text-section`, fechar com `IconButton` |
+| `ConfirmDialog`, `EmptyState` | Usam `Button` |
+| `Badge` e derivados | `text-badge`; verde/âmbar/vermelho/neutro pelos tokens de feedback; azul e roxo continuam nas cores de status/papel do Prisma |
+| `ProgressBar`, `Avatar` | Tokens; os tons dos avatares são fixos (identificam a pessoa) |
+
+**Campos** (classes em `index.css`): `ds-input` (input, select, textarea), `ds-label`, `ds-help`.
+`aria-invalid="true"` deixa a borda em erro. Já usados em Sprints e no fluxo de etapas.
+
+**Ajustes globais** (valem para todas as telas sem mudar classes):
+
+- Pesos: `font-bold`, `font-extrabold` e `font-black` passam a 600 (o Clay.ton usa só 400/600).
+  O logo fixa o próprio peso (`font-[800]`).
+- `text-slate-900` passa a Noite (`#030324`), o texto principal do Clay.ton.
+- Fundo: o degradê com manchas azul e lilás do Clay.ton (`body::before`, cores `--ds-blob-*` e
+  `--ds-glow-*` em `tokens.css`) substitui a grade de pontos.
+
+O modal usa raio 28 (e não os 36 do popup do Clay.ton): os modais do Prisma são largos e com
+formulários longos.

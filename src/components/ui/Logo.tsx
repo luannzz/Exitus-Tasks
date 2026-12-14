@@ -61,6 +61,6 @@ export const Logo: React.FC<LogoProps> = ({
 }) => (
   <div className="flex items-center gap-2">
     <LogoMark size={size} rounded={rounded} className={markClassName} />
-    <span className={`font-prisma font-extrabold tracking-tight text-prisma-ink ${wordmarkClassName}`}>PRISMA</span>
+    <span className={`font-prisma font-[800] tracking-tight text-prisma-ink ${wordmarkClassName}`}>PRISMA</span>
   </div>
 );

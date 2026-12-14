@@ -1,6 +1,7 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
 import { Conexoes } from './Conexoes.tsx';
+import { Button } from './Button.tsx';
 
 interface EmptyStateProps {
   icon: LucideIcon;
@@ -34,29 +35,23 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           colors={{ 1: '#E9EFFD', 2: '#F4F7FC' }}
           className="absolute inset-0 w-full h-full"
         />
-        <div className="relative w-[72px] h-[72px] rounded-[30%] bg-white border border-slate-200 shadow-sm flex items-center justify-center text-brand-600">
+        <div className="relative w-[72px] h-[72px] rounded-tile bg-surface border border-line shadow-card flex items-center justify-center text-primary">
           <Icon className="w-8 h-8 stroke-[1.75]" />
         </div>
       </div>
-      <h3 className="text-xl font-bold text-slate-900 leading-snug tracking-[-0.01em]">{title}</h3>
-      {description && <p className="text-[15px] text-slate-600 mt-2 leading-relaxed">{description}</p>}
+      <h3 className="text-section text-fg">{title}</h3>
+      {description && <p className="text-body-sm text-fg-muted mt-2">{description}</p>}
       {(actionText || secondaryActionText) && (
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-inline">
           {actionText && onAction && (
-            <button
-              onClick={onAction}
-              className="inline-flex items-center gap-2 h-[46px] px-[22px] bg-brand-600 hover:bg-brand-700 text-white text-[15px] font-bold rounded-full shadow-acao hover:-translate-y-px transition-all"
-            >
+            <Button size="lg" onClick={onAction}>
               {actionText}
-            </button>
+            </Button>
           )}
           {secondaryActionText && onSecondaryAction && (
-            <button
-              onClick={onSecondaryAction}
-              className="inline-flex items-center gap-2 h-[46px] px-[22px] bg-brand-100 hover:bg-brand-200 border-[1.5px] border-brand-200 text-brand-700 text-[15px] font-bold rounded-full transition-colors"
-            >
+            <Button size="lg" variant="soft" onClick={onSecondaryAction}>
               {secondaryActionText}
-            </button>
+            </Button>
           )}
         </div>
       )}

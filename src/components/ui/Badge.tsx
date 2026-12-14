@@ -1,6 +1,12 @@
 import React from 'react';
 import { PriorityLevel, TaskStatus, ProjectStatus, WorkspaceRole, ROLE_LABELS } from '../../types/index.ts';
 
+// Altura fixa e texto de selo (12px/600); o md é o selo maior de cabeçalhos.
+const BADGE_SIZES = {
+  sm: 'h-[22px] px-2.5 text-badge',
+  md: 'h-[26px] px-3 text-label',
+} as const;
+
 interface BadgeProps {
   children: React.ReactNode;
   variant?: 'default' | 'outline' | 'blue' | 'emerald' | 'amber' | 'rose' | 'purple' | 'slate';
@@ -14,23 +20,25 @@ export const Badge: React.FC<BadgeProps> = ({
   size = 'sm',
   className = '',
 }) => {
-  const sizeClasses = size === 'sm' ? 'h-[22px] px-2.5 text-[11.5px]' : 'h-[26px] px-[11px] text-[12.5px]';
+  const sizeClasses = BADGE_SIZES[size];
 
-  // Chips de status do DS: pílula, peso 700, fundo suave + texto escuro
+  // Selos do DS (Clay.ton): pílula, 600, fundo suave + texto escuro.
+  // Verde/âmbar/vermelho/neutro usam os tokens de feedback; azul e roxo são
+  // cores de status e papéis do próprio Prisma e ficam na escala brand.
   const variantClasses = {
-    default: 'bg-slate-100 text-slate-600',
-    outline: 'bg-white border-[1.5px] border-slate-300 text-slate-600',
+    default: 'bg-surface-sunken text-fg-muted',
+    outline: 'bg-surface border border-line-strong text-fg-muted',
     blue: 'bg-brand-100 text-brand-700',
-    emerald: 'bg-emerald-50 text-emerald-600',
-    amber: 'bg-amber-50 text-amber-600',
-    rose: 'bg-rose-50 text-rose-600',
+    emerald: 'bg-success-soft text-success-fg',
+    amber: 'bg-warning-soft text-warning-fg',
+    rose: 'bg-danger-soft text-danger-fg',
     purple: 'bg-brand-200 text-brand-900',
-    slate: 'bg-slate-100 text-slate-600',
+    slate: 'bg-surface-sunken text-fg-muted',
   }[variant];
 
   return (
     <span
-      className={`inline-flex items-center font-bold rounded-full whitespace-nowrap ${sizeClasses} ${variantClasses} ${className}`}
+      className={`inline-flex items-center rounded-pill whitespace-nowrap ${sizeClasses} ${variantClasses} ${className}`}
     >
       {children}
     </span>
@@ -66,10 +74,9 @@ export const StatusBadge: React.FC<{ status: TaskStatus; size?: 'sm' | 'md'; col
   color,
 }) => {
   if (color) {
-    const sizeClasses = size === 'sm' ? 'h-[22px] px-2.5 text-[11.5px]' : 'h-[26px] px-[11px] text-[12.5px]';
     return (
       <span
-        className={`inline-flex items-center gap-1.5 font-bold rounded-full whitespace-nowrap bg-slate-100 text-slate-700 ${sizeClasses}`}
+        className={`inline-flex items-center gap-1.5 rounded-pill whitespace-nowrap bg-surface-sunken text-fg-muted ${BADGE_SIZES[size]}`}
       >
         <span className="w-[7px] h-[7px] rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
         {status}
