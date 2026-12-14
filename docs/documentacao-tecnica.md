@@ -580,12 +580,12 @@ Pontos de atenção identificados durante o levantamento — úteis para prioriz
 Além do SPA React, o mesmo processo Express expõe um servidor **MCP** (Model Context Protocol) em `POST /mcp`, permitindo que clientes MCP externos (agentes de IA) consultem e, desde a adição mais recente, criem/atualizem dados do workspace do usuário autenticado — sempre em nome de um usuário real, nunca com acesso irrestrito ao banco.
 
 ### Uma instância por requisição
-`server.ts` monta `POST /mcp` atrás do middleware `mcpBearerAuth` (ver §24). A cada requisição válida, chama `createMcpServer({ uid }, firestore)` (`server/mcp/server.ts`), que instancia um `McpServer` novo, registra as 11 tools e conecta um `StreamableHTTPServerTransport` com `sessionIdGenerator: undefined` — ou seja, **stateless**: nenhuma sessão MCP é mantida entre requisições, e tanto o transport quanto o server são fechados no `res.on('close', …)`. `GET` e `DELETE /mcp` sempre respondem 405 (method not allowed em JSON-RPC).
+`server.ts` monta `POST /mcp` atrás do middleware `mcpBearerAuth` (ver §24). A cada requisição válida, chama `createMcpServer({ uid }, firestore)` (`server/mcp/server.ts`), que instancia um `McpServer` novo, registra as 16 tools e conecta um `StreamableHTTPServerTransport` com `sessionIdGenerator: undefined` — ou seja, **stateless**: nenhuma sessão MCP é mantida entre requisições, e tanto o transport quanto o server são fechados no `res.on('close', …)`. `GET` e `DELETE /mcp` sempre respondem 405 (method not allowed em JSON-RPC).
 
 ### Estrutura de arquivos
 ```
 server/mcp/
-├── server.ts                # createMcpServer() — composition root: registra as 11 tools
+├── server.ts                # createMcpServer() — composition root: registra as 16 tools
 ├── context.ts                # McpAuthenticatedUser{ uid }, McpToolContext{ authUser, firestore }
 └── tools/
     ├── shared.ts              # jsonResult / errorResult / accessDeniedResult / noWorkspaceResult / insufficientPermissionResult
@@ -599,10 +599,12 @@ server/mcp/
     ├── createTask.ts          # create_task
     ├── createSubtask.ts       # create_subtask
     ├── updateTask.ts          # update_task
-    └── updateSubtask.ts       # update_subtask
+    ├── updateSubtask.ts       # update_subtask
+    ├── taskWorkflowAction.ts  # task_workflow_action
+    └── sprints.ts             # list_sprints, create_sprint, add_tasks_to_sprint, remove_task_from_sprint
 ```
 
-Cada arquivo de tool exporta uma única função `registerXxxTool(server, ctx)`, chamada uma vez por `createMcpServer()` — o mesmo padrão para as 11 tools, o que torna trivial adicionar uma nova. Um handler de erro específico para `/mcp` (`server.ts`) intercepta corpo JSON malformado e responde um erro JSON-RPC (`-32700 Parse error`) em vez da página HTML padrão do Express, para não quebrar clientes JSON-RPC.
+Cada arquivo de tool exporta uma única função `registerXxxTool(server, ctx)`, chamada uma vez por `createMcpServer()` — o mesmo padrão para todas as tools (`sprints.ts` registra as quatro de sprint numa só função, `registerSprintTools`), o que torna trivial adicionar uma nova. Um handler de erro específico para `/mcp` (`server.ts`) intercepta corpo JSON malformado e responde um erro JSON-RPC (`-32700 Parse error`) em vez da página HTML padrão do Express, para não quebrar clientes JSON-RPC.
 
 ## 24. OAuth 2.1 do MCP
 
@@ -667,7 +669,8 @@ Nenhuma delas exige `workspaceId` ou `firebaseUid` como parâmetro — ambos sã
 |---|---|---|
 | `get_workspace_info` | nenhum | `{ name, description, role }` |
 | `list_projects` | nenhum | `{ projects[] }` |
-| `list_tasks` | `projectId?` | `{ projectId, tasks[] }` |
+| `list_tasks` | `projectId?, sprintId?` | `{ projectId, sprintId?, tasks[] }` |
+| `list_sprints` | `phase?, projectId?` | `{ sprints[] }` (com `phase`, `phaseLabel`, `projectNames`, `taskCount`) |
 | `get_task` | `taskId` | `{ task, role }` |
 | `list_subtasks` | `taskId` | `{ taskId, subtasks[] }` |
 | `search` | `query` | `{ query, projects[], tasks[] }` |
@@ -679,7 +682,10 @@ Sem parâmetros. Resolve o workspace do usuário via `resolveUserWorkspace` e de
 Sem parâmetros. `resolveUserWorkspace` → `getProjectsByWorkspace(workspaceId)` — todos os projetos do workspace, sem paginação nem filtro adicional.
 
 ### list_tasks
-`projectId` (opcional, uso interno — obtido via `list_projects`). `resolveUserWorkspace` → `getTasksByWorkspace(workspaceId, projectId?)`; sem `projectId`, devolve todas as tarefas do workspace.
+`projectId` (opcional, uso interno — obtido via `list_projects`). `resolveUserWorkspace` → `getTasksByWorkspace(workspaceId, projectId?)`; sem `projectId`, devolve todas as tarefas do workspace. `sprintId` (opcional, via `list_sprints`) devolve só as tarefas daquela sprint.
+
+### list_sprints
+`phase` (`planned` | `active` | `closed`) e `projectId` opcionais. `resolveUserWorkspace` → sprints do workspace (coleção `sprints`), com a fase calculada por `sprintPhase` (§P-006), os nomes dos projetos envolvidos e o número de tarefas com aquele `sprintId`. Mais recentes primeiro (por `startDate`).
 
 ### get_task
 `taskId` (obrigatório, uso interno — obtido via `list_tasks`/`search`). Busca a tarefa por ID; a autorização usa o `workspaceId` real do documento encontrado (`getWorkspaceRole`) — nunca um valor informado pelo cliente. Sem papel no workspace → acesso negado; tarefa inexistente → erro de negócio (nunca vaza se o ID existe em outro workspace).
@@ -697,10 +703,13 @@ Todas exigem que o papel do usuário no workspace do recurso permita escrita —
 | Tool | Parâmetros | Autorização (recurso-fonte) |
 |---|---|---|
 | `create_project` | `name, description?, color?, status?, priority?, leadId?, memberIds?, startDate?, dueDate?` | workspace do usuário (`resolveUserWorkspace`) |
-| `create_task` | `projectId, title, description?, status?, priority?, assigneeId?, tags?, startDate?, dueDate?` | workspace real do `projectId` |
+| `create_task` | `projectId, title, description?, status?, priority?, assigneeId?, tags?, startDate?, dueDate?, workflowName?, withoutWorkflow?, sprintId?` | workspace real do `projectId` |
 | `create_subtask` | `taskId, title, status?, priority?, assigneeId?, dueDate?` | workspace real do `taskId` |
 | `update_task` | `taskId, title?, description?, status?, priority?, assigneeId?, startDate?, dueDate?` | workspace real do `taskId` |
 | `update_subtask` | `subtaskId, title?, status?, priority?, assigneeId?, dueDate?` | workspace real do `subtaskId` (via sua tarefa-pai) |
+| `create_sprint` | `name, startDate, endDate, projectIds[], description?, participantNames?` | workspace do usuário (`resolveUserWorkspace`); Owner/Admin/Member |
+| `add_tasks_to_sprint` | `sprintId, taskIds[]` | workspace real da sprint; quem criou a sprint, Admin ou Owner |
+| `remove_task_from_sprint` | `sprintId, taskId` | workspace real da sprint; quem criou a sprint, Admin ou Owner |
 
 ### create_project
 Workspace resolvido pelo próprio usuário (não há recurso-pai). Defaults quando omitidos: `description: ''`, `color: '#3B82F6'`, `status: 'Planejamento'`, `priority: 'Média'`, `memberIds: []`; `leadId` ausente vira o próprio usuário autenticado. `leadName` é resolvido via `getUserDisplayName(leadId)` e só incluído se encontrado. Grava via `createProjectDoc`, que também cria a lista inicial de status do projeto.
@@ -717,12 +726,15 @@ Workspace resolvido pelo próprio usuário (não há recurso-pai). Defaults quan
 ### task_workflow_action
 Ações do fluxo de etapas (§11.1): `completeStage`, `requestAdjustment`, `completeAdjustment`, `approveAdjustment` e `rejectAdjustment`, com as mesmas permissões do app (via `server/workflow/service.ts`). A etapa de destino é informada pelo nome (`stageName`). Em tarefas do fluxo, `update_task` também passa status e responsável por esse serviço, `create_task` coloca a tarefa na etapa 1 (do fluxo informado em `workflowName`, ou do primeiro ativo; `withoutWorkflow: true` cria sem fluxo) e `get_task` mostra o fluxo e a etapa atual.
 
+### Sprints (create_sprint, add_tasks_to_sprint, remove_task_from_sprint)
+Toda gravação passa por `server/sprints/service.ts` (`createSprint`, `linkTasks`, `unlinkTask`), com as mesmas regras e mensagens das rotas `/api/sprints` do app: uma tarefa fica em uma sprint só, sprint encerrada não recebe tarefas, projeto de uma tarefa vinculada entra nos projetos da sprint, e os vínculos são gravados em transação com registro no histórico da tarefa. `create_sprint` recebe os participantes por **nome ou e-mail** (`participantNames`), resolvidos no servidor entre os membros do workspace (sem diferenciar acentos e maiúsculas; o primeiro nome vale quando identifica uma pessoa só); nomes desconhecidos ou ambíguos não impedem a criação e voltam em `warning`. Em `create_task`, `sprintId` vincula a tarefa recém-criada; se o vínculo for recusado, a tarefa continua criada e o motivo vem em `warning`. Editar, excluir, encerrar, reabrir e transferir sprints continua só pelo app.
+
 ### update_subtask
 `subtaskId` obrigatório; mesmo padrão de atualização parcial do `update_task`, mas sobre os campos que `Subtask` realmente tem: `title`, `status` (enum `'Pendente' | 'Concluído'`), `priority`, `assigneeId` e `dueDate` — não existem `description` nem `startDate` em subtarefa. `workspaceId` e `taskId` nunca são alterados. Quando `status` está entre os campos atualizados, `updateSubtaskDoc` automaticamente recalcula os contadores/progresso da tarefa-pai (§26) — o mesmo efeito que `dbService.toggleSubtask` tem no client SDK (§09).
 
 ## 29. O que o MCP ainda não faz
 
-As 12 tools registradas em `server/mcp/server.ts` hoje são exatamente as listadas em §27/§28 — nenhuma outra. Em particular, o MCP **não** implementa, para nenhuma entidade do domínio:
+As 16 tools registradas em `server/mcp/server.ts` hoje são exatamente as listadas em §27/§28 — nenhuma outra. Em particular, o MCP **não** implementa, para nenhuma entidade do domínio:
 
 > **Não implementado:** **create_workspace** (ou qualquer criação/edição de workspace) — um agente MCP só pode operar dentro do workspace já resolvido para o usuário autenticado (§25); não há como criar um novo workspace, renomear o existente, nem gerenciar membros/convites por essa via.
 

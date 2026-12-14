@@ -16,12 +16,14 @@ export function registerListTasksTool(server: McpServer, ctx: McpToolContext): v
         'usuário autenticado no servidor — não precisa e não deve ser informado. O parâmetro projectId é ' +
         'opcional e de uso interno: obtenha-o a partir do resultado da tool list_projects quando o usuário ' +
         'mencionar um projeto pelo nome; nunca peça, solicite ou exiba workspaceId, firebaseUid, projectId ou ' +
-        'qualquer outro identificador técnico ao usuário.',
+        'qualquer outro identificador técnico ao usuário. O parâmetro sprintId (de list_sprints, uso interno) é ' +
+        'opcional e filtra as tarefas de uma sprint.',
       inputSchema: {
         projectId: z.string().min(1).optional(),
+        sprintId: z.string().min(1).optional(),
       },
     },
-    async ({ projectId }) => {
+    async ({ projectId, sprintId }) => {
       const { authUser, firestore } = ctx;
       const resolved = await resolveUserWorkspace(firestore, authUser.uid);
       if (!resolved) {
@@ -33,8 +35,9 @@ export function registerListTasksTool(server: McpServer, ctx: McpToolContext): v
       }
 
       try {
-        const tasks = await getTasksByWorkspace(firestore, resolved.workspaceId, projectId);
-        return jsonResult({ projectId: projectId ?? null, tasks });
+        const all = await getTasksByWorkspace(firestore, resolved.workspaceId, projectId);
+        const tasks = sprintId ? all.filter((t) => t.sprintId === sprintId) : all;
+        return jsonResult({ projectId: projectId ?? null, ...(sprintId ? { sprintId } : {}), tasks });
       } catch (err: any) {
         return errorResult(`Erro ao buscar tarefas: ${err?.message || err}`);
       }

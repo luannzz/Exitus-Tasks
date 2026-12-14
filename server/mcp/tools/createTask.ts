@@ -4,6 +4,7 @@ import { getWorkspaceRole, canWriteToWorkspace } from '../../workspaceAuthz';
 import { getProjectById, createTaskDoc, getUserDisplayName, getStatusByRole } from '../../dataAccess';
 import type { Task } from '../../../src/types';
 import { getProjectWorkflows, startWorkflowIfActive } from '../../workflow/service';
+import { SprintError, linkTasks } from '../../sprints/service';
 import type { McpToolContext } from '../context';
 import {
   accessDeniedResult,
@@ -32,7 +33,9 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         'pelas outras tools quando o usuário mencionar uma pessoa). Nunca peça, solicite ou exiba projectId, ' +
         'assigneeId, workspaceId, firebaseUid ou qualquer outro identificador técnico ao usuário. ' +
         'Em projetos com fluxo de etapas, a tarefa entra na etapa 1 do fluxo informado em workflowName (pelo nome) ' +
-        'ou, sem informar, do primeiro fluxo ativo; use withoutWorkflow=true para criar sem fluxo.',
+        'ou, sem informar, do primeiro fluxo ativo; use withoutWorkflow=true para criar sem fluxo. ' +
+        'Com sprintId (de list_sprints ou create_sprint, uso interno), a tarefa já entra nessa sprint; se o ' +
+        'vínculo for recusado, a tarefa é criada mesmo assim e o motivo vem em warning.',
       inputSchema: {
         projectId: z.string().min(1, 'projectId é obrigatório'),
         title: z.string().min(1, 'title é obrigatório'),
@@ -47,9 +50,11 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         // primeiro fluxo ativo. withoutWorkflow cria a tarefa sem fluxo.
         workflowName: z.string().min(1).optional(),
         withoutWorkflow: z.boolean().optional(),
+        // Sprint (P-006): vincula a tarefa recém-criada à sprint.
+        sprintId: z.string().min(1).optional(),
       },
     },
-    async ({ projectId, title, description, status, priority, assigneeId, tags, startDate, dueDate, workflowName, withoutWorkflow }) => {
+    async ({ projectId, title, description, status, priority, assigneeId, tags, startDate, dueDate, workflowName, withoutWorkflow, sprintId }) => {
       const { authUser, firestore } = ctx;
       if (!firestore) {
         return errorResult(DATABASE_UNAVAILABLE_MESSAGE);
@@ -114,23 +119,39 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         const task = await createTaskDoc(firestore, data);
         // Projeto com fluxo de etapas ativo (P-002): a tarefa entra na etapa 1,
         // com o titular do papel como responsável.
+        const warnings: string[] = [];
         let chosenWorkflowId: string | undefined;
-        if (workflowName) {
+        let skipWorkflow = !!withoutWorkflow;
+        if (workflowName && !skipWorkflow) {
           const key = workflowName.trim().toLowerCase();
           chosenWorkflowId = (await getProjectWorkflows(firestore, projectId)).find(
             (f) => f.enabled && f.name.trim().toLowerCase() === key
           )?.id;
           if (!chosenWorkflowId) {
-            return jsonResult({ task, warning: `Fluxo "${workflowName}" não encontrado ou inativo; a tarefa ficou sem fluxo.` });
+            warnings.push(`Fluxo "${workflowName}" não encontrado ou inativo; a tarefa ficou sem fluxo.`);
+            skipWorkflow = true;
           }
         }
-        const inFlow = withoutWorkflow
-          ? null
-          : await startWorkflowIfActive(firestore, task, { uid: authUser.uid, displayName: creatorName }, chosenWorkflowId).catch((err) => {
-          console.warn('create_task: não foi possível colocar a tarefa no fluxo:', err?.message || err);
-          return null;
-        });
-        return jsonResult({ task: inFlow ?? task });
+        let result: Task = task;
+        if (!skipWorkflow) {
+          const inFlow = await startWorkflowIfActive(firestore, task, { uid: authUser.uid, displayName: creatorName }, chosenWorkflowId).catch((err) => {
+            console.warn('create_task: não foi possível colocar a tarefa no fluxo:', err?.message || err);
+            return null;
+          });
+          if (inFlow) result = inFlow;
+        }
+        // Sprint (P-006): o vínculo passa pelo serviço, com as mesmas regras do app.
+        if (sprintId) {
+          try {
+            await linkTasks(firestore, { sprintId, taskIds: [task.id], actor: { uid: authUser.uid } });
+            result = { ...result, sprintId };
+          } catch (err: any) {
+            const reason = err instanceof SprintError ? err.message : 'erro inesperado';
+            if (!(err instanceof SprintError)) console.warn('create_task: não foi possível vincular à sprint:', err?.message || err);
+            warnings.push(`A tarefa foi criada, mas não entrou na sprint: ${reason}`);
+          }
+        }
+        return jsonResult(warnings.length ? { task: result, warning: warnings.join(' ') } : { task: result });
       } catch (err: any) {
         return errorResult(`Erro ao criar tarefa: ${err?.message || err}`);
       }
