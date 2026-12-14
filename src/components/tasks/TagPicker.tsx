@@ -137,7 +137,7 @@ export const TagPicker: React.FC<TagPickerProps> = ({ selectedTags, onChange, cl
             onClick={() => setManaging((m) => !m)}
             title={managing ? 'Concluir gerenciamento de tags' : 'Gerenciar tags'}
             className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-medium transition-colors ${
-              managing ? 'bg-slate-700 text-white hover:bg-slate-800' : 'text-fg-subtle hover:bg-hover'
+              managing ? 'bg-fg text-fg-inverse hover:opacity-90' : 'text-fg-subtle hover:bg-hover'
             }`}
           >
             {managing ? <Check className="w-3 h-3" /> : <Settings2 className="w-3 h-3" />}

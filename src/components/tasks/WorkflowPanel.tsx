@@ -16,15 +16,15 @@ import {
 
 const STATE_STYLE: Record<string, string> = {
   in_progress: 'bg-sky-50 text-sky-800 border-sky-200',
-  adjustment: 'bg-amber-50 text-amber-800 border-amber-200',
+  adjustment: 'bg-warning-soft text-warning-fg border-amber-200',
   awaiting_review: 'bg-violet-50 text-violet-800 border-violet-200',
-  done: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  done: 'bg-success-soft text-success-fg border-emerald-200',
 };
 
 const primaryBtn =
-  'inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-60 transition-colors';
+  'inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-bold text-on-primary hover:bg-primary-hover disabled:opacity-60 transition-colors';
 const secondaryBtn =
-  'inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition-colors';
+  'inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-fg-muted hover:bg-hover disabled:opacity-60 transition-colors';
 
 /**
  * Etapa atual da tarefa e as ações do fluxo (P-002) que a pessoa logada pode
@@ -69,16 +69,16 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
   // Tarefa sem fluxo num projeto que tem fluxos (escolheu "Sem fluxo" ou já existia).
   if (!wf || !isWorkflowActive(config)) {
     return (
-      <section aria-label="Fluxo de etapas" className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 text-xs text-slate-600">
-          <Workflow className="w-4 h-4 text-slate-400" />
+      <section aria-label="Fluxo de etapas" className="rounded-xl border border-dashed border-line-strong bg-surface-sunken/60 p-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 text-xs text-fg-muted">
+          <Workflow className="w-4 h-4 text-fg-placeholder" />
           {wf ? 'O fluxo desta tarefa foi desativado.' : 'Tarefa sem fluxo de etapas.'}
         </span>
         {isManager && activeFlows.length > 0 && (
           <span className="inline-flex items-center gap-2">
             <select
               aria-label="Fluxo para a tarefa"
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+              className="rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-fg-muted"
               value={flowChoice || activeFlows[0].id}
               onChange={(e) => setFlowChoice(e.target.value)}
             >
@@ -129,11 +129,11 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
   const nextStage = config.stages[currentIdx + 1];
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3" aria-label="Fluxo de etapas">
+    <section className="rounded-xl border border-line bg-surface p-3.5 space-y-3" aria-label="Fluxo de etapas">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <span className="inline-flex items-center gap-2 text-xs font-semibold text-fg-subtle uppercase tracking-wider">
           <Workflow className="w-4 h-4 text-brand-600" /> Fluxo de etapas
-          <span className="normal-case tracking-normal font-semibold text-slate-700">· {config.name}</span>
+          <span className="normal-case tracking-normal font-semibold text-fg-muted">· {config.name}</span>
         </span>
         <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${STATE_STYLE[wf.state]}`}>
           {WORKFLOW_STATE_LABEL[wf.state]}
@@ -152,10 +152,10 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
                 aria-current={active ? 'step' : undefined}
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border ${
                   active
-                    ? 'bg-brand-600 border-brand-600 text-white'
+                    ? 'bg-primary border-primary text-on-primary'
                     : done
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      : 'bg-slate-50 border-slate-200 text-slate-500'
+                      ? 'bg-success-soft border-emerald-200 text-success-fg'
+                      : 'bg-surface-sunken border-line text-fg-subtle'
                 }`}
               >
                 {done && <Check className="w-3 h-3" aria-hidden="true" />}
@@ -167,7 +167,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
         })}
       </ol>
 
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-fg-muted">
         {wf.state === 'done' ? (
           <>Fluxo concluído. Para reabrir, mova a tarefa para outra coluna: ela volta para a etapa final.</>
         ) : wf.state === 'awaiting_review' ? (
@@ -178,7 +178,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
           <>
             Etapa <strong>{current?.name}</strong> com <strong>{nameOf(task.assigneeId)}</strong>
             {!task.assigneeId && (
-              <span className="ml-1 inline-flex items-center gap-1 text-amber-700">
+              <span className="ml-1 inline-flex items-center gap-1 text-warning-fg">
                 <AlertTriangle className="w-3 h-3" /> etapa sem responsável
               </span>
             )}
@@ -188,7 +188,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
       </p>
 
       {adj && wf.state !== 'done' && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <div className="rounded-lg border border-amber-200 bg-warning-soft px-3 py-2 text-xs text-amber-900">
           <strong>Ajuste{adj.round > 1 ? ` (rodada ${adj.round})` : ''}</strong> pedido por {adj.requestedByName} em “
           {config.stages[stageIndex(config, adj.fromStageId)]?.name}”: {adj.note}
         </div>
@@ -196,9 +196,9 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
 
       {/* Ações */}
       {form ? (
-        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <div className="space-y-2 rounded-lg border border-line bg-surface-sunken p-3">
           <fieldset>
-            <legend className="text-xs font-semibold text-slate-600 mb-1.5">
+            <legend className="text-xs font-semibold text-fg-muted mb-1.5">
               {form === 'request' ? 'Para qual etapa vai o ajuste?' : 'Para qual etapa vai o novo ajuste?'}
             </legend>
             <div className="flex flex-wrap gap-1.5" role="radiogroup">
@@ -207,8 +207,8 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
                   key={s.id}
                   className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
                     targetStageId === s.id
-                      ? 'border-amber-400 bg-amber-50 text-amber-900 font-semibold'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-amber-400 bg-warning-soft text-amber-900 font-semibold'
+                      : 'border-line bg-surface text-fg-muted hover:bg-hover'
                   }`}
                 >
                   <input
@@ -220,15 +220,15 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
                     onChange={() => setTargetStageId(s.id)}
                   />
                   {s.name}
-                  <span className="block text-[10px] font-normal text-slate-500">{nameOf(stageHolder(config, s.id))}</span>
+                  <span className="block text-[10px] font-normal text-fg-subtle">{nameOf(stageHolder(config, s.id))}</span>
                 </label>
               ))}
             </div>
           </fieldset>
-          <label className="block text-xs font-semibold text-slate-600">
+          <label className="block text-xs font-semibold text-fg-muted">
             O que precisa ser ajustado?
             <textarea
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+              className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs"
               rows={3}
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -284,10 +284,10 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
 
       {/* Ferramentas do gerente, Admin e Proprietário */}
       {isManager && wf.state !== 'done' && !form && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-t border-divider pt-2.5">
           <select
             aria-label="Mover para a etapa"
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600"
+            className="rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-fg-muted"
             value={moveTo}
             onChange={(e) => setMoveTo(e.target.value)}
           >
@@ -311,7 +311,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
           <span className="text-slate-300" aria-hidden="true">|</span>
           <button
             type="button"
-            className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 hover:underline disabled:opacity-40"
+            className="text-[11px] font-semibold text-fg-subtle hover:text-fg hover:underline disabled:opacity-40"
             disabled={busy}
             onClick={() => {
               if (confirm('Concluir a tarefa sem passar pelas etapas restantes? Isso fica registrado no histórico.')) {
@@ -324,7 +324,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
           <span className="text-slate-300" aria-hidden="true">|</span>
           <select
             aria-label="Trocar o fluxo da tarefa"
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600"
+            className="rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-fg-muted"
             value=""
             onChange={(e) => {
               const target = e.target.value;

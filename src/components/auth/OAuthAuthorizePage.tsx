@@ -87,7 +87,7 @@ export const OAuthAuthorizePage: React.FC = () => {
   // login do restante do app (AuthModal), sem duplicar lógica de auth.
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-100 via-brand-50/40 to-slate-100 flex items-center justify-center p-4">
+      <div className="min-h-screen flex items-center justify-center p-4">
         <AuthModal isOpen={true} />
       </div>
     );
@@ -120,9 +120,9 @@ export const OAuthAuthorizePage: React.FC = () => {
   const scopes = details.scope ? details.scope.split(' ').filter(Boolean) : [];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-brand-50/40 to-slate-100 flex items-center justify-center p-4">
+    <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-surface rounded-2xl shadow-popover border border-line p-8">
-        <div className="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-lg shadow-brand-200 mb-5">
+        <div className="w-12 h-12 rounded-2xl bg-primary text-on-primary flex items-center justify-center shadow-lg shadow-brand-200 mb-5">
           <ShieldCheck className="w-7 h-7" />
         </div>
 
@@ -177,7 +177,7 @@ export const OAuthAuthorizePage: React.FC = () => {
 };
 
 const ErrorCard: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <div className="min-h-screen bg-gradient-to-br from-slate-100 via-brand-50/40 to-slate-100 flex items-center justify-center p-4">
+  <div className="min-h-screen flex items-center justify-center p-4">
     <div className="w-full max-w-md bg-surface rounded-2xl shadow-popover border border-line p-8">
       <div className="w-12 h-12 rounded-2xl bg-danger-soft text-danger flex items-center justify-center mb-5">
         <AlertTriangle className="w-7 h-7" />

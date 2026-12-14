@@ -209,5 +209,24 @@ Ficam brancos de propósito: elementos sobre fundo colorido (ponto do banner, bo
 banner, bolinha de interruptor). O logo mantém a própria sombra. O `index.html` pinta o fundo
 (`--ds-canvas`) antes do CSS carregar, para a tela de carregamento não piscar em branco.
 
-Próxima etapa: Kanban, Lista, Calendário, visão por responsável, menu lateral, painel da
-tarefa (`TaskDetailModal`, `WorkflowPanel`) e Sprints. Depois, o seletor de tema escuro.
+## Etapa 4 — restante das telas
+
+Kanban, Lista, Calendário, visão por responsável, menu lateral, painel da tarefa
+(`TaskDetailModal`, `WorkflowPanel`, comentários e menções) e Sprints passaram pela mesma
+troca da Etapa 3. Fundos translúcidos (`bg-slate-50/50`) viram `bg-surface-sunken/50`,
+mantendo a transparência. Seleções sólidas (`bg-brand-600 text-white`) viram
+`bg-primary text-on-primary`; os chips pretos (`bg-slate-800`) viram `bg-fg text-fg-inverse`,
+que se invertem no escuro.
+
+## Etapa 5 — tema escuro
+
+- **Seletor:** menu do usuário (cabeçalho) → "Tema escuro". Hook `src/hooks/useTheme.ts`:
+  grava `localStorage['prisma:tema']`, aplica `data-theme` no `<html>` e sincroniza abas.
+  Sem escolha salva, o tema é o claro.
+- **Variante `dark:`** (Tailwind): `@custom-variant dark` em `index.css`, ligada ao
+  `data-theme="dark"`. Usar só para exceções (ex.: texto Noite sobre o banner Azul).
+- **Rede de segurança:** em `index.css`, o bloco `:root[data-theme='dark']` remapeia as
+  paletas legadas (slate, brand/blue, emerald, rose/red, amber, violet, sky, orange): tons
+  claros de fundo viram véus translúcidos e tons escuros de texto viram tons claros. Os tons
+  médios de preenchimento (400–600 de verde/vermelho/âmbar, `brand-400`) não mudam.
+- O banner do Dashboard e as abas ativas (`bg-brand-400`) ficam com texto Noite nos dois temas.

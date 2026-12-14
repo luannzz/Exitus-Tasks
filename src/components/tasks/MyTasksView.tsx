@@ -107,7 +107,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             onClick={() => setActiveTab('pending')}
             className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition-colors ${
               activeTab === 'pending'
-                ? 'bg-brand-400 text-brand-900 font-bold'
+                ? 'bg-brand-400 text-brand-900 dark:text-noite font-bold'
                 : 'text-fg-muted font-semibold hover:text-fg hover:bg-brand-50'
             }`}
           >
@@ -118,7 +118,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             onClick={() => setActiveTab('completed')}
             className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition-colors ${
               activeTab === 'completed'
-                ? 'bg-brand-400 text-brand-900 font-bold'
+                ? 'bg-brand-400 text-brand-900 dark:text-noite font-bold'
                 : 'text-fg-muted font-semibold hover:text-fg hover:bg-brand-50'
             }`}
           >
@@ -129,7 +129,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             onClick={() => setActiveTab('all')}
             className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition-colors ${
               activeTab === 'all'
-                ? 'bg-brand-400 text-brand-900 font-bold'
+                ? 'bg-brand-400 text-brand-900 dark:text-noite font-bold'
                 : 'text-fg-muted font-semibold hover:text-fg hover:bg-brand-50'
             }`}
           >

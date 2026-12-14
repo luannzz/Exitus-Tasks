@@ -88,7 +88,7 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({
             }
           }}
           placeholder="Nome do novo status..."
-          className={`flex-1 text-xs border border-brand-300 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${
+          className={`flex-1 text-xs border border-brand-300 rounded-lg bg-surface text-fg focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${
             variant === 'inline' ? 'min-w-[150px] px-2 py-1' : 'p-2.5'
           }`}
           aria-label="Nome do novo status"

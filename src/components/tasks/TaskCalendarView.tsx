@@ -102,12 +102,12 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-surface rounded-2xl border border-line shadow-card overflow-hidden">
       {/* Calendar Header Navigation */}
-      <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+      <div className="p-4 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-surface-sunken/50">
         <div className="flex items-center gap-2">
           <CalendarIcon className="w-5 h-5 text-brand-600" />
-          <h3 className="text-base font-bold text-slate-900 capitalize">
+          <h3 className="text-base font-bold text-fg capitalize">
             {monthNames[month]} {year}
           </h3>
         </div>
@@ -116,21 +116,21 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
           <button
             type="button"
             onClick={goToToday}
-            className="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200/70 rounded-full border border-slate-200 bg-white transition-colors"
+            className="px-3 py-1.5 text-xs font-semibold text-fg-muted hover:bg-slate-200/70 rounded-full border border-line bg-surface transition-colors"
           >
             Hoje
           </button>
           <button
             type="button"
             onClick={prevMonth}
-            className="p-1.5 text-slate-600 hover:bg-slate-200/70 rounded-full transition-colors border border-slate-200 bg-white"
+            className="p-1.5 text-fg-muted hover:bg-slate-200/70 rounded-full transition-colors border border-line bg-surface"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={nextMonth}
-            className="p-1.5 text-slate-600 hover:bg-slate-200/70 rounded-full transition-colors border border-slate-200 bg-white"
+            className="p-1.5 text-fg-muted hover:bg-slate-200/70 rounded-full transition-colors border border-line bg-surface"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -138,14 +138,14 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
       </div>
 
       {/* Weekday Labels */}
-      <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-xs font-bold text-slate-500 py-2">
+      <div className="grid grid-cols-7 border-b border-line bg-surface-sunken text-center text-xs font-bold text-fg-subtle py-2">
         {daysOfWeek.map((day, idx) => (
           <div key={idx}>{day}</div>
         ))}
       </div>
 
       {/* Calendar Cells Grid */}
-      <div className="grid grid-cols-7 divide-x divide-y divide-slate-100 min-h-[550px]">
+      <div className="grid grid-cols-7 divide-x divide-y divide-divider min-h-[550px]">
         {calendarDays.map((cell, idx) => {
           const isToday = cell.dateString === todayStr;
 
@@ -159,27 +159,27 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
               key={idx}
               className={`p-1.5 min-h-[95px] transition-colors flex flex-col ${
                 !cell.isCurrentMonth
-                  ? 'bg-slate-50/50 text-slate-300'
+                  ? 'bg-surface-sunken/50 text-slate-300'
                   : isToday
                   ? 'bg-brand-50/20'
-                  : 'bg-white hover:bg-slate-50/30'
+                  : 'bg-surface hover:bg-hover'
               }`}
             >
               <div className="flex items-center justify-between mb-1">
                 <span
                   className={`text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full ${
                     isToday
-                      ? 'bg-brand-600 text-white shadow-xs'
+                      ? 'bg-primary text-on-primary shadow-xs'
                       : cell.isCurrentMonth
-                      ? 'text-slate-800'
-                      : 'text-slate-400'
+                      ? 'text-fg'
+                      : 'text-fg-placeholder'
                   }`}
                 >
                   {cell.dayNumber}
                 </span>
 
                 {dayTasks.length > 0 && (
-                  <span className="text-[10px] text-slate-400 font-mono">
+                  <span className="text-[10px] text-fg-placeholder font-mono">
                     {dayTasks.length} {dayTasks.length === 1 ? 'item' : 'itens'}
                   </span>
                 )}
@@ -196,17 +196,17 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({ tasks, onSel
                       key={task.id}
                       type="button"
                       onClick={() => onSelectTask(task)}
-                      className="w-full text-left p-1 rounded-md text-[11px] font-medium border border-slate-200/70 bg-white hover:border-brand-400 shadow-2xs transition-all flex items-center gap-1.5 truncate group"
+                      className="w-full text-left p-1 rounded-md text-[11px] font-medium border border-line bg-surface hover:border-brand-400 shadow-card transition-all flex items-center gap-1.5 truncate group"
                     >
                       <span
                         className="w-2 h-2 rounded-full flex-shrink-0"
                         style={{ backgroundColor: projColor }}
                       />
-                      <span className="truncate text-slate-800 group-hover:text-brand-600">
+                      <span className="truncate text-fg group-hover:text-brand-600">
                         {task.title}
                       </span>
                       {isDueDate && (
-                        <span className="text-[9px] font-bold text-rose-500 uppercase ml-auto">
+                        <span className="text-[9px] font-bold text-danger uppercase ml-auto">
                           Prazo
                         </span>
                       )}

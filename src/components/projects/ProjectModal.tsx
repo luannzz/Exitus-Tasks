@@ -273,7 +273,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      isSelected ? 'bg-brand-600' : 'bg-slate-300'
+                      isSelected ? 'bg-primary' : 'bg-slate-300'
                     }`}
                   />
                   <span>{m.displayName}</span>

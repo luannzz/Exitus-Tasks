@@ -64,7 +64,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
             onClick={() => setShowArchived(!showArchived)}
             className={`px-3 py-2 rounded-full text-xs font-bold border transition-colors ${
               showArchived
-                ? 'bg-slate-800 text-white border-slate-800'
+                ? 'bg-fg text-fg-inverse border-fg'
                 : 'bg-surface text-fg-muted border-line hover:bg-hover'
             }`}
           >

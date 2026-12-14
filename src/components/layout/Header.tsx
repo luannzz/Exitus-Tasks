@@ -10,11 +10,13 @@ import {
   Check,
   Trash2,
   LogOut,
+  Moon,
   ExternalLink,
   Sparkles,
   Menu,
   X,
 } from 'lucide-react';
+import { useTheme } from '../../hooks/useTheme.ts';
 
 interface HeaderProps {
   onOpenGlobalSearch: () => void;
@@ -41,6 +43,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const { theme, toggleTheme } = useTheme();
   const notificationsRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
@@ -174,7 +177,7 @@ export const Header: React.FC<HeaderProps> = ({
                     >
                       <div
                         className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
-                          !n.read ? 'bg-brand-600' : 'bg-transparent'
+                          !n.read ? 'bg-primary' : 'bg-transparent'
                         }`}
                       />
                       <div className="flex-1 min-w-0">
@@ -246,6 +249,24 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
 
               <div className="py-1">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={theme === 'dark'}
+                  onClick={toggleTheme}
+                  className="w-full flex items-center gap-2 px-3 py-2.5 rounded-full text-sm font-semibold text-fg-muted hover:bg-hover hover:text-fg transition-colors text-left"
+                >
+                  <Moon className="w-4 h-4" />
+                  <span className="flex-1">Tema escuro</span>
+                  <span
+                    aria-hidden="true"
+                    className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${theme === 'dark' ? 'bg-primary' : 'bg-line-strong'}`}
+                  >
+                    <span
+                      className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${theme === 'dark' ? 'translate-x-4' : 'translate-x-0.5'}`}
+                    />
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {

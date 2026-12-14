@@ -22,7 +22,7 @@ export const MentionAutocomplete: React.FC<MentionAutocompleteProps> = ({
   if (suggestions.length === 0) return null;
 
   return (
-    <div className="absolute bottom-full left-0 mb-1 w-64 max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg z-10">
+    <div className="absolute bottom-full left-0 mb-1 w-64 max-h-48 overflow-y-auto bg-surface border border-line rounded-lg shadow-lg z-10">
       {suggestions.map((m) => (
         <button
           key={m.id}
@@ -35,7 +35,7 @@ export const MentionAutocomplete: React.FC<MentionAutocompleteProps> = ({
           className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left hover:bg-brand-50 transition-colors"
         >
           <Avatar name={m.displayName} photoURL={m.photoURL} size="xs" />
-          <span className="text-xs font-medium text-slate-700 truncate">{m.displayName}</span>
+          <span className="text-xs font-medium text-fg-muted truncate">{m.displayName}</span>
         </button>
       ))}
     </div>

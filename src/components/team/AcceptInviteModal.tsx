@@ -165,7 +165,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
   return (
     <div
       id="modal-accept-invite-backdrop"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-xs"
     >
       <div
         id="modal-accept-invite-card"
@@ -213,7 +213,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                 type="button"
                 id="btn-dismiss-invalid-invite"
                 onClick={onDismiss}
-                className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-full transition-colors shadow-xs"
+                className="w-full py-2.5 px-4 bg-fg hover:opacity-90 text-fg-inverse font-bold text-sm rounded-full transition-colors shadow-xs"
               >
                 Fechar
               </button>
@@ -290,7 +290,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
           <div>
             <div className="p-6 border-b border-divider bg-gradient-to-br from-brand-50/70 to-slate-50">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-200 shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-md shadow-brand-200 shrink-0">
                   <Building2 className="w-6 h-6" />
                 </div>
                 <div>

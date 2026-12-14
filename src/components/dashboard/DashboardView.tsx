@@ -213,7 +213,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-xl">
-            <h2 className="flex items-center gap-2 text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.12em] text-brand-900">
+            <h2 className="flex items-center gap-2 text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.12em] text-brand-900 dark:text-noite">
               <span className="w-2 h-2 rounded-full bg-white" aria-hidden="true" />
               Painel da Equipe
             </h2>
@@ -221,14 +221,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               Olá
               {user?.displayName ? (
                 <>
-                  , <span className="text-brand-900">{user.displayName.trim().split(/\s+/)[0]}</span>
+                  , <span className="text-brand-900 dark:text-noite">{user.displayName.trim().split(/\s+/)[0]}</span>
                 </>
               ) : null}
               !
             </p>
             <p className="mt-1 text-[15px] sm:text-base font-medium leading-snug text-noite-suave">
               Visão geral de desempenho de{' '}
-              <span className="font-bold text-brand-900">
+              <span className="font-bold text-brand-900 dark:text-noite">
                 {activeWorkspace?.name || 'Workspace Sprint de Design'}
               </span>
             </p>
@@ -417,7 +417,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   aria-pressed={active}
                   onClick={() => setTaskFilter(f.id)}
                   className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-bold transition-colors ${
-                    active ? 'bg-brand-600 text-white' : 'bg-surface-sunken text-fg-muted hover:bg-brand-100 hover:text-brand-700'
+                    active ? 'bg-primary text-on-primary' : 'bg-surface-sunken text-fg-muted hover:bg-brand-100 hover:text-brand-700'
                   }`}
                 >
                   {f.label}
@@ -456,7 +456,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             aria-label={isDone ? 'Reabrir tarefa' : 'Concluir tarefa'}
                             className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
                               isDone
-                                ? 'bg-brand-600 border-brand-600 text-white'
+                                ? 'bg-primary border-primary text-on-primary'
                                 : 'border-line-strong hover:border-brand-500 bg-surface'
                             }`}
                           >

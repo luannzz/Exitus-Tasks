@@ -156,7 +156,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 onClick={() => canManageWorkflow && setShowWorkflow(true)}
                 disabled={!canManageWorkflow}
                 title={canManageWorkflow ? 'Configurar os fluxos de etapas' : 'Fluxos de etapas ativos (só o gerente, Admins e o Proprietário configuram)'}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors shadow-2xs ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors shadow-card ${
                   workflowActive
                     ? 'bg-success-soft border-emerald-200 text-success-fg hover:bg-emerald-100'
                     : 'bg-surface border-line text-fg-muted hover:bg-hover'
@@ -263,7 +263,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveView('kanban')}
             className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
               activeView === 'kanban'
-                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 dark:text-noite font-bold'
                 : 'bg-surface border-line-strong text-fg-muted font-semibold hover:border-brand-600 hover:text-fg'
             }`}
           >
@@ -276,7 +276,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveView('list')}
             className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
               activeView === 'list'
-                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 dark:text-noite font-bold'
                 : 'bg-surface border-line-strong text-fg-muted font-semibold hover:border-brand-600 hover:text-fg'
             }`}
           >
@@ -289,7 +289,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveView('calendar')}
             className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
               activeView === 'calendar'
-                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 dark:text-noite font-bold'
                 : 'bg-surface border-line-strong text-fg-muted font-semibold hover:border-brand-600 hover:text-fg'
             }`}
           >
@@ -302,7 +302,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveView('by-assignee')}
             className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
               activeView === 'by-assignee'
-                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 dark:text-noite font-bold'
                 : 'bg-surface border-line-strong text-fg-muted font-semibold hover:border-brand-600 hover:text-fg'
             }`}
           >
@@ -328,7 +328,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               <span
                 aria-hidden="true"
                 className={`relative w-8 h-[18px] rounded-full transition-colors ${
-                  showCompleted ? 'bg-brand-600' : 'bg-slate-300 group-hover:bg-slate-400'
+                  showCompleted ? 'bg-primary' : 'bg-slate-300 group-hover:bg-slate-400'
                 }`}
               >
                 <span

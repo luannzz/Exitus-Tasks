@@ -506,7 +506,7 @@ export const TeamView: React.FC = () => {
                     onClick={handleCopyLink}
                     className={`px-3.5 py-2 text-xs font-bold rounded-full shadow-xs transition-all inline-flex items-center gap-1.5 shrink-0 ${
                       copiedLink
-                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white ring-2 ring-emerald-500/20'
+                        ? 'bg-success-soft text-success-fg hover:brightness-95 ring-2 ring-emerald-500/20'
                         : 'bg-primary hover:bg-primary-hover text-on-primary'
                     }`}
                   >

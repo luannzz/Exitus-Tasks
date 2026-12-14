@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
+/* dark: vale com o tema escuro escolhido (data-theme="dark" no <html>). */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 /*
  * Estilos globais do Prisma.
  *
@@ -308,6 +311,81 @@
   --shadow-selo: 0 10px 24px rgba(45, 86, 212, 0.28), 0 2px 6px rgba(45, 86, 212, 0.18);
 
   --ease-exitus: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/*
+ * Tema escuro: rede de segurança para as paletas legadas.
+ * As telas usam os utilitários semânticos (bg-surface, text-fg...), que já
+ * trocam de valor pelos tokens. O que ainda usa a escala slate/brand/verde/
+ * vermelho/âmbar (selos, trilhas, ícones) é remapeado aqui: tons claros viram
+ * véus translúcidos e tons escuros de texto viram tons claros. Os tons médios
+ * (400–600 de verde/vermelho/âmbar) ficam como estão, porque são preenchimentos
+ * com texto branco.
+ */
+:root[data-theme='dark'] {
+  --color-slate-50: #0C1342;
+  --color-slate-100: rgba(255, 255, 255, 0.06);
+  --color-slate-200: rgba(255, 255, 255, 0.12);
+  --color-slate-300: #4A5178;
+  --color-slate-400: #7C82A0;
+  --color-slate-500: #959BB5;
+  --color-slate-600: #C5CBE0;
+  --color-slate-700: #D5DAEA;
+  --color-slate-800: #E8ECF7;
+  --color-slate-900: #F5F7FF;
+
+  --color-brand-50: rgba(127, 168, 255, 0.10);
+  --color-brand-100: rgba(127, 168, 255, 0.16);
+  --color-brand-200: rgba(127, 168, 255, 0.26);
+  --color-brand-300: rgba(127, 168, 255, 0.42);
+  --color-brand-600: #7FA8FF;
+  --color-brand-700: #A9C4FF;
+  --color-brand-800: #C2D5FF;
+  --color-brand-900: #DBE7FF;
+  --color-brand-950: #F5F7FF;
+  --color-blue-50: var(--color-brand-50);
+  --color-blue-100: var(--color-brand-100);
+  --color-blue-200: var(--color-brand-200);
+  --color-blue-700: var(--color-brand-700);
+
+  --color-emerald-50: rgba(76, 200, 138, 0.12);
+  --color-emerald-100: rgba(76, 200, 138, 0.18);
+  --color-emerald-200: rgba(76, 200, 138, 0.30);
+  --color-emerald-700: #94EBB9;
+  --color-emerald-800: #A8F0C6;
+  --color-emerald-900: #C4F5D8;
+  --color-rose-50: rgba(240, 96, 110, 0.12);
+  --color-rose-100: rgba(240, 96, 110, 0.18);
+  --color-rose-200: rgba(240, 96, 110, 0.30);
+  --color-rose-700: #FFB3BC;
+  --color-rose-800: #FFC4CB;
+  --color-rose-900: #FFD6DB;
+  --color-red-50: var(--color-rose-50);
+  --color-red-100: var(--color-rose-100);
+  --color-amber-50: rgba(240, 164, 58, 0.12);
+  --color-amber-100: rgba(240, 164, 58, 0.18);
+  --color-amber-200: rgba(240, 164, 58, 0.30);
+  --color-amber-700: #FFD08A;
+  --color-amber-800: #FFDCA6;
+  --color-amber-900: #FFE6BF;
+  --color-amber-950: #FFF0D6;
+  --color-violet-50: rgba(167, 139, 250, 0.12);
+  --color-violet-100: rgba(167, 139, 250, 0.18);
+  --color-violet-700: #D4C6FF;
+  --color-purple-50: rgba(192, 132, 252, 0.12);
+  --color-purple-100: rgba(192, 132, 252, 0.18);
+  --color-violet-200: rgba(167, 139, 250, 0.30);
+  --color-violet-800: #E0D6FF;
+  --color-sky-50: rgba(56, 189, 248, 0.12);
+  --color-sky-200: rgba(56, 189, 248, 0.30);
+  --color-sky-800: #BAE6FD;
+  --color-red-200: var(--color-rose-200);
+  --color-red-700: var(--color-rose-700);
+  --color-orange-50: rgba(251, 146, 60, 0.12);
+  --color-orange-200: rgba(251, 146, 60, 0.30);
+  --color-orange-700: #FED7AA;
+  --color-blue-600: var(--color-brand-600);
+  --color-purple-700: #E2C8FF;
 }
 
 @layer base {

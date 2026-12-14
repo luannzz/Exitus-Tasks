@@ -63,7 +63,7 @@ export const SprintsView: React.FC<Props> = ({ onSelectTask, onNewDemand }) => {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="ex-titulo">Sprints</h1>
-          <p className="text-sm text-slate-600 mt-1">Planejamento e acompanhamento das demandas de todos os projetos.</p>
+          <p className="text-sm text-fg-muted mt-1">Planejamento e acompanhamento das demandas de todos os projetos.</p>
         </div>
         {canCreate && (
           <button type="button" onClick={() => setCreating(true)} className={`${primaryBtn} self-start sm:self-auto`}>
@@ -96,23 +96,23 @@ export const SprintsView: React.FC<Props> = ({ onSelectTask, onNewDemand }) => {
                     type="button"
                     onClick={() => setShowClosed((v) => !v)}
                     aria-expanded={open}
-                    className="inline-flex items-center gap-1 text-[12px] font-bold uppercase tracking-[0.08em] text-slate-500 hover:text-slate-800"
+                    className="inline-flex items-center gap-1 text-[12px] font-bold uppercase tracking-[0.08em] text-fg-subtle hover:text-fg"
                     id={`sprints-${phase}`}
                   >
                     {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                     {title}
                   </button>
                 ) : (
-                  <h2 id={`sprints-${phase}`} className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate-500">
+                  <h2 id={`sprints-${phase}`} className="text-[12px] font-bold uppercase tracking-[0.08em] text-fg-subtle">
                     {title}
                   </h2>
                 )}
-                <span className="text-[11px] font-bold text-slate-400 tabular-nums">{list.length}</span>
+                <span className="text-[11px] font-bold text-fg-placeholder tabular-nums">{list.length}</span>
               </div>
 
               {open && (
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs divide-y divide-slate-100 overflow-hidden">
-                  {list.length === 0 && <p className="px-5 py-6 text-sm text-slate-400">{empty}</p>}
+                <div className="bg-surface rounded-2xl border border-line shadow-xs divide-y divide-divider overflow-hidden">
+                  {list.length === 0 && <p className="px-5 py-6 text-sm text-fg-placeholder">{empty}</p>}
                   {list.map((sp) => {
                     const own = tasks.filter((t) => t.sprintId === sp.id);
                     const m = sprintMetrics(own, isTaskDone);
@@ -128,10 +128,10 @@ export const SprintsView: React.FC<Props> = ({ onSelectTask, onNewDemand }) => {
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[15px] font-bold text-slate-900 group-hover:text-brand-600 truncate">{sp.name}</span>
+                            <span className="text-[15px] font-bold text-fg group-hover:text-brand-600 truncate">{sp.name}</span>
                             <SprintPhaseBadge sprint={sp} />
                           </div>
-                          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-fg-subtle">
                             <span className="inline-flex items-center gap-1.5">
                               <CalendarDays className="w-3.5 h-3.5" /> {formatSprintPeriod(sp)}
                             </span>
@@ -150,21 +150,21 @@ export const SprintsView: React.FC<Props> = ({ onSelectTask, onNewDemand }) => {
 
                         <div>
                           <div className="flex items-baseline justify-between mb-1.5 text-xs">
-                            <span className="font-semibold text-slate-500 tabular-nums">
+                            <span className="font-semibold text-fg-subtle tabular-nums">
                               {m.done}/{m.total} demandas
                             </span>
-                            <span className="font-extrabold text-slate-900 tabular-nums">{m.progress}%</span>
+                            <span className="font-extrabold text-fg tabular-nums">{m.progress}%</span>
                           </div>
                           <ProgressBar progress={m.progress} size="sm" />
                         </div>
 
                         <div className="text-xs">
                           {m.overdue > 0 ? (
-                            <span className="inline-flex items-center gap-1 font-bold text-rose-600">
+                            <span className="inline-flex items-center gap-1 font-bold text-danger">
                               <AlertTriangle className="w-3.5 h-3.5" /> {m.overdue} atrasada{m.overdue > 1 ? 's' : ''}
                             </span>
                           ) : (
-                            <span className="text-slate-400">{m.pending > 0 ? `${m.pending} pendente${m.pending > 1 ? 's' : ''}` : m.total ? 'Tudo concluído' : 'Sem demandas'}</span>
+                            <span className="text-fg-placeholder">{m.pending > 0 ? `${m.pending} pendente${m.pending > 1 ? 's' : ''}` : m.total ? 'Tudo concluído' : 'Sem demandas'}</span>
                           )}
                         </div>
                       </button>

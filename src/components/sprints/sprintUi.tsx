@@ -17,8 +17,8 @@ export const ghostBtn = `${btnBase} px-3 text-fg-muted hover:bg-hover hover:text
 
 const PHASE_STYLE: Record<SprintPhase, string> = {
   active: 'bg-brand-100 text-brand-700',
-  planned: 'bg-amber-50 text-amber-700',
-  closed: 'bg-slate-100 text-slate-500',
+  planned: 'bg-warning-soft text-warning-fg',
+  closed: 'bg-surface-sunken text-fg-subtle',
 };
 
 export const SprintPhaseBadge: React.FC<{ sprint: Sprint }> = ({ sprint }) => {
@@ -30,7 +30,7 @@ export const SprintPhaseBadge: React.FC<{ sprint: Sprint }> = ({ sprint }) => {
         {SPRINT_PHASE_LABEL[phase]}
       </span>
       {late && (
-        <span className="inline-flex items-center h-[22px] px-2.5 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-rose-50 text-rose-600">
+        <span className="inline-flex items-center h-[22px] px-2.5 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-danger-soft text-danger">
           Período terminou
         </span>
       )}
@@ -43,7 +43,7 @@ export const MemberStack: React.FC<{ ids: string[]; members: WorkspaceMember[]; 
   const list = ids
     .map((id) => members.find((m) => m.userId === id))
     .filter((m): m is WorkspaceMember => !!m);
-  if (list.length === 0) return <span className="text-xs text-slate-400">Sem participantes</span>;
+  if (list.length === 0) return <span className="text-xs text-fg-placeholder">Sem participantes</span>;
   const shown = list.slice(0, max);
   return (
     <span className="inline-flex items-center" title={list.map((m) => m.displayName).join(', ')}>
@@ -53,7 +53,7 @@ export const MemberStack: React.FC<{ ids: string[]; members: WorkspaceMember[]; 
         </span>
       ))}
       {list.length > max && (
-        <span className="-ml-2 w-6 h-6 rounded-full ring-2 ring-white bg-slate-100 text-slate-600 text-[10px] font-bold grid place-items-center">
+        <span className="-ml-2 w-6 h-6 rounded-full ring-2 ring-white bg-surface-sunken text-fg-muted text-[10px] font-bold grid place-items-center">
           +{list.length - max}
         </span>
       )}

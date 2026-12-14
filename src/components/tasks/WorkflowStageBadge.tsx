@@ -6,9 +6,9 @@ import { WORKFLOW_STATE_LABEL, findStage, isWorkflowActive } from '../../utils/w
 
 const STYLE: Record<string, string> = {
   in_progress: 'bg-sky-50 text-sky-800 border-sky-200',
-  adjustment: 'bg-amber-50 text-amber-800 border-amber-200',
+  adjustment: 'bg-warning-soft text-warning-fg border-amber-200',
   awaiting_review: 'bg-violet-50 text-violet-800 border-violet-200',
-  done: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  done: 'bg-success-soft text-success-fg border-emerald-200',
 };
 
 /** Selo da etapa atual da tarefa no fluxo (P-002), para cards e linhas. */

@@ -160,7 +160,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
               onClick={() => select(f.id)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 f.id === selectedId
-                  ? 'bg-brand-600 border-brand-600 text-white'
+                  ? 'bg-primary border-primary text-on-primary'
                   : 'bg-surface border-line text-fg-muted hover:bg-hover'
               }`}
             >
@@ -211,7 +211,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
               setEnabled((v) => !v);
               setDirty(true);
             }}
-            className={`relative h-5 w-9 flex-shrink-0 rounded-full transition-colors ${enabled ? 'bg-brand-600' : 'bg-slate-300'}`}
+            className={`relative h-5 w-9 flex-shrink-0 rounded-full transition-colors ${enabled ? 'bg-primary' : 'bg-slate-300'}`}
           >
             <span
               className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-4' : 'translate-x-0.5'}`}

@@ -23,14 +23,14 @@ const TYPE_META: Record<
   string,
   { icon: React.ComponentType<{ className?: string }>; iconBg: string; label: string }
 > = {
-  mention: { icon: AtSign, iconBg: 'bg-brand-600', label: 'Menção' },
+  mention: { icon: AtSign, iconBg: 'bg-primary', label: 'Menção' },
   comment: { icon: MessageSquare, iconBg: 'bg-blue-500', label: 'Comentário' },
   assignment: { icon: UserPlus, iconBg: 'bg-emerald-500', label: 'Atribuição' },
   project_added: { icon: UserPlus, iconBg: 'bg-emerald-500', label: 'Projeto' },
   deadline_near: { icon: Clock, iconBg: 'bg-amber-500', label: 'Prazo próximo' },
   overdue: { icon: AlertTriangle, iconBg: 'bg-rose-500', label: 'Atrasada' },
   task_completed: { icon: Check, iconBg: 'bg-emerald-500', label: 'Concluída' },
-  workflow: { icon: Workflow, iconBg: 'bg-brand-600', label: 'Fluxo de etapas' },
+  workflow: { icon: Workflow, iconBg: 'bg-primary', label: 'Fluxo de etapas' },
 };
 
 export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
@@ -80,7 +80,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
                 Menção
               </span>
             )}
-            {!n.read && <span className="w-2 h-2 rounded-full bg-brand-600 flex-shrink-0" />}
+            {!n.read && <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />}
           </div>
           <p className="text-xs text-fg-subtle mt-0.5 leading-relaxed">{n.message}</p>
           <span className="text-[11px] text-fg-placeholder mt-1.5 block font-mono">
