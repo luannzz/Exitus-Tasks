@@ -64,25 +64,25 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       <div className="-mt-2">
         {/* Search input bar */}
         <div className="relative">
-          <Search className="w-5 h-5 text-fg-placeholder absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Pesquisar projetos, tarefas, membros ou tags..."
-            className="w-full pl-11 pr-4 py-3 bg-surface-sunken border border-line rounded-xl text-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+            className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
           />
         </div>
 
         {/* Results Container */}
-        <div className="mt-4 max-h-[60vh] overflow-y-auto divide-y divide-divider">
+        <div className="mt-4 max-h-[60vh] overflow-y-auto divide-y divide-slate-100">
           {!query.trim() ? (
-            <div className="py-12 text-center text-fg-placeholder text-xs">
+            <div className="py-12 text-center text-slate-400 text-xs">
               Digite para buscar em todos os projetos, tarefas, membros e tags do workspace ativo.
             </div>
           ) : filteredResults && filteredResults.totalCount === 0 ? (
-            <div className="py-12 text-center text-fg-subtle text-xs">
+            <div className="py-12 text-center text-slate-500 text-xs">
               Nenhum resultado encontrado para "{query}".
             </div>
           ) : (
@@ -90,7 +90,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               {/* Projects */}
               {filteredResults && filteredResults.projects.length > 0 && (
                 <div className="py-3">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-fg-placeholder px-2 mb-1.5 flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1.5 flex items-center gap-1.5">
                     <FolderKanban className="w-3.5 h-3.5 text-brand-500" />
                     Projetos ({filteredResults.projects.length})
                   </span>
@@ -110,15 +110,15 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                             style={{ backgroundColor: proj.color || '#6366f1' }}
                           />
                           <div>
-                            <p className="text-sm font-medium text-fg group-hover:text-brand-600">
+                            <p className="text-sm font-medium text-slate-900 group-hover:text-brand-600">
                               {proj.name}
                             </p>
                             {proj.description && (
-                              <p className="text-xs text-fg-subtle line-clamp-1">{proj.description}</p>
+                              <p className="text-xs text-slate-500 line-clamp-1">{proj.description}</p>
                             )}
                           </div>
                         </div>
-                        <ArrowRight className="w-4 h-4 text-fg-placeholder group-hover:text-brand-600 opacity-0 group-hover:opacity-100 transition-all" />
+                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-brand-600 opacity-0 group-hover:opacity-100 transition-all" />
                       </button>
                     ))}
                   </div>
@@ -128,7 +128,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               {/* Tasks */}
               {filteredResults && filteredResults.tasks.length > 0 && (
                 <div className="py-3">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-fg-placeholder px-2 mb-1.5 flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1.5 flex items-center gap-1.5">
                     <CheckSquare className="w-3.5 h-3.5 text-blue-500" />
                     Tarefas ({filteredResults.tasks.length})
                   </span>
@@ -144,21 +144,21 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                       >
                         <div className="flex items-center gap-3 min-w-0 pr-2">
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-fg group-hover:text-brand-600 truncate">
+                            <p className="text-sm font-medium text-slate-900 group-hover:text-brand-600 truncate">
                               {task.title}
                             </p>
                             <div className="flex items-center gap-2 mt-1">
                               <StatusBadge status={task.status} color={taskColor(task)} size="sm" />
                               <PriorityBadge priority={task.priority} size="sm" />
                               {resolveMemberName(members, task.assigneeId, task.assigneeName) && (
-                                <span className="text-xs text-fg-placeholder">
+                                <span className="text-xs text-slate-400">
                                   Resp: {resolveMemberName(members, task.assigneeId, task.assigneeName)}
                                 </span>
                               )}
                             </div>
                           </div>
                         </div>
-                        <ArrowRight className="w-4 h-4 text-fg-placeholder group-hover:text-brand-600 opacity-0 group-hover:opacity-100 transition-all flex-shrink-0" />
+                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-brand-600 opacity-0 group-hover:opacity-100 transition-all flex-shrink-0" />
                       </button>
                     ))}
                   </div>
@@ -168,26 +168,26 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               {/* Members */}
               {filteredResults && filteredResults.members.length > 0 && (
                 <div className="py-3">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-fg-placeholder px-2 mb-1.5 flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-success" />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1.5 flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-emerald-500" />
                     Membros ({filteredResults.members.length})
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-1">
                     {filteredResults.members.map((m) => (
                       <div
                         key={m.id}
-                        className="flex items-center gap-2.5 p-2 rounded-lg bg-surface-sunken border border-divider"
+                        className="flex items-center gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-100"
                       >
-                        <div className="w-7 h-7 rounded-full bg-slate-200 text-fg-muted flex items-center justify-center font-bold text-xs">
+                        <div className="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs">
                           {m.displayName.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-fg truncate">
+                          <p className="text-xs font-semibold text-slate-900 truncate">
                             {m.displayName}
                           </p>
-                          <p className="text-[11px] text-fg-subtle truncate">{m.email}</p>
+                          <p className="text-[11px] text-slate-500 truncate">{m.email}</p>
                         </div>
-                        <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-fg-muted font-medium">
+                        <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-medium">
                           {ROLE_LABELS[m.role] || m.role}
                         </span>
                       </div>
@@ -199,8 +199,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               {/* Tags */}
               {filteredResults && filteredResults.tags.length > 0 && (
                 <div className="py-3">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-fg-placeholder px-2 mb-1.5 flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5 text-warning" />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1.5 flex items-center gap-1.5">
+                    <Tag className="w-3.5 h-3.5 text-amber-500" />
                     Tags ({filteredResults.tags.length})
                   </span>
                   <div className="flex flex-wrap gap-2 mt-1.5 px-2">

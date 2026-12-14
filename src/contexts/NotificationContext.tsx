@@ -169,15 +169,15 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           <div
             key={toast.id}
             role="status"
-            className="pointer-events-auto flex items-start gap-3 pl-3.5 pr-2.5 py-3 rounded-[18px] bg-surface border border-line shadow-lg text-sm font-semibold text-fg transition-all transform translate-y-0"
+            className="pointer-events-auto flex items-start gap-3 pl-3.5 pr-2.5 py-3 rounded-[18px] bg-white border border-slate-200 shadow-lg text-sm font-semibold text-slate-900 transition-all transform translate-y-0"
           >
             <span
               aria-hidden="true"
               className={`w-8 h-8 rounded-[10px] grid place-items-center shrink-0 text-[15px] font-extrabold ${
                 toast.type === 'success'
-                  ? 'bg-success-soft text-success'
+                  ? 'bg-emerald-50 text-emerald-600'
                   : toast.type === 'error'
-                  ? 'bg-danger-soft text-danger'
+                  ? 'bg-rose-50 text-rose-600'
                   : 'bg-brand-100 text-brand-600'
               }`}
             >
@@ -187,7 +187,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             <button
               onClick={() => removeToast(toast.id)}
               aria-label="Fechar aviso"
-              className="w-7 h-7 grid place-items-center shrink-0 text-fg-subtle hover:text-fg hover:bg-hover text-xs rounded-full"
+              className="w-7 h-7 grid place-items-center shrink-0 text-slate-500 hover:text-slate-900 hover:bg-slate-100 text-xs rounded-full"
             >
               ✕
             </button>

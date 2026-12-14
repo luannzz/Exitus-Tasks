@@ -78,10 +78,10 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
           <div className="py-16 text-center space-y-4">
             <div className="w-12 h-12 rounded-full border-4 border-brand-200 border-t-brand-600 animate-spin mx-auto" />
             <div>
-              <h4 className="text-sm font-semibold text-fg">
+              <h4 className="text-sm font-semibold text-slate-800">
                 O Gemini está analisando o status de todas as tarefas...
               </h4>
-              <p className="text-xs text-fg-subtle mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 Avaliando prazos, gargalos e entregas para montar o briefing executivo.
               </p>
             </div>
@@ -94,11 +94,11 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
                 <span className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
                   Diagnóstico Atual
                 </span>
-                <h4 className="text-base font-bold text-fg mt-0.5">
+                <h4 className="text-base font-bold text-slate-900 mt-0.5">
                   {summary.currentSituation}
                 </h4>
               </div>
-              <p className="text-xs text-fg-muted max-w-md leading-relaxed">
+              <p className="text-xs text-slate-600 max-w-md leading-relaxed">
                 {summary.summary}
               </p>
             </div>
@@ -111,7 +111,7 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
                   <CheckCircle2 className="w-4 h-4 text-brand-600" />
                   <span>Prioridades do Ciclo</span>
                 </h5>
-                <ul className="space-y-1.5 text-xs text-fg-muted">
+                <ul className="space-y-1.5 text-xs text-slate-700">
                   {summary.keyPriorities && summary.keyPriorities.length > 0 ? (
                     summary.keyPriorities.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-1.5">
@@ -120,7 +120,7 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
                       </li>
                     ))
                   ) : (
-                    <li className="text-fg-placeholder italic">Nenhuma prioridade urgente no momento.</li>
+                    <li className="text-slate-400 italic">Nenhuma prioridade urgente no momento.</li>
                   )}
                 </ul>
               </div>
@@ -128,13 +128,13 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
               {/* Strategic Recommendations */}
               <div className="p-4 rounded-xl border border-amber-100 bg-amber-50/40 space-y-2">
                 <h5 className="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Lightbulb className="w-4 h-4 text-warning" />
+                  <Lightbulb className="w-4 h-4 text-amber-600" />
                   <span>Recomendações Práticas</span>
                 </h5>
-                <ul className="space-y-1.5 text-xs text-fg-muted">
+                <ul className="space-y-1.5 text-xs text-slate-700">
                   {summary.recommendations.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-1.5">
-                      <span className="text-warning font-bold">•</span>
+                      <span className="text-amber-500 font-bold">•</span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -143,16 +143,16 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
             </div>
 
             {/* Strategic Recommendations */}
-            <div className="p-4 rounded-xl border border-brand-100 bg-surface shadow-card space-y-2">
+            <div className="p-4 rounded-xl border border-brand-100 bg-white shadow-2xs space-y-2">
               <h5 className="text-xs font-bold text-brand-900 uppercase tracking-wider flex items-center gap-1.5">
                 <Lightbulb className="w-4 h-4 text-brand-600" />
                 <span>Recomendações Práticas da IA</span>
               </h5>
-              <div className="space-y-2 text-xs text-fg-muted">
+              <div className="space-y-2 text-xs text-slate-700">
                 {summary.recommendations.map((rec, idx) => (
                   <div
                     key={idx}
-                    className="p-2.5 rounded-lg bg-surface-sunken border border-divider font-medium"
+                    className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 font-medium"
                   >
                     {rec}
                   </div>
@@ -161,11 +161,11 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
             </div>
 
             {/* Actions */}
-            <div className="flex items-center justify-between pt-2 border-t border-divider">
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={generate}
-                className="inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-brand-600 font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-brand-600 font-semibold transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Regerar Análise</span>
@@ -175,7 +175,7 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
                 <button
                   type="button"
                   onClick={copyToClipboard}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-surface-sunken hover:bg-slate-200 text-fg-muted transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>Copiar Briefing</span>
@@ -183,7 +183,7 @@ ${summary.recommendations.map((r) => `- ${r}`).join('\n')}`;
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-1.5 rounded-full text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary transition-colors"
+                  className="px-4 py-1.5 rounded-full text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white transition-colors"
                 >
                   Fechar
                 </button>

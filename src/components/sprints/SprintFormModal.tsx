@@ -108,7 +108,7 @@ export const SprintFormModal: React.FC<Props> = ({ isOpen, onClose, sprint, onSa
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className={labelClass} htmlFor="sprint-name">
-            Nome da sprint <span className="text-danger">*</span>
+            Nome da sprint <span className="text-rose-500">*</span>
           </label>
           <input
             id="sprint-name"
@@ -138,13 +138,13 @@ export const SprintFormModal: React.FC<Props> = ({ isOpen, onClose, sprint, onSa
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={labelClass} htmlFor="sprint-start">
-              Início <span className="text-danger">*</span>
+              Início <span className="text-rose-500">*</span>
             </label>
             <input id="sprint-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputClass} />
           </div>
           <div>
             <label className={labelClass} htmlFor="sprint-end">
-              Encerramento <span className="text-danger">*</span>
+              Encerramento <span className="text-rose-500">*</span>
             </label>
             <input id="sprint-end" type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} className={inputClass} />
           </div>
@@ -152,7 +152,7 @@ export const SprintFormModal: React.FC<Props> = ({ isOpen, onClose, sprint, onSa
 
         <fieldset>
           <legend className={labelClass}>
-            Projetos envolvidos <span className="text-danger">*</span>
+            Projetos envolvidos <span className="text-rose-500">*</span>
           </legend>
           <div className="flex flex-wrap gap-2">
             {activeProjects.map((p) => {
@@ -167,7 +167,7 @@ export const SprintFormModal: React.FC<Props> = ({ isOpen, onClose, sprint, onSa
                   title={locked ? 'Há demandas deste projeto na sprint' : undefined}
                   onClick={() => setProjectIds((l) => toggle(l, p.id))}
                   className={`inline-flex items-center gap-2 h-8 px-3 rounded-full border text-xs font-semibold transition-colors ${
-                    on ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-line bg-surface text-fg-muted hover:bg-hover'
+                    on ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   } disabled:cursor-not-allowed`}
                 >
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.color || '#6366f1' }} />
@@ -181,13 +181,13 @@ export const SprintFormModal: React.FC<Props> = ({ isOpen, onClose, sprint, onSa
 
         <fieldset>
           <legend className={labelClass}>Participantes</legend>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-48 overflow-y-auto rounded-lg border border-line p-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-1.5">
             {members.map((m) => {
               const on = participantIds.includes(m.userId);
               return (
                 <label
                   key={m.userId}
-                  className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 cursor-pointer text-xs ${on ? 'bg-brand-50' : 'hover:bg-hover'}`}
+                  className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 cursor-pointer text-xs ${on ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
                 >
                   <input
                     type="checkbox"
@@ -196,7 +196,7 @@ export const SprintFormModal: React.FC<Props> = ({ isOpen, onClose, sprint, onSa
                     className="accent-brand-600"
                   />
                   <Avatar name={m.displayName} photoURL={m.photoURL} size="xs" />
-                  <span className="truncate font-medium text-fg-muted">{m.displayName}</span>
+                  <span className="truncate font-medium text-slate-700">{m.displayName}</span>
                 </label>
               );
             })}
@@ -204,14 +204,14 @@ export const SprintFormModal: React.FC<Props> = ({ isOpen, onClose, sprint, onSa
         </fieldset>
 
         {submitted && errors.length > 0 && (
-          <ul className="rounded-lg border border-rose-200 bg-danger-soft px-3 py-2 text-xs text-danger-fg space-y-0.5" role="alert">
+          <ul className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 space-y-0.5" role="alert">
             {errors.map((err) => (
               <li key={err}>{err}</li>
             ))}
           </ul>
         )}
 
-        <div className="flex items-center justify-end gap-2 pt-4 border-t border-divider">
+        <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
           <button type="button" onClick={onClose} className={ghostBtn}>
             Cancelar
           </button>

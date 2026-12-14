@@ -96,7 +96,7 @@ export const AddExistingTasksModal: React.FC<{ isOpen: boolean; onClose: () => v
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-fg-placeholder absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -115,13 +115,13 @@ export const AddExistingTasksModal: React.FC<{ isOpen: boolean; onClose: () => v
             ))}
           </select>
         </div>
-        <label className="inline-flex items-center gap-2 text-xs text-fg-muted">
+        <label className="inline-flex items-center gap-2 text-xs text-slate-600">
           <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} className="accent-brand-600" />
           Mostrar tarefas concluídas
         </label>
 
-        <ul className="max-h-[45vh] overflow-y-auto rounded-xl border border-line divide-y divide-divider">
-          {candidates.length === 0 && <li className="py-10 text-center text-xs text-fg-placeholder">Nenhuma tarefa encontrada.</li>}
+        <ul className="max-h-[45vh] overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+          {candidates.length === 0 && <li className="py-10 text-center text-xs text-slate-400">Nenhuma tarefa encontrada.</li>}
           {candidates.map((t: Task) => {
             const inOther = !!t.sprintId;
             const checked = selected.includes(t.id);
@@ -136,23 +136,23 @@ export const AddExistingTasksModal: React.FC<{ isOpen: boolean; onClose: () => v
                     className="accent-brand-600"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-fg truncate">{t.title}</span>
-                    <span className="block text-[11px] text-fg-placeholder truncate">
+                    <span className="block text-sm font-semibold text-slate-800 truncate">{t.title}</span>
+                    <span className="block text-[11px] text-slate-400 truncate">
                       {projectName(t.projectId)}
                       {t.assigneeName ? ` · ${t.assigneeName}` : ''}
                       {inOther ? ` · já está na sprint "${sprintName(t.sprintId!) || 'outra sprint'}"` : ''}
                     </span>
                   </span>
                   <PriorityBadge priority={t.priority} size="sm" />
-                  {t.dueDate && <span className="text-[11px] text-fg-subtle shrink-0">{formatCalendarDate(t.dueDate)}</span>}
+                  {t.dueDate && <span className="text-[11px] text-slate-500 shrink-0">{formatCalendarDate(t.dueDate)}</span>}
                 </label>
               </li>
             );
           })}
         </ul>
 
-        <div className="flex items-center justify-between gap-2 pt-3 border-t border-divider">
-          <span className="text-xs text-fg-subtle">{selected.length} selecionada(s)</span>
+        <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <span className="text-xs text-slate-500">{selected.length} selecionada(s)</span>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} className={ghostBtn}>
               Cancelar
@@ -200,12 +200,12 @@ export const TransferTaskModal: React.FC<{ isOpen: boolean; onClose: () => void;
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Mover para outra sprint" maxWidth="md">
       <div className="space-y-4">
-        <p className="text-sm text-fg-muted">
-          <strong className="text-fg">{task?.title}</strong> sai de "{sprint.name}" e passa para a sprint escolhida. A tarefa é a mesma: projeto,
+        <p className="text-sm text-slate-600">
+          <strong className="text-slate-900">{task?.title}</strong> sai de "{sprint.name}" e passa para a sprint escolhida. A tarefa é a mesma: projeto,
           responsável, prazo e histórico não mudam.
         </p>
         {targets.length === 0 ? (
-          <p className="rounded-lg bg-warning-soft border border-amber-200 px-3 py-2 text-xs text-warning-fg">
+          <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
             Não há outra sprint planejada ou em andamento. Crie a próxima sprint primeiro.
           </p>
         ) : (
@@ -216,7 +216,7 @@ export const TransferTaskModal: React.FC<{ isOpen: boolean; onClose: () => void;
             <SprintSelect id="transfer-target" value={target} onChange={setTarget} options={targets} emptyLabel="Escolha uma sprint" />
           </div>
         )}
-        <div className="flex justify-end gap-2 pt-3 border-t border-divider">
+        <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
           <button type="button" onClick={onClose} className={ghostBtn}>
             Cancelar
           </button>
@@ -270,13 +270,13 @@ export const CloseSprintModal: React.FC<{ isOpen: boolean; onClose: () => void; 
     <Modal isOpen={isOpen} onClose={onClose} title="Encerrar sprint" description={`${sprint.name} · ${formatSprintPeriod(sprint)}`} maxWidth="xl">
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-success-soft px-4 py-3">
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-success-fg">Concluídas</p>
-            <p className="text-2xl font-extrabold text-success-fg tabular-nums">{doneCount}</p>
+          <div className="rounded-xl bg-emerald-50 px-4 py-3">
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-700">Concluídas</p>
+            <p className="text-2xl font-extrabold text-emerald-700 tabular-nums">{doneCount}</p>
           </div>
-          <div className="rounded-xl bg-warning-soft px-4 py-3">
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-warning-fg">Pendentes</p>
-            <p className="text-2xl font-extrabold text-warning-fg tabular-nums">{pending.length}</p>
+          <div className="rounded-xl bg-amber-50 px-4 py-3">
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-amber-700">Pendentes</p>
+            <p className="text-2xl font-extrabold text-amber-700 tabular-nums">{pending.length}</p>
           </div>
         </div>
 
@@ -294,11 +294,11 @@ export const CloseSprintModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                 emptyLabel="Não transferir (ficam registradas nesta sprint)"
               />
               {targets.length === 0 && (
-                <p className="mt-1 text-[11px] text-fg-subtle">Para transferir, crie antes a próxima sprint.</p>
+                <p className="mt-1 text-[11px] text-slate-500">Para transferir, crie antes a próxima sprint.</p>
               )}
             </div>
             {target && (
-              <ul className="max-h-56 overflow-y-auto rounded-xl border border-line divide-y divide-divider">
+              <ul className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
                 {pending.map((t) => {
                   const checked = selected.includes(t.id);
                   return (
@@ -311,8 +311,8 @@ export const CloseSprintModal: React.FC<{ isOpen: boolean; onClose: () => void; 
                           className="accent-brand-600"
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-fg truncate">{t.title}</span>
-                          <span className="block text-[11px] text-fg-placeholder">{projectName(t.projectId)}</span>
+                          <span className="block text-sm font-semibold text-slate-800 truncate">{t.title}</span>
+                          <span className="block text-[11px] text-slate-400">{projectName(t.projectId)}</span>
                         </span>
                       </label>
                     </li>
@@ -323,11 +323,11 @@ export const CloseSprintModal: React.FC<{ isOpen: boolean; onClose: () => void; 
           </>
         )}
 
-        <p className="text-xs text-fg-subtle">
+        <p className="text-xs text-slate-500">
           As tarefas concluídas continuam registradas nesta sprint. Depois de encerrada, a sprint não recebe novas demandas, mas pode ser reaberta.
         </p>
 
-        <div className="flex justify-end gap-2 pt-3 border-t border-divider">
+        <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
           <button type="button" onClick={onClose} className={ghostBtn}>
             Cancelar
           </button>

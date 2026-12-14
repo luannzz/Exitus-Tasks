@@ -21,26 +21,26 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
     md: 'h-2.5',
   }[size];
 
-  // Barra do DS: trilho suave, preenchimento em degradê Azul → Anil; 100% em sucesso
+  // Barra do DS: trilho Brisa, preenchimento em degradê Azul Exitus → Anil
   const barColor = safeProgress === 100
-    ? 'bg-success'
+    ? 'bg-emerald-500'
     : {
-        blue: 'bg-gradient-to-r from-accent to-primary',
-        emerald: 'bg-success',
-        amber: 'bg-warning',
-        brand: 'bg-gradient-to-r from-accent to-primary',
+        blue: 'bg-gradient-to-r from-brand-400 to-brand-600',
+        emerald: 'bg-emerald-500',
+        amber: 'bg-amber-500',
+        brand: 'bg-gradient-to-r from-brand-400 to-brand-600',
       }[color];
 
   return (
     <div className="flex items-center gap-2 w-full">
-      <div className={`w-full bg-primary-soft rounded-pill overflow-hidden ${heightClasses}`}>
+      <div className={`w-full bg-brand-100 rounded-full overflow-hidden ${heightClasses}`}>
         <div
-          className={`${barColor} ${heightClasses} rounded-pill transition-all duration-300 ease-out`}
+          className={`${barColor} ${heightClasses} rounded-full transition-all duration-300 ease-out`}
           style={{ width: `${safeProgress}%` }}
         />
       </div>
       {showText && (
-        <span className="text-badge text-fg-muted tabular-nums whitespace-nowrap min-w-[2.5rem] text-right">
+        <span className="text-xs font-bold text-slate-600 tabular-nums whitespace-nowrap min-w-[2.5rem] text-right">
           {safeProgress}%
         </span>
       )}

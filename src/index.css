@@ -1,202 +1,48 @@
 @import "tailwindcss";
-@import "./styles/tokens.css";
-
-/* dark: vale com o tema escuro escolhido (data-theme="dark" no <html>). */
-@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /*
- * Estilos globais do Prisma.
+ * Exitus Design System 2.0 aplicado ao Prisma.
+ * Fonte: "Exitus · Identidade & Design System 2.0" (tokens :root do documento).
  *
- * Os valores visuais vêm de src/styles/tokens.css (design system Clay.ton,
- * temas claro e escuro). Este arquivo:
- *   - expõe os tokens semânticos como utilitários do Tailwind (@theme inline);
- *   - mantém as escalas antigas (brand, slate, emerald, rose/red, amber/orange,
- *     blue), remapeadas desde o Exitus DS 2.0, para os componentes que ainda as
- *     usam. A escala brand/blue segue a paleta do Clay.ton (Névoa, Céu, Azul,
- *     Anil, Marinho). Componentes novos ou migrados usam os semânticos.
+ * As escalas utilitárias do Tailwind (brand, slate, emerald, rose/red,
+ * amber/orange, blue) são remapeadas para os tons oficiais, de modo que todas
+ * as telas herdam a identidade sem mudar classes nem lógica dos componentes.
  */
-
-/*
- * Utilitários semânticos (seguem o tema ativo):
- *   cores   bg-canvas bg-surface bg-surface-raised bg-surface-sunken bg-overlay
- *           border-line border-line-strong divide-divider
- *           text-fg text-fg-muted text-fg-subtle text-fg-inverse text-link
- *           bg-primary hover:bg-primary-hover text-on-primary bg-primary-soft text-primary-soft-fg
- *           bg-secondary hover:bg-secondary-hover text-secondary-fg border-secondary-border
- *           bg-hover bg-selected ring-focus
- *           (bg|text|border)-(success|warning|danger|info)[-soft|-fg]
- *           bg-disabled text-disabled-fg
- *   texto   text-display text-title text-section text-subtitle text-body text-body-sm
- *           text-button text-label text-badge text-overline text-micro
- *   raios   rounded-thumb(8) rounded-tooltip(10) rounded-field(12) rounded-item(16)
- *           rounded-tile(20) rounded-card(24) rounded-panel(28) rounded-modal(36) rounded-pill
- *   sombras shadow-card shadow-hover shadow-raised shadow-popover shadow-focus
- *   espaço  p-page gap-section p-card p-card-lg gap-stack gap-inline gap-tight gap-field gap-form gap-grid
- */
-@theme inline {
-  --color-canvas: var(--ds-canvas);
-  --color-surface: var(--ds-surface);
-  --color-surface-raised: var(--ds-surface-raised);
-  --color-surface-sunken: var(--ds-surface-sunken);
-  --color-overlay: var(--ds-overlay);
-
-  --color-line: var(--ds-border);
-  --color-line-strong: var(--ds-border-strong);
-  --color-divider: var(--ds-divider);
-
-  --color-fg: var(--ds-fg);
-  --color-fg-muted: var(--ds-fg-muted);
-  --color-fg-subtle: var(--ds-fg-subtle);
-  --color-fg-placeholder: var(--ds-fg-placeholder);
-  --color-fg-inverse: var(--ds-fg-inverse);
-  --color-link: var(--ds-link);
-
-  --color-primary: var(--ds-primary);
-  --color-primary-hover: var(--ds-primary-hover);
-  --color-on-primary: var(--ds-on-primary);
-  --color-primary-soft: var(--ds-primary-soft);
-  --color-primary-soft-fg: var(--ds-primary-soft-fg);
-
-  --color-secondary: var(--ds-secondary);
-  --color-secondary-hover: var(--ds-secondary-hover);
-  --color-secondary-fg: var(--ds-secondary-fg);
-  --color-secondary-border: var(--ds-secondary-border);
-
-  --color-accent: var(--ds-azul);            /* destaque leve: borda de hover */
-  --color-hover: var(--ds-hover);
-  --color-selected: var(--ds-selected);
-  --color-focus: var(--ds-focus);
-
-  --color-success: var(--ds-success);
-  --color-success-soft: var(--ds-success-soft);
-  --color-success-fg: var(--ds-success-fg);
-  --color-warning: var(--ds-warning);
-  --color-warning-soft: var(--ds-warning-soft);
-  --color-warning-fg: var(--ds-warning-fg);
-  --color-danger: var(--ds-danger);
-  --color-danger-soft: var(--ds-danger-soft);
-  --color-danger-fg: var(--ds-danger-fg);
-  --color-info: var(--ds-info);
-  --color-info-soft: var(--ds-info-soft);
-  --color-info-fg: var(--ds-info-fg);
-
-  --color-disabled: var(--ds-disabled);
-  --color-disabled-fg: var(--ds-disabled-fg);
-
-  /*
-   * Tipografia (escala do Clay.ton). Densidade: em Kanban, Lista, tabelas e
-   * painéis de tarefa o texto corrido é text-body-sm (14px); text-body (16px)
-   * fica para leitura longa (descrições, comentários, páginas de conteúdo).
-   */
-  --text-display: 36px;
-  --text-display--line-height: 40px;
-  --text-display--font-weight: 600;
-  --text-display--letter-spacing: -0.01em;
-  --text-title: 28px;
-  --text-title--line-height: 32px;
-  --text-title--font-weight: 600;
-  --text-section: 20px;
-  --text-section--line-height: 28px;
-  --text-section--font-weight: 600;
-  --text-subtitle: 16px;
-  --text-subtitle--line-height: 22px;
-  --text-subtitle--font-weight: 600;
-  --text-body: 16px;
-  --text-body--line-height: 24px;
-  --text-body--font-weight: 400;
-  --text-body-sm: 14px;
-  --text-body-sm--line-height: 20px;
-  --text-body-sm--font-weight: 400;
-  --text-button: 14px;
-  --text-button--line-height: 20px;
-  --text-button--font-weight: 600;
-  --text-label: 13px;
-  --text-label--line-height: 18px;
-  --text-label--font-weight: 600;
-  --text-badge: 12px;
-  --text-badge--line-height: 16px;
-  --text-badge--font-weight: 600;
-  --text-overline: 12px;
-  --text-overline--line-height: 16px;
-  --text-overline--font-weight: 600;
-  --text-overline--letter-spacing: 0.06em;
-  --text-micro: 11px;
-  --text-micro--line-height: 14px;
-  --text-micro--font-weight: 600;
-
-  /* Raios */
-  --radius-thumb: var(--ds-radius-8);
-  --radius-tooltip: var(--ds-radius-10);
-  --radius-field: var(--ds-radius-12);
-  --radius-item: var(--ds-radius-16);
-  --radius-tile: var(--ds-radius-20);
-  --radius-card: var(--ds-radius-24);
-  --radius-panel: var(--ds-radius-28);
-  --radius-modal: var(--ds-radius-36);
-  --radius-pill: var(--ds-radius-pill);
-
-  /* Sombras e foco */
-  --shadow-card: var(--ds-shadow-card);
-  --shadow-hover: var(--ds-shadow-hover);
-  --shadow-raised: var(--ds-shadow-raised);
-  --shadow-popover: var(--ds-shadow-popover);
-  --shadow-focus: var(--ds-focus-ring);
-
-  /*
-   * Espaçamento semântico, em múltiplos de 4px (a escala numérica do Tailwind,
-   * p-1 = 4px, continua valendo). Valores contidos: o Prisma é denso.
-   */
-  --spacing-tight: 4px;     /* ícone e texto, itens de um grupo */
-  --spacing-field: 6px;     /* rótulo e campo */
-  --spacing-inline: 8px;    /* chips, botões lado a lado */
-  --spacing-stack: 12px;    /* elementos empilhados num cartão */
-  --spacing-grid: 12px;     /* entre cartões */
-  --spacing-card: 16px;     /* padding de cartão e coluna */
-  --spacing-form: 16px;     /* entre campos de formulário */
-  --spacing-card-lg: 20px;  /* padding de modal e painel */
-  --spacing-section: 24px;  /* entre seções da página */
-  --spacing-page: 24px;     /* margem da página (o Clay.ton usa 40px; 24px preserva a densidade) */
-
-  --font-ds: var(--ds-font-sans);
-  --ease-ds: var(--ds-ease);
-}
-
 @theme {
-  /* Escala azul — Névoa 50 … Meia-noite 950, alinhada ao Clay.ton (Céu 200, Azul 400, Anil 600, Marinho 800) */
-  --color-brand-50: #F5F7FF;   /* Névoa */
-  --color-brand-100: #EAF0FF;
-  --color-brand-200: #DBE7FF;  /* Céu */
-  --color-brand-300: #B5CEFF;
-  --color-brand-400: #86ABF8;  /* Azul */
-  --color-brand-500: #6A8FF0;
-  --color-brand-600: #2D56D4;  /* Anil — ação */
-  --color-brand-700: #2B4FBC;
-  --color-brand-800: #2C489F;  /* Marinho */
-  --color-brand-900: #162C75;
-  --color-brand-950: #0A1233;
+  /* Escala Exitus — Névoa 50 … Meia-noite 950 (Azul Exitus = 400, Anil = 600) */
+  --color-brand-50: #F4F7FC;   /* Névoa */
+  --color-brand-100: #E9EFFD;  /* Brisa */
+  --color-brand-200: #CDDEFD;  /* Céu */
+  --color-brand-300: #A9C6FC;
+  --color-brand-400: #81ABFA;  /* Azul Exitus */
+  --color-brand-500: #5A8BF2;
+  --color-brand-600: #3B6AE0;  /* Anil — ação */
+  --color-brand-700: #2D53BA;
+  --color-brand-800: #243F8A;  /* Marinho */
+  --color-brand-900: #162C75;  /* Noite */
+  --color-brand-950: #0A1233;  /* Meia-noite */
 
-  --color-blue-50: #F5F7FF;
-  --color-blue-100: #EAF0FF;
-  --color-blue-200: #DBE7FF;
-  --color-blue-300: #B5CEFF;
-  --color-blue-400: #86ABF8;
-  --color-blue-500: #6A8FF0;
-  --color-blue-600: #2D56D4;
-  --color-blue-700: #2B4FBC;
-  --color-blue-800: #2C489F;
+  --color-blue-50: #F4F7FC;
+  --color-blue-100: #E9EFFD;
+  --color-blue-200: #CDDEFD;
+  --color-blue-300: #A9C6FC;
+  --color-blue-400: #81ABFA;
+  --color-blue-500: #5A8BF2;
+  --color-blue-600: #3B6AE0;
+  --color-blue-700: #2D53BA;
+  --color-blue-800: #243F8A;
   --color-blue-900: #162C75;
   --color-blue-950: #0A1233;
 
-  /* Nomes da paleta, para uso direto (valores do tema claro) */
-  --color-exitus: #86ABF8;
-  --color-anil: #2D56D4;
-  --color-marinho: #2C489F;
-  --color-noite: #030324;
+  /* Nomes do manual, para uso direto */
+  --color-exitus: #81ABFA;
+  --color-anil: #3B6AE0;
+  --color-noite: #162C75;
   --color-noite-suave: #223A82;
   --color-grafite: #2E2E32;
-  --color-nevoa: #F5F7FF;
-  --color-brisa: #EAF0FF;
-  --color-ceu: #DBE7FF;
+  --color-nevoa: #F4F7FC;
+  --color-brisa: #E9EFFD;
+  --color-ceu: #CDDEFD;
   --color-linha: #DCE4F5;
   --color-linha-forte: #C3D1EE;
 
@@ -210,8 +56,7 @@
   --color-slate-600: #5B5C66;  /* Grafite 2 */
   --color-slate-700: #45464F;
   --color-slate-800: #36373D;
-  /* Etapa 2: o texto principal passa a ser Noite, como no Clay.ton (era o Grafite #2E2E32) */
-  --color-slate-900: #030324;
+  --color-slate-900: #2E2E32;  /* Grafite */
   --color-slate-950: #1F1F23;
 
   /* Sucesso (--sucesso #17804F / --sucesso-bg #E3F4EB) */
@@ -280,17 +125,8 @@
   --color-prisma-ink: oklch(20.8% 0.042 265.755);
   --font-prisma: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
-  /* Tipografia: tudo é Outfit (mesma pilha de --ds-font-sans) */
+  /* Tipografia: tudo é Outfit */
   --font-sans: 'Outfit', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-
-  /*
-   * Pesos (Etapa 2): o Clay.ton usa só 400 e 600. font-bold, font-extrabold e
-   * font-black passam a 600 sem mexer nas classes das telas. O logo do Prisma
-   * fixa o próprio peso (font-[800]) e não é afetado.
-   */
-  --font-weight-bold: 600;
-  --font-weight-extrabold: 600;
-  --font-weight-black: 600;
 
   /* Raios: --r-sm 10 · --r-md 16 · --r-lg 24 (cards) · banner 32 */
   --radius-md: 10px;
@@ -307,144 +143,55 @@
   --shadow-lg: 0 2px 4px rgba(36, 63, 138, 0.06), 0 16px 36px rgba(36, 63, 138, 0.12);
   --shadow-xl: 0 4px 8px rgba(36, 63, 138, 0.06), 0 24px 48px rgba(36, 63, 138, 0.14);
   --shadow-2xl: 0 8px 16px rgba(10, 18, 51, 0.08), 0 32px 64px rgba(10, 18, 51, 0.2);
-  --shadow-acao: 0 6px 16px rgba(45, 86, 212, 0.3);
-  --shadow-selo: 0 10px 24px rgba(45, 86, 212, 0.28), 0 2px 6px rgba(45, 86, 212, 0.18);
+  --shadow-acao: 0 6px 16px rgba(59, 106, 224, 0.3);
+  --shadow-selo: 0 10px 24px rgba(59, 106, 224, 0.28), 0 2px 6px rgba(59, 106, 224, 0.18);
 
   --ease-exitus: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/*
- * Tema escuro: rede de segurança para as paletas legadas.
- * As telas usam os utilitários semânticos (bg-surface, text-fg...), que já
- * trocam de valor pelos tokens. O que ainda usa a escala slate/brand/verde/
- * vermelho/âmbar (selos, trilhas, ícones) é remapeado aqui: tons claros viram
- * véus translúcidos e tons escuros de texto viram tons claros. Os tons médios
- * (400–600 de verde/vermelho/âmbar) ficam como estão, porque são preenchimentos
- * com texto branco.
- */
-:root[data-theme='dark'] {
-  --color-slate-50: #0C1342;
-  --color-slate-100: rgba(255, 255, 255, 0.06);
-  --color-slate-200: rgba(255, 255, 255, 0.12);
-  --color-slate-300: #4A5178;
-  --color-slate-400: #7C82A0;
-  --color-slate-500: #959BB5;
-  --color-slate-600: #C5CBE0;
-  --color-slate-700: #D5DAEA;
-  --color-slate-800: #E8ECF7;
-  --color-slate-900: #F5F7FF;
-
-  --color-brand-50: rgba(127, 168, 255, 0.10);
-  --color-brand-100: rgba(127, 168, 255, 0.16);
-  --color-brand-200: rgba(127, 168, 255, 0.26);
-  --color-brand-300: rgba(127, 168, 255, 0.42);
-  --color-brand-600: #7FA8FF;
-  --color-brand-700: #A9C4FF;
-  --color-brand-800: #C2D5FF;
-  --color-brand-900: #DBE7FF;
-  --color-brand-950: #F5F7FF;
-  --color-blue-50: var(--color-brand-50);
-  --color-blue-100: var(--color-brand-100);
-  --color-blue-200: var(--color-brand-200);
-  --color-blue-700: var(--color-brand-700);
-
-  --color-emerald-50: rgba(76, 200, 138, 0.12);
-  --color-emerald-100: rgba(76, 200, 138, 0.18);
-  --color-emerald-200: rgba(76, 200, 138, 0.30);
-  --color-emerald-700: #94EBB9;
-  --color-emerald-800: #A8F0C6;
-  --color-emerald-900: #C4F5D8;
-  --color-rose-50: rgba(240, 96, 110, 0.12);
-  --color-rose-100: rgba(240, 96, 110, 0.18);
-  --color-rose-200: rgba(240, 96, 110, 0.30);
-  --color-rose-700: #FFB3BC;
-  --color-rose-800: #FFC4CB;
-  --color-rose-900: #FFD6DB;
-  --color-red-50: var(--color-rose-50);
-  --color-red-100: var(--color-rose-100);
-  --color-amber-50: rgba(240, 164, 58, 0.12);
-  --color-amber-100: rgba(240, 164, 58, 0.18);
-  --color-amber-200: rgba(240, 164, 58, 0.30);
-  --color-amber-700: #FFD08A;
-  --color-amber-800: #FFDCA6;
-  --color-amber-900: #FFE6BF;
-  --color-amber-950: #FFF0D6;
-  --color-violet-50: rgba(167, 139, 250, 0.12);
-  --color-violet-100: rgba(167, 139, 250, 0.18);
-  --color-violet-700: #D4C6FF;
-  --color-purple-50: rgba(192, 132, 252, 0.12);
-  --color-purple-100: rgba(192, 132, 252, 0.18);
-  --color-violet-200: rgba(167, 139, 250, 0.30);
-  --color-violet-800: #E0D6FF;
-  --color-sky-50: rgba(56, 189, 248, 0.12);
-  --color-sky-200: rgba(56, 189, 248, 0.30);
-  --color-sky-800: #BAE6FD;
-  --color-red-200: var(--color-rose-200);
-  --color-red-700: var(--color-rose-700);
-  --color-orange-50: rgba(251, 146, 60, 0.12);
-  --color-orange-200: rgba(251, 146, 60, 0.30);
-  --color-orange-700: #FED7AA;
-  --color-blue-600: var(--color-brand-600);
-  --color-purple-700: #E2C8FF;
-}
-
 @layer base {
   :root {
-    /* Alias de compatibilidade: o anel de foco vem dos tokens */
-    --sombra-foco: var(--ds-focus-ring);
+    --grade-pontos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='1.1' fill='%23BFCBEC'/%3E%3C/svg%3E");
+    --sombra-foco: 0 0 0 3px #FFFFFF, 0 0 0 5px #3B6AE0;
+    color-scheme: light;
   }
 
-  /* Fundo de luz do Clay.ton (Etapa 2): manchas azul e lilás sobre degradê,
-     fixo atrás de todo o app. Cores em tokens.css (--ds-blob-*, --ds-glow-*). */
+  /* O fundo é da marca: Névoa com grade de pontos de 22px, fixa, sem vinheta */
   body {
-    background-color: var(--ds-canvas);
-    /* Texto padrão ainda no Grafite dos componentes atuais (text-slate-900);
-       migra para var(--ds-fg) junto com os componentes. */
-    color: var(--color-slate-900);
+    background-color: #F4F7FC;
+    background-image: var(--grade-pontos);
+    background-size: 22px 22px;
+    background-attachment: fixed;
+    color: #2E2E32;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(42% 38% at 34% 42%, var(--ds-blob-1), transparent 80%),
-      radial-gradient(38% 34% at 72% 70%, var(--ds-blob-2), transparent 80%),
-      radial-gradient(40% 38% at 78% 18%, var(--ds-blob-3), transparent 80%),
-      radial-gradient(44% 42% at 6% 6%, var(--ds-blob-4), transparent 80%),
-      radial-gradient(34% 32% at 20% 88%, var(--ds-blob-5), transparent 80%),
-      linear-gradient(150deg, var(--ds-glow-from) 0%, var(--ds-glow-to) 100%);
-  }
-
   ::selection {
-    background: var(--ds-selected);
-    color: var(--ds-primary-soft-fg);
+    background: #CDDEFD;
+    color: #162C75;
   }
 
   /* Campos brancos, borda --linha-forte, foco em Anil */
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
   textarea,
   select {
-    border-color: var(--ds-border-strong);
+    border-color: #C3D1EE;
   }
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):focus,
   textarea:focus,
   select:focus {
-    border-color: var(--ds-focus);
+    border-color: #3B6AE0;
   }
   input::placeholder,
   textarea::placeholder {
-    color: var(--ds-fg-placeholder);
+    color: #8C93A8;
   }
 
   input[type='checkbox'],
   input[type='radio'] {
-    accent-color: var(--ds-primary);
+    accent-color: #3B6AE0;
   }
 
   button:not(:disabled),
@@ -459,8 +206,8 @@
   }
 }
 
-/* Foco visível: anel duplo (fundo + Anil) de --ds-focus-ring. Fora de @layer
-   para prevalecer sobre utilitários de outline. */
+/* Foco visível: anel duplo branco + Anil (--sombra-foco). Fora de @layer para
+   prevalecer sobre utilitários de outline. */
 :focus-visible {
   outline: none;
   box-shadow: var(--sombra-foco);
@@ -468,7 +215,7 @@
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  box-shadow: var(--ds-focus-ring-field);
+  box-shadow: 0 0 0 4px rgba(59, 106, 224, 0.16);
 }
 
 @layer components {
@@ -479,7 +226,7 @@ select:focus-visible {
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--color-slate-500);
+    color: #6E707C;
   }
 
   /* Título de página — Título 2: 28 / 1.2 · 700 · −1.5% */
@@ -488,69 +235,14 @@ select:focus-visible {
     line-height: 1.2;
     font-weight: 700;
     letter-spacing: -0.015em;
-    color: var(--color-slate-900);
+    color: #2E2E32;
   }
 
-  /*
-   * Campos de formulário do design system (Etapa 2). Classes de componente:
-   * utilitários (w-full, h-9, text-xs...) continuam podendo ajustar.
-   *   ds-input  input, select e textarea (raio 12, borda forte, foco Anil)
-   *   ds-label  rótulo do campo (13px, 600)
-   *   ds-help   texto de ajuda abaixo do campo
-   */
-  .ds-input {
-    display: block;
-    width: 100%;
-    min-height: 40px;
-    padding: 8px 12px;
-    border-radius: var(--ds-radius-12);
-    border: var(--ds-border-width) solid var(--ds-border-strong);
-    background: var(--ds-surface);
-    color: var(--ds-fg);
-    font-size: 14px;
-    line-height: 20px;
-    transition: border-color var(--ds-duration-fast), box-shadow var(--ds-duration-fast);
-  }
-  .ds-input:hover:not(:disabled):not(:focus) {
-    border-color: var(--ds-azul);
-  }
-  .ds-input:focus,
-  .ds-input:focus-visible {
-    outline: none;
-    border-color: var(--ds-focus);
-    box-shadow: var(--ds-focus-ring-field);
-  }
-  .ds-input:disabled {
-    background: var(--ds-disabled);
-    color: var(--ds-disabled-fg);
-    cursor: not-allowed;
-  }
-  .ds-input[aria-invalid='true'] {
-    border-color: var(--ds-danger);
-  }
-  textarea.ds-input {
-    resize: vertical;
-  }
-  .ds-label {
-    display: block;
-    margin-bottom: var(--spacing-field);
-    font-size: 13px;
-    line-height: 18px;
-    font-weight: 600;
-    color: var(--ds-fg-muted);
-  }
-  .ds-help {
-    margin-top: 4px;
-    font-size: 12px;
-    line-height: 16px;
-    color: var(--ds-fg-subtle);
-  }
-
-  /* Card de 24px na superfície do tema, borda e sombra azulada */
+  /* Card branco de 24px, borda #E4EAF7, sombra azulada */
   .ex-card {
-    background: var(--ds-surface);
-    border: var(--ds-border-width) solid var(--ds-border);
-    border-radius: var(--ds-radius-24);
+    background: #FFFFFF;
+    border: 1px solid #E4EAF7;
+    border-radius: 24px;
     box-shadow: var(--shadow-sm);
   }
 }

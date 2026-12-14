@@ -105,12 +105,12 @@ export const AssigneeView: React.FC<AssigneeViewProps> = ({ projectId, tasks, on
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-fg-muted">
+        <p className="text-sm text-slate-600">
           Tarefas não concluídas deste projeto, agrupadas por pessoa responsável.
         </p>
 
         <div className="flex items-center gap-2">
-          <div role="group" aria-label="Modo de exibição" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
+          <div role="group" aria-label="Modo de exibição" className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
             {([
               { id: 'list', label: 'Lista', icon: List },
               { id: 'kanban', label: 'Kanban', icon: Columns3 },
@@ -121,7 +121,7 @@ export const AssigneeView: React.FC<AssigneeViewProps> = ({ projectId, tasks, on
                 aria-pressed={layout === id}
                 onClick={() => setLayout(id)}
                 className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-bold transition-colors ${
-                  layout === id ? 'bg-primary text-on-primary' : 'text-fg-muted hover:bg-brand-50 hover:text-brand-700'
+                  layout === id ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-700'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -133,7 +133,7 @@ export const AssigneeView: React.FC<AssigneeViewProps> = ({ projectId, tasks, on
             value={effectiveFilter}
             onChange={(e) => setFilterAssignee(e.target.value)}
             aria-label="Filtrar por pessoa"
-            className="text-xs font-medium bg-surface border border-line rounded-lg py-2 px-2.5 text-fg-muted focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className="text-xs font-medium bg-white border border-slate-200 rounded-lg py-2 px-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
             <option value="ALL">Todas as pessoas ({activeTasks.length})</option>
             {groups
@@ -153,7 +153,7 @@ export const AssigneeView: React.FC<AssigneeViewProps> = ({ projectId, tasks, on
       </div>
 
       {visibleGroups.length === 0 && (
-        <div className="bg-surface rounded-2xl border border-line shadow-card py-16 text-center text-fg-placeholder text-xs">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm py-16 text-center text-slate-400 text-xs">
           Nenhuma tarefa em aberto neste projeto.
         </div>
       )}
@@ -164,22 +164,22 @@ export const AssigneeView: React.FC<AssigneeViewProps> = ({ projectId, tasks, on
             <section
               key={group.key}
               aria-label={`Tarefas de ${group.name}`}
-              className="flex-shrink-0 w-[85vw] max-w-80 sm:w-80 rounded-xl flex flex-col bg-surface-sunken/70 border border-line"
+              className="flex-shrink-0 w-[85vw] max-w-80 sm:w-80 rounded-xl flex flex-col bg-slate-100/70 border border-slate-200/70"
             >
               <header className="p-3.5 pb-2 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   {group.key === UNASSIGNED ? (
-                    <span className="w-7 h-7 rounded-full bg-slate-200 text-fg-subtle grid place-items-center shrink-0">
+                    <span className="w-7 h-7 rounded-full bg-slate-200 text-slate-500 grid place-items-center shrink-0">
                       <UserX className="w-3.5 h-3.5" />
                     </span>
                   ) : (
                     <Avatar name={group.name} photoURL={group.photoURL} size="sm" />
                   )}
-                  <h2 title={group.name} className="text-sm font-bold text-fg truncate">
+                  <h2 title={group.name} className="text-sm font-bold text-slate-800 truncate">
                     {group.name}
                   </h2>
                 </div>
-                <span className="text-[11px] font-semibold text-fg-placeholder bg-surface/80 px-1.5 py-0.5 rounded-md border border-line shrink-0 tabular-nums">
+                <span className="text-[11px] font-semibold text-slate-400 bg-white/80 px-1.5 py-0.5 rounded-md border border-slate-200/60 shrink-0 tabular-nums">
                   {group.tasks.length}
                 </span>
               </header>
@@ -199,9 +199,9 @@ export const AssigneeView: React.FC<AssigneeViewProps> = ({ projectId, tasks, on
                           onSelectTask(task);
                         }
                       }}
-                      className="group bg-surface p-3.5 rounded-xl border border-line shadow-xs hover:shadow-lg hover:-translate-y-0.5 hover:border-brand-400 transition-all cursor-pointer"
+                      className="group bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs hover:shadow-lg hover:-translate-y-0.5 hover:border-brand-400 transition-all cursor-pointer"
                     >
-                      <h3 className="text-sm font-semibold text-fg group-hover:text-brand-600 transition-colors leading-snug line-clamp-2">
+                      <h3 className="text-sm font-semibold text-slate-900 group-hover:text-brand-600 transition-colors leading-snug line-clamp-2">
                         {task.title}
                       </h3>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -211,32 +211,32 @@ export const AssigneeView: React.FC<AssigneeViewProps> = ({ projectId, tasks, on
 
                       {/* Mesmo critério do Kanban do projeto: tarefa no fluxo não usa subtarefas */}
                       {!task.workflow && task.subtasksCount > 0 && (
-                        <div className="mt-2.5 pt-2 border-t border-divider">
-                          <div className="flex items-center justify-between text-[11px] text-fg-subtle mb-1">
+                        <div className="mt-2.5 pt-2 border-t border-slate-100">
+                          <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1">
                             <span className="flex items-center gap-1">
-                              <CheckSquare className="w-3 h-3 text-fg-placeholder" />
+                              <CheckSquare className="w-3 h-3 text-slate-400" />
                               {task.completedSubtasksCount}/{task.subtasksCount}
                             </span>
-                            <span className="font-semibold text-fg-muted">{task.progress}%</span>
+                            <span className="font-semibold text-slate-600">{task.progress}%</span>
                           </div>
                           <ProgressBar progress={task.progress} size="xs" color="brand" />
                         </div>
                       )}
 
-                      <div className="mt-3 pt-2.5 border-t border-divider flex items-center justify-between gap-2">
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
                         <PriorityBadge priority={task.priority} size="sm" />
                         {task.dueDate && (
                           <span
                             className={`flex items-center gap-1 text-[11px] font-medium ${
                               overdue
-                                ? 'text-danger bg-danger-soft px-1.5 py-0.5 rounded border border-rose-200'
-                                : 'text-fg-subtle'
+                                ? 'text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200'
+                                : 'text-slate-500'
                             }`}
                           >
                             {overdue ? (
-                              <AlertCircle className="w-3 h-3 text-danger" />
+                              <AlertCircle className="w-3 h-3 text-rose-500" />
                             ) : (
-                              <Calendar className="w-3 h-3 text-fg-placeholder" />
+                              <Calendar className="w-3 h-3 text-slate-400" />
                             )}
                             {formatCalendarDate(task.dueDate)}
                           </span>
@@ -256,35 +256,35 @@ export const AssigneeView: React.FC<AssigneeViewProps> = ({ projectId, tasks, on
         {visibleGroups.map((group) => (
           <section
             key={group.key}
-            className="bg-surface rounded-2xl border border-line shadow-card overflow-hidden"
+            className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
           >
-            <header className="px-4 py-3 border-b border-divider bg-surface-sunken/70 flex items-center justify-between gap-3">
+            <header className="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 {group.key === UNASSIGNED ? (
-                  <span className="w-8 h-8 rounded-full bg-slate-200 text-fg-subtle grid place-items-center shrink-0">
+                  <span className="w-8 h-8 rounded-full bg-slate-200 text-slate-500 grid place-items-center shrink-0">
                     <UserX className="w-4 h-4" />
                   </span>
                 ) : (
                   <Avatar name={group.name} photoURL={group.photoURL} size="md" />
                 )}
-                <h2 className="text-sm font-bold text-fg truncate">{group.name}</h2>
+                <h2 className="text-sm font-bold text-slate-900 truncate">{group.name}</h2>
               </div>
               <span className="min-w-[22px] text-center text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 tabular-nums">
                 {group.tasks.length} {group.tasks.length === 1 ? 'tarefa' : 'tarefas'}
               </span>
             </header>
 
-            <div className="divide-y divide-divider">
+            <div className="divide-y divide-slate-100">
                 {group.tasks.map((task) => {
                   const overdue = !!task.dueDate && isCalendarDateBefore(task.dueDate);
                   return (
                     <div
                       key={task.id}
                       onClick={() => onSelectTask(task)}
-                      className="px-4 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 hover:bg-hover transition-colors cursor-pointer group"
+                      className="px-4 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 hover:bg-slate-50/80 transition-colors cursor-pointer group"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-fg group-hover:text-brand-600 truncate">
+                        <p className="text-sm font-semibold text-slate-900 group-hover:text-brand-600 truncate">
                           {task.title}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -296,11 +296,11 @@ export const AssigneeView: React.FC<AssigneeViewProps> = ({ projectId, tasks, on
                       {task.dueDate && (
                         <span
                           className={`text-xs font-semibold flex items-center gap-1 shrink-0 ${
-                            overdue ? 'text-danger bg-danger-soft px-2 py-1 rounded-md' : 'text-fg-subtle'
+                            overdue ? 'text-rose-600 bg-rose-50 px-2 py-1 rounded-md' : 'text-slate-500'
                           }`}
                         >
-                          {overdue && <AlertCircle className="w-3.5 h-3.5 text-danger" />}
-                          <Calendar className="w-3.5 h-3.5 text-fg-placeholder" />
+                          {overdue && <AlertCircle className="w-3.5 h-3.5 text-rose-500" />}
+                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
                           {formatCalendarDate(task.dueDate, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                         </span>
                       )}

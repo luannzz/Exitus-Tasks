@@ -185,15 +185,15 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Control bar: Search + Filter toggles */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface p-3.5 rounded-2xl border border-line shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-fg-placeholder absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Pesquisar tarefas..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface-sunken border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+            className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
           />
         </div>
 
@@ -204,13 +204,13 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors ${
               hasActiveFilters || showFilterBar
                 ? 'bg-brand-50 border-brand-200 text-brand-700'
-                : 'bg-surface border-line text-fg-muted hover:bg-hover'
+                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
             <Filter className="w-3.5 h-3.5" />
             <span>Filtros</span>
             {hasActiveFilters && (
-              <span className="w-2 h-2 rounded-full bg-primary" />
+              <span className="w-2 h-2 rounded-full bg-brand-600" />
             )}
           </button>
 
@@ -218,7 +218,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
             <button
               type="button"
               onClick={clearFilters}
-              className="text-xs text-fg-subtle hover:text-danger p-1.5 rounded-full hover:bg-hover transition-colors"
+              className="text-xs text-slate-500 hover:text-rose-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors"
               title="Limpar todos os filtros"
             >
               <X className="w-3.5 h-3.5" />
@@ -229,17 +229,17 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
 
       {/* Expanded Multi-Filter Bar */}
       {showFilterBar && (
-        <div className="bg-surface-sunken/80 p-4 rounded-xl border border-line space-y-3">
+        <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200 space-y-3">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
             {/* Status */}
             <div>
-              <label className="block text-[10px] font-bold text-fg-subtle uppercase tracking-wider mb-1">
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Status
               </label>
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="w-full text-xs bg-surface border border-line rounded-md p-1.5 text-fg"
+                className="w-full text-xs bg-white border border-slate-200 rounded-md p-1.5 text-slate-800"
               >
                 <option value="ALL">Todos os status</option>
                 {availableStatuses.map((s) => (
@@ -252,13 +252,13 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
 
             {/* Priority */}
             <div>
-              <label className="block text-[10px] font-bold text-fg-subtle uppercase tracking-wider mb-1">
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Prioridade
               </label>
               <select
                 value={filterPriority}
                 onChange={(e) => setFilterPriority(e.target.value)}
-                className="w-full text-xs bg-surface border border-line rounded-md p-1.5 text-fg"
+                className="w-full text-xs bg-white border border-slate-200 rounded-md p-1.5 text-slate-800"
               >
                 <option value="ALL">Todas prioridades</option>
                 <option value="Urgente">Urgente</option>
@@ -270,13 +270,13 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
 
             {/* Assignee */}
             <div>
-              <label className="block text-[10px] font-bold text-fg-subtle uppercase tracking-wider mb-1">
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Responsável
               </label>
               <select
                 value={filterAssignee}
                 onChange={(e) => setFilterAssignee(e.target.value)}
-                className="w-full text-xs bg-surface border border-line rounded-md p-1.5 text-fg"
+                className="w-full text-xs bg-white border border-slate-200 rounded-md p-1.5 text-slate-800"
               >
                 <option value="ALL">Todos os membros</option>
                 {members.map((m) => (
@@ -289,13 +289,13 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
 
             {/* Project */}
             <div>
-              <label className="block text-[10px] font-bold text-fg-subtle uppercase tracking-wider mb-1">
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Projeto
               </label>
               <select
                 value={filterProject}
                 onChange={(e) => setFilterProject(e.target.value)}
-                className="w-full text-xs bg-surface border border-line rounded-md p-1.5 text-fg"
+                className="w-full text-xs bg-white border border-slate-200 rounded-md p-1.5 text-slate-800"
               >
                 <option value="ALL">Todos os projetos</option>
                 {projects.map((p) => (
@@ -308,13 +308,13 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
 
             {/* Tag */}
             <div>
-              <label className="block text-[10px] font-bold text-fg-subtle uppercase tracking-wider mb-1">
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Tag
               </label>
               <select
                 value={filterTag}
                 onChange={(e) => setFilterTag(e.target.value)}
-                className="w-full text-xs bg-surface border border-line rounded-md p-1.5 text-fg"
+                className="w-full text-xs bg-white border border-slate-200 rounded-md p-1.5 text-slate-800"
               >
                 <option value="ALL">Todas as tags</option>
                 {tags.map((tg) => (
@@ -327,14 +327,14 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
           </div>
 
           {/* Quick toggle chips */}
-          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-line">
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/60">
             <button
               type="button"
               onClick={() => setOnlyOverdue(!onlyOverdue)}
               className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors ${
                 onlyOverdue
                   ? 'bg-rose-600 text-white'
-                  : 'bg-surface border border-line text-fg-muted hover:bg-hover'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
               }`}
             >
               ⚠️ Somente Atrasadas
@@ -346,7 +346,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
               className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors ${
                 onlyCompleted
                   ? 'bg-emerald-600 text-white'
-                  : 'bg-surface border border-line text-fg-muted hover:bg-hover'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
               }`}
             >
               ✓ Somente Concluídas
@@ -356,11 +356,11 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
       )}
 
       {/* Structured Table / List View */}
-      <div className="bg-surface rounded-2xl border border-line shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-fg-muted border-collapse">
+          <table className="w-full text-left text-xs text-slate-600 border-collapse">
             <thead>
-              <tr className="text-[12px] uppercase tracking-[0.08em] text-brand-700 border-b border-line font-bold select-none bg-brand-100 whitespace-nowrap">
+              <tr className="text-[12px] uppercase tracking-[0.08em] text-brand-700 border-b border-slate-200 font-bold select-none bg-brand-100 whitespace-nowrap">
                 <th className="py-3 px-4 w-44 font-black">Projeto</th>
                 <th
                   onClick={() => toggleSort('title')}
@@ -402,10 +402,10 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-divider">
+            <tbody className="divide-y divide-slate-100">
               {sortedTasks.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-fg-placeholder">
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     Nenhuma tarefa encontrada com os filtros selecionados.
                   </td>
                 </tr>
@@ -417,7 +417,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                     <tr
                       key={task.id}
                       onClick={() => onSelectTask(task)}
-                      className="hover:bg-hover transition-colors cursor-pointer group"
+                      className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                     >
                       {/* Project */}
                       <td className="py-3 px-4">
@@ -426,14 +426,14 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                             className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                             style={{ backgroundColor: getProjectColor(task.projectId) }}
                           />
-                          <span className="font-medium text-fg-muted truncate max-w-[130px]">
+                          <span className="font-medium text-slate-700 truncate max-w-[130px]">
                             {getProjectName(task.projectId)}
                           </span>
                         </div>
                       </td>
 
                       {/* Title & tags */}
-                      <td className="py-3 px-4 font-semibold text-fg group-hover:text-brand-600 transition-colors">
+                      <td className="py-3 px-4 font-semibold text-slate-900 group-hover:text-brand-600 transition-colors">
                         <div className="space-y-1">
                           <p className="line-clamp-1">{task.title}</p>
                           <WorkflowStageBadge task={task} />
@@ -442,7 +442,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                               {task.tags.slice(0, 2).map((tg, i) => (
                                 <span
                                   key={i}
-                                  className="text-[10px] px-1.5 py-0.2 rounded bg-surface-sunken text-fg-subtle"
+                                  className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-500"
                                 >
                                   {tg}
                                 </span>
@@ -460,7 +460,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                             photoURL={task.assigneePhoto}
                             size="sm"
                           />
-                          <span className="truncate max-w-[110px] text-fg-muted">
+                          <span className="truncate max-w-[110px] text-slate-700">
                             {resolveMemberName(members, task.assigneeId, task.assigneeName) || 'Não atribuído'}
                           </span>
                         </div>
@@ -473,7 +473,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                           onChange={(e) =>
                             onUpdateTaskPriority?.(task.id, e.target.value as PriorityLevel)
                           }
-                          className="bg-transparent border border-transparent hover:border-line rounded p-1 text-xs font-semibold focus:outline-none"
+                          className="bg-transparent border border-transparent hover:border-slate-200 rounded p-1 text-xs font-semibold focus:outline-none"
                         >
                           <option value="Baixa">🟢 Baixa</option>
                           <option value="Média">🔵 Média</option>
@@ -489,7 +489,7 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                           onChange={(e) =>
                             onUpdateTaskStatus?.(task.id, e.target.value as TaskStatus)
                           }
-                          className="bg-transparent border border-transparent hover:border-line rounded p-1 text-xs font-semibold focus:outline-none"
+                          className="bg-transparent border border-transparent hover:border-slate-200 rounded p-1 text-xs font-semibold focus:outline-none"
                         >
                           {forProject(task.projectId).names.map((s) => (
                             <option key={s} value={s}>
@@ -505,11 +505,11 @@ export const TaskListView: React.FC<TaskListViewProps> = ({
                           <span
                             className={`inline-flex items-center gap-1 font-medium ${
                               overdue
-                                ? 'text-danger bg-danger-soft px-1.5 py-0.5 rounded font-semibold'
-                                : 'text-fg-muted'
+                                ? 'text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded font-semibold'
+                                : 'text-slate-600'
                             }`}
                           >
-                            {overdue && <AlertCircle className="w-3 h-3 text-danger" />}
+                            {overdue && <AlertCircle className="w-3 h-3 text-rose-600" />}
                             {formatCalendarDate(task.dueDate, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                           </span>
                         ) : (

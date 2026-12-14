@@ -53,7 +53,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
           <h1 className="ex-titulo">
             {showArchived ? 'Projetos Arquivados' : 'Todos os Projetos'}
           </h1>
-          <p className="text-sm text-fg-muted mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Gerencie o ciclo de vida, status e metas estratégicas de cada projeto.
           </p>
         </div>
@@ -64,8 +64,8 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
             onClick={() => setShowArchived(!showArchived)}
             className={`px-3 py-2 rounded-full text-xs font-bold border transition-colors ${
               showArchived
-                ? 'bg-fg text-fg-inverse border-fg'
-                : 'bg-surface text-fg-muted border-line hover:bg-hover'
+                ? 'bg-slate-800 text-white border-slate-800'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
             }`}
           >
             {showArchived ? 'Ver Projetos Ativos' : 'Ver Arquivados'}
@@ -74,7 +74,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
           <button
             type="button"
             onClick={onOpenNewProjectModal}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-on-primary rounded-full text-xs font-bold transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-full text-xs font-bold shadow-xs transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>Novo Projeto</span>
@@ -83,15 +83,15 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface p-3.5 rounded-2xl border border-line shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-fg-placeholder absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nome ou objetivo do projeto..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface-sunken border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
         </div>
 
@@ -99,7 +99,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs bg-surface border border-line rounded-lg p-2 text-fg font-medium"
+            className="text-xs bg-white border border-slate-200 rounded-lg p-2 text-slate-800 font-medium"
           >
             <option value="ALL">Todos os status</option>
             <option value="Planejamento">Planejamento</option>
@@ -125,7 +125,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
             <div
               key={project.id}
               onClick={() => onSelectProject(project)}
-              className="bg-surface p-5 rounded-2xl border border-line shadow-card hover:shadow-hover hover:border-accent transition-all cursor-pointer flex flex-col justify-between group"
+              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-md hover:border-brand-300 transition-all cursor-pointer flex flex-col justify-between group"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -134,7 +134,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
                       className="w-3.5 h-3.5 rounded-full flex-shrink-0"
                       style={{ backgroundColor: project.color || '#6366f1' }}
                     />
-                    <h3 className="text-base font-bold text-fg group-hover:text-brand-600 transition-colors">
+                    <h3 className="text-base font-bold text-slate-900 group-hover:text-brand-600 transition-colors">
                       {project.name}
                     </h3>
                   </div>
@@ -142,7 +142,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
                 </div>
 
                 {project.description && (
-                  <p className="text-xs text-fg-subtle mt-2.5 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-slate-500 mt-2.5 line-clamp-2 leading-relaxed">
                     {project.description}
                   </p>
                 )}
@@ -150,17 +150,17 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
                 <div className="flex items-center gap-2 mt-4">
                   <PriorityBadge priority={project.priority} size="sm" />
                   {resolveMemberName(members, project.leadId, project.leadName) && (
-                    <span className="text-[11px] text-fg-placeholder">Responsável: {resolveMemberName(members, project.leadId, project.leadName)}</span>
+                    <span className="text-[11px] text-slate-400">Responsável: {resolveMemberName(members, project.leadId, project.leadName)}</span>
                   )}
                 </div>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-divider space-y-2">
-                <div className="flex items-center justify-between text-xs text-fg-subtle">
+              <div className="mt-6 pt-4 border-t border-slate-100 space-y-2">
+                <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>
                     {completedTasks} de {projectTasks.length} tarefas concluídas
                   </span>
-                  <span className="font-bold text-fg-muted">{pct}%</span>
+                  <span className="font-bold text-slate-700">{pct}%</span>
                 </div>
                 <ProgressBar progress={pct} size="xs" color="brand" />
               </div>
@@ -169,7 +169,7 @@ export const ProjectsOverviewView: React.FC<ProjectsOverviewViewProps> = ({
         })}
 
         {filteredProjects.length === 0 && (
-          <div className="col-span-full py-16 text-center text-fg-placeholder text-xs bg-surface rounded-2xl border border-dashed border-line">
+          <div className="col-span-full py-16 text-center text-slate-400 text-xs bg-white rounded-2xl border border-dashed border-slate-200">
             Nenhum projeto encontrado.
           </div>
         )}

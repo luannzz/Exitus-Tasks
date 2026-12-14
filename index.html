@@ -14,22 +14,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&display=swap" rel="stylesheet" />
-    <!--
-      Tema (design tokens, src/styles/tokens.css): aplicado antes da primeira
-      pintura para não piscar. A escolha é feita no menu do usuário (Tema
-      escuro) e salva no navegador; sem ela, o tema é o claro.
-    -->
-    <script>
-      try {
-        var tema = localStorage.getItem('prisma:tema');
-        if (tema === 'dark' || tema === 'light') document.documentElement.dataset.theme = tema;
-      } catch (e) {}
-    </script>
-    <!-- Fundo enquanto o CSS do app carrega (mesmo valor de --ds-canvas). -->
-    <style>
-      html { background: #F5F7FF; }
-      html[data-theme='dark'] { background: #070A26; }
-    </style>
   </head>
   <body>
     <div id="root"></div>

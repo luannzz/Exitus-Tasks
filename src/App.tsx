@@ -213,8 +213,8 @@ const AppContent: React.FC = () => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center">
         <LogoMark size="lg" rounded="2xl" className="shadow-[0_10px_15px_-3px_var(--color-prisma-200),0_4px_6px_-4px_var(--color-prisma-200)] animate-pulse mb-4" />
-        <div className="w-8 h-8 rounded-full border-3 border-primary-soft border-t-primary animate-spin" />
-        <p className="text-sm text-fg-muted font-medium mt-3">
+        <div className="w-8 h-8 rounded-full border-3 border-brand-100 border-t-brand-600 animate-spin" />
+        <p className="text-sm text-slate-600 font-medium mt-3">
           Carregando o Prisma...
         </p>
       </div>
@@ -337,7 +337,7 @@ const AppContent: React.FC = () => {
                       <h1 className="ex-titulo">
                         Calendário Global de Tarefas
                       </h1>
-                      <p className="text-sm text-fg-muted mt-1">
+                      <p className="text-sm text-slate-600 mt-1">
                         Cronograma geral de prazos e datas de entrega em todos os projetos.
                       </p>
                     </div>

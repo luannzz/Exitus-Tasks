@@ -62,18 +62,18 @@ import {
 
 // Cores dos badges de prioridade da subtarefa, coerentes com PriorityBadge (Badge.tsx).
 const SUBTASK_PRIORITY_CHIP_STYLES: Record<PriorityLevel, string> = {
-  Baixa: 'bg-surface-sunken text-fg-muted border-line',
+  Baixa: 'bg-slate-100 text-slate-600 border-slate-200',
   Média: 'bg-blue-100 text-blue-700 border-blue-200',
   Alta: 'bg-orange-100 text-orange-700 border-orange-200',
-  Urgente: 'bg-danger-soft text-red-700 border-red-200',
+  Urgente: 'bg-red-100 text-red-700 border-red-200',
 };
 
 // Cor do ícone de bandeira da prioridade no cabeçalho (discreta, mesma família de cores).
 const PRIORITY_ICON_COLORS: Record<PriorityLevel, string> = {
-  Baixa: 'text-fg-placeholder',
+  Baixa: 'text-slate-400',
   Média: 'text-blue-500',
   Alta: 'text-orange-500',
-  Urgente: 'text-danger',
+  Urgente: 'text-red-600',
 };
 
 // Abas do painel lateral recolhível. 'subtasks' continua aceito em
@@ -601,10 +601,10 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 
   // Classes compartilhadas pelos chips de propriedade do cabeçalho (ícone + valor).
   const propChip =
-    'inline-flex items-center gap-1.5 h-8 pl-2.5 pr-2 rounded-full bg-surface border border-line hover:border-line-strong focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 transition-colors min-w-0';
-  const propIcon = 'w-3.5 h-3.5 shrink-0 text-fg-placeholder';
+    'inline-flex items-center gap-1.5 h-8 pl-2.5 pr-2 rounded-full bg-white border border-slate-200 hover:border-slate-300 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 transition-colors min-w-0';
+  const propIcon = 'w-3.5 h-3.5 shrink-0 text-slate-400';
   const propControl =
-    'text-xs font-medium bg-transparent border-0 p-0 pr-1 text-fg cursor-pointer focus:outline-none focus:ring-0 min-w-0';
+    'text-xs font-medium bg-transparent border-0 p-0 pr-1 text-slate-800 cursor-pointer focus:outline-none focus:ring-0 min-w-0';
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} maxWidth="6xl">
@@ -614,19 +614,19 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
           < lg o painel vira uma seção empilhada abaixo do conteúdo. */}
       <div className="-m-6 flex flex-col max-h-[88vh] lg:h-[88vh]">
         {/* ===== Cabeçalho ===== */}
-        <div className="shrink-0 border-b border-divider bg-surface-sunken/70 px-6 pt-4 pb-3.5 space-y-2.5">
+        <div className="shrink-0 border-b border-slate-100 bg-slate-50/70 px-6 pt-4 pb-3.5 space-y-2.5">
           {/* Linha 1: projeto, id, ações discretas e fechar */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               {project && (
                 <span
-                  className="px-2.5 py-1 rounded-md text-xs font-semibold text-white flex items-center gap-1.5 shadow-card truncate max-w-[260px]"
+                  className="px-2.5 py-1 rounded-md text-xs font-semibold text-white flex items-center gap-1.5 shadow-2xs truncate max-w-[260px]"
                   style={{ backgroundColor: project.color || '#4f46e5' }}
                 >
                   {project.name}
                 </span>
               )}
-              <span className="text-xs text-fg-placeholder font-mono shrink-0">#{currentTask.id.slice(-6)}</span>
+              <span className="text-xs text-slate-400 font-mono shrink-0">#{currentTask.id.slice(-6)}</span>
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
@@ -634,7 +634,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 type="button"
                 onClick={handleDuplicate}
                 title="Duplicar Tarefa"
-                className="h-9 px-3 text-xs font-semibold text-fg-muted hover:text-fg hover:bg-surface rounded-full transition-colors flex items-center gap-1.5"
+                className="h-9 px-3 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-white rounded-full transition-colors flex items-center gap-1.5"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Duplicar</span>
@@ -643,7 +643,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 type="button"
                 onClick={handleDelete}
                 title="Excluir Tarefa"
-                className="h-9 px-3 text-xs font-semibold text-danger hover:text-danger-fg hover:bg-danger-soft rounded-full transition-colors flex items-center gap-1.5"
+                className="h-9 px-3 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-full transition-colors flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Excluir</span>
@@ -654,7 +654,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 onClick={onClose}
                 aria-label="Fechar"
                 title="Fechar"
-                className="w-10 h-10 grid place-items-center shrink-0 text-fg-muted bg-surface border border-line hover:border-brand-600 hover:text-fg rounded-full transition-colors -mr-1"
+                className="w-10 h-10 grid place-items-center shrink-0 text-slate-600 bg-white border border-slate-200 hover:border-brand-600 hover:text-slate-900 rounded-full transition-colors -mr-1"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -669,7 +669,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             onBlur={() => handleFieldChange({ title })}
             placeholder="Título da tarefa..."
             aria-label="Título da tarefa"
-            className="w-full text-2xl font-extrabold tracking-tight leading-tight text-fg bg-transparent border-none p-0 focus:outline-none focus:ring-0 placeholder:text-slate-300"
+            className="w-full text-2xl font-extrabold tracking-tight leading-tight text-slate-900 bg-transparent border-none p-0 focus:outline-none focus:ring-0 placeholder:text-slate-300"
           />
 
           {/* Linha 3: propriedades (ícone + valor) em uma linha flexível.
@@ -691,7 +691,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             </div>
 
             <div className={propChip} title="Prioridade">
-              <Flag className={`w-3.5 h-3.5 shrink-0 ${PRIORITY_ICON_COLORS[priority] || 'text-fg-placeholder'}`} aria-hidden="true" />
+              <Flag className={`w-3.5 h-3.5 shrink-0 ${PRIORITY_ICON_COLORS[priority] || 'text-slate-400'}`} aria-hidden="true" />
               <select
                 aria-label="Prioridade"
                 value={priority}
@@ -732,7 +732,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     assigneePhoto: member?.photoURL,
                   });
                 }}
-                className={`${propControl} field-sizing-content max-w-[220px] truncate ${assigneeId ? '' : 'text-fg-placeholder'}`}
+                className={`${propControl} field-sizing-content max-w-[220px] truncate ${assigneeId ? '' : 'text-slate-400'}`}
               >
                 <option value="">Não atribuído</option>
                 {members.map((m) => (
@@ -753,7 +753,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   setStartDate(e.target.value);
                   handleFieldChange({ startDate: e.target.value });
                 }}
-                className={`${propControl} ${startDate ? '' : 'text-fg-placeholder'}`}
+                className={`${propControl} ${startDate ? '' : 'text-slate-400'}`}
               />
             </div>
 
@@ -767,7 +767,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   setDueDate(e.target.value);
                   handleFieldChange({ dueDate: e.target.value });
                 }}
-                className={`${propControl} ${dueDate ? '' : 'text-fg-placeholder'}`}
+                className={`${propControl} ${dueDate ? '' : 'text-slate-400'}`}
               />
             </div>
 
@@ -786,7 +786,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               <div className="w-14" aria-hidden="true">
                 <ProgressBar progress={calculatedProgress} size="sm" color="brand" />
               </div>
-              <span className="text-[11px] text-fg-placeholder tabular-nums">
+              <span className="text-[11px] text-slate-400 tabular-nums">
                 {taskFlow
                   ? `${flowStagesDone}/${taskFlow.stages.length} etapas`
                   : totalSubtasks > 0
@@ -809,7 +809,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             {/* Descrição / briefing */}
             <section>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-semibold text-fg-subtle uppercase tracking-wider">
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                   Descrição
                 </label>
                 <button
@@ -828,7 +828,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 onChange={(e) => setDescription(e.target.value)}
                 onBlur={() => handleFieldChange({ description })}
                 placeholder="Adicione detalhes, contexto, critérios de entrega ou anotações..."
-                className="w-full min-h-[clamp(160px,30vh,360px)] p-3 text-sm text-fg-muted bg-surface-sunken/70 border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 leading-relaxed transition-all resize-y"
+                className="w-full min-h-[clamp(160px,30vh,360px)] p-3 text-sm text-slate-700 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 leading-relaxed transition-all resize-y"
               />
             </section>
 
@@ -839,8 +839,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             {/* Subtarefas (só em tarefas sem fluxo) */}
             {!inWorkflow && (
             <section>
-              <div className="flex items-center gap-2 pb-2.5 mb-4 border-b border-line">
-                <h3 className="text-[15px] font-bold text-fg">Subtarefas</h3>
+              <div className="flex items-center gap-2 pb-2.5 mb-4 border-b border-slate-200">
+                <h3 className="text-[15px] font-bold text-slate-900">Subtarefas</h3>
                 <span className="text-xs font-extrabold px-2 py-px rounded-full bg-brand-100 text-brand-700 tabular-nums">
                   {completedSubtasks}/{totalSubtasks}
                 </span>
@@ -851,10 +851,10 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-brand-600" />
                     <div>
-                      <p className="text-xs font-bold text-fg">
+                      <p className="text-xs font-bold text-slate-900">
                         Prisma IA
                       </p>
-                      <p className="text-[11px] text-fg-subtle">
+                      <p className="text-[11px] text-slate-500">
                         Decompor esta tarefa em subtarefas automáticas
                       </p>
                     </div>
@@ -863,7 +863,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     type="button"
                     disabled={aiGeneratingSubtasks}
                     onClick={handleGenerateAISubtasks}
-                    className="px-3 py-1.5 bg-primary hover:bg-primary-hover text-on-primary text-xs font-bold rounded-full shadow-card transition-colors flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-full shadow-2xs transition-colors flex items-center gap-1.5"
                   >
                     {aiGeneratingSubtasks ? (
                       'Analisando...'
@@ -881,14 +881,14 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   <div className="p-4 bg-amber-50/60 border border-amber-200/80 rounded-xl space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-warning" />
+                        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
                         Sugestões da IA ({suggestedSubtasks.length}):
                       </span>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={handleAcceptAllAISubtasks}
-                          className="text-xs text-warning-fg font-bold hover:underline"
+                          className="text-xs text-amber-800 font-bold hover:underline"
                         >
                           Aceitar todas
                         </button>
@@ -896,7 +896,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setSuggestedSubtasks([])}
-                          className="text-xs text-fg-subtle hover:text-fg-muted"
+                          className="text-xs text-slate-500 hover:text-slate-700"
                         >
                           Descartar
                         </button>
@@ -907,15 +907,15 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                       {suggestedSubtasks.map((sug, idx) => (
                         <div
                           key={idx}
-                          className="flex items-center justify-between p-2 rounded-lg bg-surface border border-amber-100 shadow-card text-xs"
+                          className="flex items-center justify-between p-2 rounded-lg bg-white border border-amber-100 shadow-2xs text-xs"
                         >
-                          <span className="font-medium text-fg">{sug.title}</span>
+                          <span className="font-medium text-slate-800">{sug.title}</span>
                           <div className="flex items-center gap-2">
                             <PriorityBadge priority={sug.priority} size="sm" />
                             <button
                               type="button"
                               onClick={() => handleAcceptAISubtask(sug)}
-                              className="p-1 rounded-full text-success hover:bg-success-soft transition-colors"
+                              className="p-1 rounded-full text-emerald-600 hover:bg-emerald-50 transition-colors"
                               title="Aceitar subtarefa"
                             >
                               <Check className="w-4 h-4" />
@@ -927,7 +927,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                                   prev.filter((item) => item.title !== sug.title)
                                 )
                               }
-                              className="p-1 rounded-full text-danger hover:bg-danger-soft transition-colors"
+                              className="p-1 rounded-full text-rose-500 hover:bg-rose-50 transition-colors"
                               title="Descartar"
                             >
                               <X className="w-4 h-4" />
@@ -953,17 +953,17 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     return (
                       <div
                         key={sub.id}
-                        className="group flex flex-wrap items-center gap-x-3 gap-y-1.5 px-2.5 py-2 rounded-lg border border-line hover:bg-hover transition-colors"
+                        className="group flex flex-wrap items-center gap-x-3 gap-y-1.5 px-2.5 py-2 rounded-lg border border-slate-200/80 hover:bg-slate-50/70 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1 basis-[220px]">
                           <button
                             type="button"
                             onClick={() => handleToggleSubtask(sub)}
                             title={sub.status === 'Concluído' ? 'Reabrir subtarefa' : 'Concluir subtarefa'}
-                            className="text-fg-placeholder hover:text-brand-600 transition-colors flex-shrink-0"
+                            className="text-slate-400 hover:text-brand-600 transition-colors flex-shrink-0"
                           >
                             {sub.status === 'Concluído' ? (
-                              <CheckCircle className="w-5 h-5 text-success fill-emerald-100" />
+                              <CheckCircle className="w-5 h-5 text-emerald-600 fill-emerald-100" />
                             ) : (
                               <Circle className="w-5 h-5" />
                             )}
@@ -990,8 +990,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               onDoubleClick={() => handleStartEditSubtask(sub)}
                               className={`text-sm cursor-text min-w-0 break-words ${
                                 sub.status === 'Concluído'
-                                  ? 'line-through text-fg-placeholder'
-                                  : 'text-fg font-medium'
+                                  ? 'line-through text-slate-400'
+                                  : 'text-slate-800 font-medium'
                               }`}
                             >
                               {sub.title}
@@ -1012,7 +1012,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               onBlur={() => setEditingSubtaskField(null)}
                               aria-label="Prioridade da subtarefa"
                               title="Prioridade da subtarefa"
-                              className="h-7 text-[11px] font-medium bg-surface border border-line rounded-full pl-2 pr-1 text-fg-muted focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                              className="h-7 text-[11px] font-medium bg-white border border-slate-200 rounded-full pl-2 pr-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                             >
                               <option value="Baixa">Baixa</option>
                               <option value="Média">Média</option>
@@ -1046,7 +1046,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               onBlur={() => setEditingSubtaskField(null)}
                               aria-label="Responsável pela subtarefa"
                               title="Responsável pela subtarefa"
-                              className="h-7 text-[11px] font-medium bg-surface border border-line rounded-full pl-2 pr-1 text-fg-muted focus:outline-none focus:ring-2 focus:ring-brand-500/20 max-w-[160px]"
+                              className="h-7 text-[11px] font-medium bg-white border border-slate-200 rounded-full pl-2 pr-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 max-w-[160px]"
                             >
                               <option value="">Não atribuído</option>
                               {members.map((m) => (
@@ -1068,7 +1068,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               className={`inline-flex items-center gap-1 h-7 text-[11px] font-medium rounded-full border transition-colors hover:opacity-80 max-w-[150px] ${
                                 sub.assigneeId
                                   ? 'px-2 bg-brand-50 text-brand-700 border-brand-200'
-                                  : 'w-7 justify-center bg-surface-sunken text-fg-placeholder border-line border-dashed'
+                                  : 'w-7 justify-center bg-slate-50 text-slate-400 border-slate-200 border-dashed'
                               }`}
                             >
                               <UserRound className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
@@ -1089,7 +1089,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               onBlur={() => setEditingSubtaskField(null)}
                               aria-label="Prazo da subtarefa"
                               title="Prazo da subtarefa"
-                              className="h-7 text-[11px] bg-surface border border-line rounded-full px-2 text-fg-muted focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                              className="h-7 text-[11px] bg-white border border-slate-200 rounded-full px-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                             />
                           ) : (
                             <button
@@ -1103,10 +1103,10 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               aria-label={sub.dueDate ? `Prazo: ${formatCalendarDate(sub.dueDate)}` : 'Definir prazo'}
                               className={`inline-flex items-center gap-1 h-7 text-[11px] font-medium rounded-full border transition-colors hover:opacity-80 ${
                                 isOverdue
-                                  ? 'px-2 bg-danger-soft text-red-700 border-red-200'
+                                  ? 'px-2 bg-red-100 text-red-700 border-red-200'
                                   : sub.dueDate
-                                  ? 'px-2 bg-surface-sunken text-fg-muted border-line'
-                                  : 'w-7 justify-center bg-surface-sunken text-fg-placeholder border-line border-dashed'
+                                  ? 'px-2 bg-slate-100 text-slate-600 border-slate-200'
+                                  : 'w-7 justify-center bg-slate-50 text-slate-400 border-slate-200 border-dashed'
                               }`}
                             >
                               {isOverdue ? (
@@ -1123,7 +1123,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                             <button
                               type="button"
                               onClick={() => handleStartEditSubtask(sub)}
-                              className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-fg-placeholder hover:text-brand-600 p-1 transition-opacity"
+                              className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-400 hover:text-brand-600 p-1 transition-opacity"
                               title="Editar subtarefa"
                               aria-label="Editar subtarefa"
                             >
@@ -1133,7 +1133,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                           <button
                             type="button"
                             onClick={() => handleDeleteSubtask(sub.id)}
-                            className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-fg-placeholder hover:text-danger p-1 transition-opacity"
+                            className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-400 hover:text-rose-600 p-1 transition-opacity"
                             title="Excluir subtarefa"
                             aria-label="Excluir subtarefa"
                           >
@@ -1153,12 +1153,12 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                       value={newSubtaskTitle}
                       onChange={(e) => setNewSubtaskTitle(e.target.value)}
                       placeholder="+ Adicionar nova subtarefa..."
-                      className="flex-1 px-3 py-2 text-xs border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                      className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
                     />
                     <button
                       type="submit"
                       disabled={!newSubtaskTitle.trim()}
-                      className="px-3 py-2 bg-primary hover:bg-primary-hover disabled:bg-brand-100 disabled:text-[#9AA3BD] text-on-primary rounded-full text-xs font-bold"
+                      className="px-3 py-2 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-100 disabled:text-[#9AA3BD] text-white rounded-full text-xs font-bold"
                     >
                       Adicionar
                     </button>
@@ -1170,7 +1170,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                       value={newSubtaskPriority}
                       onChange={(e) => setNewSubtaskPriority(e.target.value as PriorityLevel)}
                       title="Prioridade da subtarefa"
-                      className="text-[11px] font-medium bg-surface border border-line rounded-md pl-1.5 pr-1 py-1 text-fg-muted focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                      className="text-[11px] font-medium bg-white border border-slate-200 rounded-md pl-1.5 pr-1 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                     >
                       <option value="Baixa">Baixa</option>
                       <option value="Média">Média</option>
@@ -1182,7 +1182,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                       value={newSubtaskAssigneeId}
                       onChange={(e) => setNewSubtaskAssigneeId(e.target.value)}
                       title="Responsável pela subtarefa"
-                      className="text-[11px] font-medium bg-surface border border-line rounded-md pl-1.5 pr-1 py-1 text-fg-muted focus:outline-none focus:ring-2 focus:ring-brand-500/20 max-w-[150px]"
+                      className="text-[11px] font-medium bg-white border border-slate-200 rounded-md pl-1.5 pr-1 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 max-w-[150px]"
                     >
                       <option value="">Não atribuído</option>
                       {members.map((m) => (
@@ -1197,7 +1197,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                       value={newSubtaskDueDate}
                       onChange={(e) => setNewSubtaskDueDate(e.target.value)}
                       title="Prazo da subtarefa"
-                      className="text-[11px] bg-surface border border-line rounded-md px-1.5 py-1 text-fg-muted focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                      className="text-[11px] bg-white border border-slate-200 rounded-md px-1.5 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                     />
                   </div>
                 </form>
@@ -1214,7 +1214,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   handleFieldChange({ tags: updated });
                 }}
               />
-              <div className="pt-3 border-t border-line text-[11px] text-fg-placeholder flex flex-wrap gap-x-4 gap-y-1">
+              <div className="pt-3 border-t border-slate-200/80 text-[11px] text-slate-400 flex flex-wrap gap-x-4 gap-y-1">
                 <p>Criada por: {resolveMemberName(members, currentTask.creatorId, currentTask.creatorName) || 'Sistema'}</p>
                 <p>Data de criação: {new Date(currentTask.createdAt).toLocaleDateString('pt-BR')}</p>
               </div>
@@ -1230,7 +1230,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               aria-expanded={panelOpen}
               aria-controls="task-side-panel"
               title={panelOpen ? 'Recolher painel' : 'Abrir comentários, anexos e histórico'}
-              className={`absolute top-5 z-10 w-8 h-8 grid place-items-center rounded-full bg-surface border border-line text-fg-muted shadow-sm hover:border-brand-600 hover:text-brand-600 transition-all duration-300 ${
+              className={`absolute top-5 z-10 w-8 h-8 grid place-items-center rounded-full bg-white border border-slate-200 text-slate-600 shadow-sm hover:border-brand-600 hover:text-brand-600 transition-all duration-300 ${
                 panelOpen ? '-translate-x-1/2' : '-translate-x-[calc(100%+10px)]'
               }`}
             >
@@ -1242,7 +1242,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
           <aside
             id="task-side-panel"
             aria-label="Comentários, anexos e histórico"
-            className={`shrink-0 w-full bg-surface-sunken/40 border-t lg:border-t-0 border-divider lg:overflow-hidden transition-[width] duration-300 ease-in-out ${
+            className={`shrink-0 w-full bg-slate-50/40 border-t lg:border-t-0 border-slate-100 lg:overflow-hidden transition-[width] duration-300 ease-in-out ${
               panelOpen ? 'lg:w-[352px] lg:border-l' : 'lg:w-0 lg:border-l-0'
             }`}
           >
@@ -1253,7 +1253,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               // Fechado (lg+): fora da ordem de tabulação e da árvore de acessibilidade.
               inert={isLargeScreen && !panelOpen ? true : undefined}
             >
-              <div className="shrink-0 px-3 pt-3.5 flex border-b border-line gap-0.5 text-[12.5px] font-semibold overflow-x-auto">
+              <div className="shrink-0 px-3 pt-3.5 flex border-b border-slate-200 gap-0.5 text-[12.5px] font-semibold overflow-x-auto">
                 {panelTabs.map(({ key, label, icon: Icon, count }) => (
                   <button
                     key={key}
@@ -1261,8 +1261,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     onClick={() => setActiveTab(key)}
                     className={`flex-1 pb-2.5 px-1 flex items-center justify-center gap-1 whitespace-nowrap transition-colors relative ${
                       activeTab === key
-                        ? 'text-fg font-bold [&_svg]:text-brand-600'
-                        : 'text-fg-muted hover:text-fg'
+                        ? 'text-slate-900 font-bold [&_svg]:text-brand-600'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -1283,23 +1283,23 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   <div className="pt-3 space-y-3">
                     <div className="space-y-2">
                       {comments.length === 0 ? (
-                        <p className="text-xs text-fg-placeholder text-center py-6">
+                        <p className="text-xs text-slate-400 text-center py-6">
                           Nenhum comentário nesta tarefa ainda. Seja o primeiro a comentar!
                         </p>
                       ) : (
                         comments.map((comm) => (
                           <div
                             key={comm.id}
-                            className="flex items-start gap-2.5 px-3 py-2 rounded-lg bg-surface-sunken/70 border border-divider"
+                            className="flex items-start gap-2.5 px-3 py-2 rounded-lg bg-slate-50/70 border border-slate-100"
                           >
                             <Avatar name={resolveMemberName(members, comm.userId, comm.userName) || comm.userName} photoURL={comm.userPhoto} size="sm" />
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-fg truncate">
+                                <span className="text-xs font-bold text-slate-900 truncate">
                                   {resolveMemberName(members, comm.userId, comm.userName)}
                                 </span>
                                 <div className="flex items-center gap-2 shrink-0">
-                                  <span className="text-[11px] text-fg-placeholder">
+                                  <span className="text-[11px] text-slate-400">
                                     {new Date(comm.createdAt).toLocaleString('pt-BR', {
                                       dateStyle: 'short',
                                       timeStyle: 'short',
@@ -1309,7 +1309,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteComment(comm.id)}
-                                      className="text-fg-placeholder hover:text-danger transition-colors"
+                                      className="text-slate-400 hover:text-rose-600 transition-colors"
                                     >
                                       <Trash2 className="w-3 h-3" />
                                     </button>
@@ -1319,7 +1319,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               <CommentText
                                 text={comm.text}
                                 members={members}
-                                className="text-xs leading-snug text-fg-muted mt-0.5"
+                                className="text-xs leading-snug text-slate-700 mt-0.5"
                               />
                             </div>
                           </div>
@@ -1335,7 +1335,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                           type="button"
                           onClick={() => applyCommentInlineFormat('**')}
                           title="Negrito"
-                          className="p-1.5 text-fg-subtle hover:text-fg hover:bg-hover rounded-full transition-colors"
+                          className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-colors"
                         >
                           <Bold className="w-3.5 h-3.5" />
                         </button>
@@ -1343,7 +1343,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                           type="button"
                           onClick={() => applyCommentInlineFormat('*')}
                           title="Itálico"
-                          className="p-1.5 text-fg-subtle hover:text-fg hover:bg-hover rounded-full transition-colors"
+                          className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-colors"
                         >
                           <Italic className="w-3.5 h-3.5" />
                         </button>
@@ -1351,7 +1351,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                           type="button"
                           onClick={() => applyCommentInlineFormat('__')}
                           title="Sublinhado"
-                          className="p-1.5 text-fg-subtle hover:text-fg hover:bg-hover rounded-full transition-colors"
+                          className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-colors"
                         >
                           <Underline className="w-3.5 h-3.5" />
                         </button>
@@ -1359,7 +1359,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                           type="button"
                           onClick={applyCommentListFormat}
                           title="Lista"
-                          className="p-1.5 text-fg-subtle hover:text-fg hover:bg-hover rounded-full transition-colors"
+                          className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-colors"
                         >
                           <List className="w-3.5 h-3.5" />
                         </button>
@@ -1376,7 +1376,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                           onChange={handleCommentTextChange}
                           onKeyDown={handleCommentKeyDown}
                           placeholder="Escreva um comentário ou atualização..."
-                          className="flex-1 px-3 py-2 text-xs border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 resize-none"
+                          className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 resize-none"
                         />
 
                         {mentionQuery !== null && (
@@ -1390,7 +1390,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                         <button
                           type="submit"
                           disabled={!newCommentText.trim()}
-                          className="px-3 py-2 bg-primary hover:bg-primary-hover disabled:opacity-50 text-on-primary rounded-full text-xs font-bold flex items-center gap-1"
+                          className="px-3 py-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-full text-xs font-bold flex items-center gap-1"
                         >
                           <Send className="w-3 h-3" />
                           <span>Enviar</span>
@@ -1403,12 +1403,12 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 {/* ABA: ANEXOS */}
                 {activeTab === 'attachments' && (
                   <div className="pt-4 space-y-4">
-                    <label className="border-2 border-dashed border-line hover:border-brand-400 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer bg-surface-sunken/50 hover:bg-brand-50/20 transition-all text-center">
+                    <label className="border-2 border-dashed border-slate-200 hover:border-brand-400 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer bg-slate-50/50 hover:bg-brand-50/20 transition-all text-center">
                       <Upload className="w-6 h-6 text-brand-600 mb-1" />
-                      <span className="text-xs font-semibold text-fg-muted">
+                      <span className="text-xs font-semibold text-slate-700">
                         Clique ou arraste arquivos para anexar
                       </span>
-                      <span className="text-[11px] text-fg-placeholder mt-0.5">
+                      <span className="text-[11px] text-slate-400 mt-0.5">
                         Documentos, imagens, planilhas ou relatórios
                       </span>
                       <input
@@ -1423,20 +1423,20 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                       {attachments.map((att) => (
                         <div
                           key={att.id}
-                          className="flex items-center justify-between p-2.5 rounded-lg border border-line bg-surface"
+                          className="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 bg-white"
                         >
                           <div className="flex items-center gap-2.5">
                             <Paperclip className="w-4 h-4 text-brand-500 flex-shrink-0" />
                             <div>
-                              <p className="text-xs font-semibold text-fg">{att.name}</p>
-                              <p className="text-[10px] text-fg-placeholder">{att.size || 'Anexo'}</p>
+                              <p className="text-xs font-semibold text-slate-800">{att.name}</p>
+                              <p className="text-[10px] text-slate-400">{att.size || 'Anexo'}</p>
                             </div>
                           </div>
                           <a
                             href={att.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="p-1 text-fg-placeholder hover:text-brand-600"
+                            className="p-1 text-slate-400 hover:text-brand-600"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>
@@ -1450,20 +1450,20 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 {activeTab === 'history' && (
                   <div className="pt-4 space-y-3">
                     {logs.length === 0 ? (
-                      <p className="text-xs text-fg-placeholder text-center py-6">
+                      <p className="text-xs text-slate-400 text-center py-6">
                         Nenhuma alteração registrada até o momento.
                       </p>
                     ) : (
                       logs.map((log) => (
                         <div
                           key={log.id}
-                          className="flex items-start gap-2.5 text-xs text-fg-muted border-l-2 border-brand-400 pl-3 py-1"
+                          className="flex items-start gap-2.5 text-xs text-slate-600 border-l-2 border-brand-400 pl-3 py-1"
                         >
                           <div>
-                            <span className="font-semibold text-fg">{resolveMemberName(members, log.userId, log.userName)}</span>{' '}
-                            <span className="text-fg-subtle">{log.action}:</span>{' '}
-                            <span className="text-fg-muted font-medium">{log.details}</span>
-                            <span className="block text-[10px] text-fg-placeholder mt-0.5">
+                            <span className="font-semibold text-slate-800">{resolveMemberName(members, log.userId, log.userName)}</span>{' '}
+                            <span className="text-slate-500">{log.action}:</span>{' '}
+                            <span className="text-slate-700 font-medium">{log.details}</span>
+                            <span className="block text-[10px] text-slate-400 mt-0.5">
                               {new Date(log.createdAt).toLocaleString('pt-BR')}
                             </span>
                           </div>

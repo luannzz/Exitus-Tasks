@@ -84,7 +84,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="ex-titulo">Minhas Tarefas</h1>
-          <p className="text-sm text-fg-muted mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Suas responsabilidades individuais, prazos prioritários e entregas.
           </p>
         </div>
@@ -92,7 +92,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
         <button
           type="button"
           onClick={onOpenNewTaskModal}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-on-primary rounded-full text-xs font-bold transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-full text-xs font-bold shadow-xs transition-colors"
         >
           <Plus className="w-4 h-4" />
           <span>Nova Tarefa</span>
@@ -100,15 +100,15 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
       </div>
 
       {/* Control bar: Tabs & Search */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface p-3.5 rounded-2xl border border-line shadow-card">
-        <div className="flex items-center gap-1 border border-line p-[5px] rounded-full bg-surface max-w-full overflow-x-auto">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="flex items-center gap-1 border border-slate-200 p-[5px] rounded-full bg-white max-w-full overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('pending')}
             className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition-colors ${
               activeTab === 'pending'
-                ? 'bg-brand-400 text-brand-900 dark:text-noite font-bold'
-                : 'text-fg-muted font-semibold hover:text-fg hover:bg-brand-50'
+                ? 'bg-brand-400 text-brand-900 font-bold'
+                : 'text-slate-600 font-semibold hover:text-slate-900 hover:bg-brand-50'
             }`}
           >
             Pendentes
@@ -118,8 +118,8 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             onClick={() => setActiveTab('completed')}
             className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition-colors ${
               activeTab === 'completed'
-                ? 'bg-brand-400 text-brand-900 dark:text-noite font-bold'
-                : 'text-fg-muted font-semibold hover:text-fg hover:bg-brand-50'
+                ? 'bg-brand-400 text-brand-900 font-bold'
+                : 'text-slate-600 font-semibold hover:text-slate-900 hover:bg-brand-50'
             }`}
           >
             Concluídas
@@ -129,8 +129,8 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             onClick={() => setActiveTab('all')}
             className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition-colors ${
               activeTab === 'all'
-                ? 'bg-brand-400 text-brand-900 dark:text-noite font-bold'
-                : 'text-fg-muted font-semibold hover:text-fg hover:bg-brand-50'
+                ? 'bg-brand-400 text-brand-900 font-bold'
+                : 'text-slate-600 font-semibold hover:text-slate-900 hover:bg-brand-50'
             }`}
           >
             Todas
@@ -141,7 +141,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="text-xs font-medium bg-surface-sunken border border-line rounded-lg py-1.5 px-2.5 text-fg-muted focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className="text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg py-1.5 px-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
             <option value="ALL">Todos os status</option>
             {availableStatuses.map((s) => (
@@ -152,22 +152,22 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
           </select>
 
           <div className="relative min-w-[200px]">
-            <Search className="w-4 h-4 text-fg-placeholder absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filtrar minhas tarefas..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface-sunken border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
         </div>
       </div>
 
       {/* Task list */}
-      <div className="bg-surface rounded-2xl border border-line shadow-card divide-y divide-divider overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100 overflow-hidden">
         {myTasks.length === 0 ? (
-          <div className="py-16 text-center text-fg-placeholder text-xs">
+          <div className="py-16 text-center text-slate-400 text-xs">
             Nenhuma tarefa atribuída a você no filtro selecionado.
           </div>
         ) : (
@@ -181,7 +181,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
               <div
                 key={task.id}
                 onClick={() => onSelectTask(task)}
-                className="p-4 flex items-center justify-between gap-4 hover:bg-hover transition-colors cursor-pointer group"
+                className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors cursor-pointer group"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <button
@@ -196,7 +196,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
                   >
                     <CheckSquare
                       className={`w-5 h-5 ${
-                        isDone ? 'text-success fill-emerald-100' : 'text-slate-300 group-hover:text-brand-600'
+                        isDone ? 'text-emerald-600 fill-emerald-100' : 'text-slate-300 group-hover:text-brand-600'
                       } transition-colors`}
                     />
                   </button>
@@ -204,13 +204,13 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
                   <div className="min-w-0">
                     <p
                       className={`text-sm font-semibold truncate ${
-                        isDone ? 'line-through text-fg-placeholder' : 'text-fg group-hover:text-brand-600'
+                        isDone ? 'line-through text-slate-400' : 'text-slate-900 group-hover:text-brand-600'
                       }`}
                     >
                       {task.title}
                     </p>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="flex items-center gap-1.5 text-xs text-fg-subtle font-medium">
+                      <span className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
                         <span
                           className="w-2 h-2 rounded-full flex-shrink-0"
                           style={{ backgroundColor: getProjectColor(task.projectId) }}
@@ -229,12 +229,12 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
                     <span
                       className={`text-xs font-semibold flex items-center gap-1 ${
                         overdue
-                          ? 'text-danger bg-danger-soft px-2 py-1 rounded-md'
-                          : 'text-fg-subtle'
+                          ? 'text-rose-600 bg-rose-50 px-2 py-1 rounded-md'
+                          : 'text-slate-500'
                       }`}
                     >
-                      {overdue && <AlertCircle className="w-3.5 h-3.5 text-danger" />}
-                      <Calendar className="w-3.5 h-3.5 text-fg-placeholder" />
+                      {overdue && <AlertCircle className="w-3.5 h-3.5 text-rose-500" />}
+                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
                       {formatCalendarDate(task.dueDate, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                     </span>
                   )}

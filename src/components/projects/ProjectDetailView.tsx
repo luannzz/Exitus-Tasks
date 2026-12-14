@@ -109,7 +109,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Project Header Banner */}
-      <div className="bg-surface rounded-2xl p-6 border border-line shadow-card">
+      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4">
             <div
@@ -126,13 +126,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <StatusBadge status={project.status} size="sm" />
                 <PriorityBadge priority={project.priority} size="sm" />
                 {project.isArchived && (
-                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-fg-muted">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
                     Arquivado
                   </span>
                 )}
               </div>
               {project.description && (
-                <p className="text-xs text-fg-subtle mt-1 max-w-2xl leading-relaxed">
+                <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
                   {project.description}
                 </p>
               )}
@@ -144,7 +144,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             <button
               type="button"
               onClick={() => setShowAISummary(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-brand-50 border border-brand-200/70 text-brand-700 hover:bg-brand-100 transition-colors shadow-card"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-brand-50 border border-brand-200/70 text-brand-700 hover:bg-brand-100 transition-colors shadow-2xs"
             >
               <Sparkles className="w-3.5 h-3.5 text-brand-600" />
               <span>Resumo Prisma IA</span>
@@ -156,10 +156,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 onClick={() => canManageWorkflow && setShowWorkflow(true)}
                 disabled={!canManageWorkflow}
                 title={canManageWorkflow ? 'Configurar os fluxos de etapas' : 'Fluxos de etapas ativos (só o gerente, Admins e o Proprietário configuram)'}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors shadow-card ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors shadow-2xs ${
                   workflowActive
-                    ? 'bg-success-soft border-emerald-200 text-success-fg hover:bg-emerald-100'
-                    : 'bg-surface border-line text-fg-muted hover:bg-hover'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                 } disabled:cursor-default`}
               >
                 <Workflow className="w-3.5 h-3.5" />
@@ -170,18 +170,18 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenNewTaskModal(project.id)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Nova Tarefa</span>
             </button>
 
-            <div className="flex items-center border border-line rounded-xl bg-surface-sunken p-0.5">
+            <div className="flex items-center border border-slate-200 rounded-xl bg-slate-50 p-0.5">
               <button
                 type="button"
                 onClick={() => setShowEditModal(true)}
                 title="Editar Configurações"
-                className="p-1.5 text-fg-subtle hover:text-fg hover:bg-surface rounded-full transition-colors"
+                className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-white rounded-full transition-colors"
               >
                 <Settings className="w-4 h-4" />
               </button>
@@ -189,7 +189,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 type="button"
                 onClick={handleArchiveProject}
                 title={project.isArchived ? 'Desarquivar' : 'Arquivar Projeto'}
-                className="p-1.5 text-fg-subtle hover:text-fg hover:bg-surface rounded-full transition-colors"
+                className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-white rounded-full transition-colors"
               >
                 <Archive className="w-4 h-4" />
               </button>
@@ -197,7 +197,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 type="button"
                 onClick={handleDeleteProject}
                 title="Excluir Projeto"
-                className="p-1.5 text-danger hover:text-danger-fg hover:bg-danger-soft rounded-full transition-colors"
+                className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-full transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -206,46 +206,46 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         </div>
 
         {/* Project Metrics Summary Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-divider">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-100">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-[11px] font-semibold text-fg-placeholder uppercase tracking-wider block">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
                 Total de Tarefas
               </span>
-              <span className="text-base font-bold text-fg">{totalTasks}</span>
+              <span className="text-base font-bold text-slate-900">{totalTasks}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-success-soft text-success flex items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-[11px] font-semibold text-fg-placeholder uppercase tracking-wider block">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
                 Concluídas
               </span>
-              <span className="text-base font-bold text-success">{completedTasks}</span>
+              <span className="text-base font-bold text-emerald-600">{completedTasks}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-danger-soft text-danger flex items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
               <AlertCircle className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-[11px] font-semibold text-fg-placeholder uppercase tracking-wider block">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
                 Atrasadas
               </span>
-              <span className="text-base font-bold text-danger">{overdueTasks}</span>
+              <span className="text-base font-bold text-rose-600">{overdueTasks}</span>
             </div>
           </div>
 
           <div>
             <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-[11px] font-semibold text-fg-placeholder uppercase tracking-wider">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Progresso
               </span>
               <span className="font-bold text-brand-600">{progressPercent}%</span>
@@ -256,15 +256,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       </div>
 
       {/* View Switcher Tabs: Kanban, Lista, Calendário */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveView('kanban')}
             className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
               activeView === 'kanban'
-                ? 'bg-brand-400 border-brand-400 text-brand-900 dark:text-noite font-bold'
-                : 'bg-surface border-line-strong text-fg-muted font-semibold hover:border-brand-600 hover:text-fg'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                : 'bg-white border-slate-300 text-slate-600 font-semibold hover:border-brand-600 hover:text-slate-900'
             }`}
           >
             <Kanban className="w-3.5 h-3.5" />
@@ -276,8 +276,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveView('list')}
             className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
               activeView === 'list'
-                ? 'bg-brand-400 border-brand-400 text-brand-900 dark:text-noite font-bold'
-                : 'bg-surface border-line-strong text-fg-muted font-semibold hover:border-brand-600 hover:text-fg'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                : 'bg-white border-slate-300 text-slate-600 font-semibold hover:border-brand-600 hover:text-slate-900'
             }`}
           >
             <List className="w-3.5 h-3.5" />
@@ -289,8 +289,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveView('calendar')}
             className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
               activeView === 'calendar'
-                ? 'bg-brand-400 border-brand-400 text-brand-900 dark:text-noite font-bold'
-                : 'bg-surface border-line-strong text-fg-muted font-semibold hover:border-brand-600 hover:text-fg'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                : 'bg-white border-slate-300 text-slate-600 font-semibold hover:border-brand-600 hover:text-slate-900'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
@@ -302,8 +302,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveView('by-assignee')}
             className={`flex items-center gap-1.5 h-9 px-4 text-sm rounded-full border-[1.5px] transition-colors ${
               activeView === 'by-assignee'
-                ? 'bg-brand-400 border-brand-400 text-brand-900 dark:text-noite font-bold'
-                : 'bg-surface border-line-strong text-fg-muted font-semibold hover:border-brand-600 hover:text-fg'
+                ? 'bg-brand-400 border-brand-400 text-brand-900 font-bold'
+                : 'bg-white border-slate-300 text-slate-600 font-semibold hover:border-brand-600 hover:text-slate-900'
             }`}
           >
             <UsersRound className="w-3.5 h-3.5" />
@@ -323,12 +323,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   ? 'Ocultar as tarefas concluídas do Kanban e da Lista'
                   : 'Exibir as tarefas concluídas no Kanban e na Lista'
               }
-              className="group flex items-center gap-2 h-9 px-1 rounded-full text-xs font-semibold text-fg-muted hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+              className="group flex items-center gap-2 h-9 px-1 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
             >
               <span
                 aria-hidden="true"
                 className={`relative w-8 h-[18px] rounded-full transition-colors ${
-                  showCompleted ? 'bg-primary' : 'bg-slate-300 group-hover:bg-slate-400'
+                  showCompleted ? 'bg-brand-600' : 'bg-slate-300 group-hover:bg-slate-400'
                 }`}
               >
                 <span
@@ -341,7 +341,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             </button>
           )}
 
-          <span className="text-xs text-fg-placeholder font-medium">
+          <span className="text-xs text-slate-400 font-medium">
             {projectTasks.length} {projectTasks.length === 1 ? 'tarefa' : 'tarefas'} no projeto
             {!showCompleted && hiddenCompletedCount > 0 && (activeView === 'kanban' || activeView === 'list') && (
               <> · {hiddenCompletedCount} {hiddenCompletedCount === 1 ? 'concluída oculta' : 'concluídas ocultas'}</>

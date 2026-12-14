@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
-import { IconButton } from './Button.tsx';
 
 interface ModalProps {
   isOpen: boolean;
@@ -50,26 +49,33 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-overlay backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-brand-950/50 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Dialog Content */}
       <div
-        role="dialog"
-        aria-modal="true"
-        className={`relative w-full ${widthClass} bg-surface-raised rounded-panel shadow-popover border border-line overflow-hidden z-10 flex flex-col max-h-[90vh] my-auto`}
+        className={`relative w-full ${widthClass} bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-10 flex flex-col max-h-[90vh] my-auto`}
       >
         {/* Header */}
         {(title || description) && (
-          <div className="px-6 pt-5 pb-4 border-b border-line flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              {title && <h3 className="text-section text-fg flex items-center gap-2">{title}</h3>}
-              {description && <p className="text-body-sm text-fg-muted mt-1">{description}</p>}
+          <div className="px-6 pt-5 pb-4 border-b border-slate-200 flex items-start justify-between bg-white">
+            <div>
+              {title && (
+                <h3 className="text-xl font-bold text-slate-900 tracking-[-0.01em] leading-snug flex items-center gap-2">
+                  {title}
+                </h3>
+              )}
+              {description && <p className="text-sm text-slate-500 mt-1 leading-snug">{description}</p>}
             </div>
-            <IconButton aria-label="Fechar" onClick={onClose} className="-mr-1">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar"
+              className="w-10 h-10 grid place-items-center shrink-0 text-slate-600 bg-white border border-slate-200 hover:border-brand-600 hover:text-slate-900 rounded-full transition-colors ml-4 -mr-1"
+            >
               <X className="w-5 h-5" />
-            </IconButton>
+            </button>
           </div>
         )}
 

@@ -23,14 +23,14 @@ const TYPE_META: Record<
   string,
   { icon: React.ComponentType<{ className?: string }>; iconBg: string; label: string }
 > = {
-  mention: { icon: AtSign, iconBg: 'bg-primary', label: 'Menção' },
+  mention: { icon: AtSign, iconBg: 'bg-brand-600', label: 'Menção' },
   comment: { icon: MessageSquare, iconBg: 'bg-blue-500', label: 'Comentário' },
   assignment: { icon: UserPlus, iconBg: 'bg-emerald-500', label: 'Atribuição' },
   project_added: { icon: UserPlus, iconBg: 'bg-emerald-500', label: 'Projeto' },
   deadline_near: { icon: Clock, iconBg: 'bg-amber-500', label: 'Prazo próximo' },
   overdue: { icon: AlertTriangle, iconBg: 'bg-rose-500', label: 'Atrasada' },
   task_completed: { icon: Check, iconBg: 'bg-emerald-500', label: 'Concluída' },
-  workflow: { icon: Workflow, iconBg: 'bg-primary', label: 'Fluxo de etapas' },
+  workflow: { icon: Workflow, iconBg: 'bg-brand-600', label: 'Fluxo de etapas' },
 };
 
 export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
@@ -56,8 +56,8 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
           isMention
             ? 'border-brand-200 bg-brand-50/60 hover:bg-brand-50'
             : !n.read
-            ? 'border-line bg-surface hover:bg-hover'
-            : 'border-divider bg-surface-sunken/60 hover:bg-hover'
+            ? 'border-slate-200 bg-white hover:bg-slate-50'
+            : 'border-slate-100 bg-slate-50/60 hover:bg-slate-50'
         }`}
       >
         <span
@@ -70,7 +70,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
           <div className="flex items-center gap-2 flex-wrap">
             <p
               className={`text-sm leading-snug ${
-                !n.read ? 'font-bold text-fg' : 'font-medium text-fg-muted'
+                !n.read ? 'font-bold text-slate-900' : 'font-medium text-slate-600'
               }`}
             >
               {n.title}
@@ -80,10 +80,10 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
                 Menção
               </span>
             )}
-            {!n.read && <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />}
+            {!n.read && <span className="w-2 h-2 rounded-full bg-brand-600 flex-shrink-0" />}
           </div>
-          <p className="text-xs text-fg-subtle mt-0.5 leading-relaxed">{n.message}</p>
-          <span className="text-[11px] text-fg-placeholder mt-1.5 block font-mono">
+          <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{n.message}</p>
+          <span className="text-[11px] text-slate-400 mt-1.5 block font-mono">
             {new Date(n.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
           </span>
         </div>
@@ -97,7 +97,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
                 markAsRead(n.id);
               }}
               title="Marcar como lida"
-              className="p-1.5 text-fg-placeholder hover:text-brand-600 hover:bg-brand-100/60 rounded-full transition-colors"
+              className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-100/60 rounded-full transition-colors"
             >
               <Check className="w-3.5 h-3.5" />
             </button>
@@ -109,7 +109,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
               deleteNotification(n.id);
             }}
             title="Excluir notificação"
-            className="p-1.5 text-fg-placeholder hover:text-danger hover:bg-danger-soft rounded-full transition-colors"
+            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-full transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -132,7 +132,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
               </span>
             )}
           </h1>
-          <p className="text-sm text-fg-muted mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Notificações destinadas a você — menções, comentários e atualizações de tarefas.
           </p>
         </div>
@@ -151,7 +151,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
             <button
               type="button"
               onClick={clearNotifications}
-              className="font-semibold text-fg-placeholder hover:text-danger"
+              className="font-semibold text-slate-400 hover:text-rose-600"
             >
               Limpar tudo
             </button>
@@ -160,10 +160,10 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
       </div>
 
       {notifications.length === 0 ? (
-        <div className="py-20 flex flex-col items-center justify-center text-center bg-surface border border-line rounded-2xl">
+        <div className="py-20 flex flex-col items-center justify-center text-center bg-white border border-slate-200 rounded-2xl">
           <Bell className="w-10 h-10 text-slate-300 mb-3" />
-          <p className="text-sm font-semibold text-fg-muted">Nenhuma notificação por aqui</p>
-          <p className="text-xs text-fg-placeholder mt-1 max-w-xs">
+          <p className="text-sm font-semibold text-slate-600">Nenhuma notificação por aqui</p>
+          <p className="text-xs text-slate-400 mt-1 max-w-xs">
             Você será avisado aqui quando alguém mencionar você ou atualizar tarefas relevantes.
           </p>
         </div>
@@ -172,7 +172,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
           {/* Unread section */}
           <section className="space-y-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-xs font-bold text-fg-subtle uppercase tracking-wider">
+              <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                 Não lidas
               </h2>
               <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-brand-100 text-brand-700">
@@ -180,7 +180,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
               </span>
             </div>
             {unread.length === 0 ? (
-              <p className="text-xs text-fg-placeholder py-2">Tudo em dia por aqui!</p>
+              <p className="text-xs text-slate-400 py-2">Tudo em dia por aqui!</p>
             ) : (
               <div className="space-y-2">{unread.map(renderItem)}</div>
             )}
@@ -188,9 +188,9 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
 
           {/* Read section */}
           <section className="space-y-3">
-            <h2 className="text-xs font-bold text-fg-subtle uppercase tracking-wider">Lidas</h2>
+            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Lidas</h2>
             {read.length === 0 ? (
-              <p className="text-xs text-fg-placeholder py-2">Nenhuma notificação lida ainda.</p>
+              <p className="text-xs text-slate-400 py-2">Nenhuma notificação lida ainda.</p>
             ) : (
               <div className="space-y-2">{read.map(renderItem)}</div>
             )}

@@ -88,7 +88,7 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({
             }
           }}
           placeholder="Nome do novo status..."
-          className={`flex-1 text-xs border border-brand-300 rounded-lg bg-surface text-fg focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${
+          className={`flex-1 text-xs border border-brand-300 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${
             variant === 'inline' ? 'min-w-[150px] px-2 py-1' : 'p-2.5'
           }`}
           aria-label="Nome do novo status"
@@ -98,7 +98,7 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({
           disabled={saving || !newStatusName.trim()}
           onClick={handleCreateStatus}
           title="Salvar novo status"
-          className="p-2 text-success hover:bg-success-soft rounded-full transition-colors disabled:opacity-50"
+          className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-full transition-colors disabled:opacity-50"
         >
           <Check className="w-4 h-4" />
         </button>
@@ -109,7 +109,7 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({
             setNewStatusName('');
           }}
           title="Cancelar"
-          className="p-2 text-fg-placeholder hover:bg-hover rounded-full transition-colors"
+          className="p-2 text-slate-400 hover:bg-slate-100 rounded-full transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
@@ -124,8 +124,8 @@ export const StatusSelect: React.FC<StatusSelectProps> = ({
       aria-label={ariaLabel}
       className={
         variant === 'inline'
-          ? `text-xs font-medium bg-transparent border-0 p-0 pr-1 text-fg cursor-pointer field-sizing-content focus:outline-none focus:ring-0 ${className}`
-          : `ds-input min-h-9 text-xs font-medium p-2.5 ${className}`
+          ? `text-xs font-medium bg-transparent border-0 p-0 pr-1 text-slate-800 cursor-pointer field-sizing-content focus:outline-none focus:ring-0 ${className}`
+          : `w-full text-xs font-medium border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`
       }
     >
       {options.map((s) => (
