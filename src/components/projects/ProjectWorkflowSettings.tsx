@@ -22,6 +22,9 @@ function move<T>(list: T[], index: number, delta: number): T[] {
   return next;
 }
 
+// Valor do seletor de papel da etapa que cria um papel novo para ela.
+const NEW_ROLE = '__new_role__';
+
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100';
 const iconBtn =
@@ -247,7 +250,8 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
           <div className="space-y-2">
             {roles.map((role) => {
               const available = writers.filter((m) => !role.memberIds.includes(m.userId));
-              const usedBy = stages.filter((s) => s.roleId === role.id).length;
+              const stagesOfRole = stages.filter((s) => s.roleId === role.id);
+              const usedBy = stagesOfRole.length;
               return (
                 <div key={role.id} className="rounded-xl border border-slate-200 p-3">
                   <div className="flex items-center gap-2">
@@ -268,6 +272,11 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    {usedBy > 0
+                      ? `Etapa${usedBy > 1 ? 's' : ''}: ${stagesOfRole.map((s) => s.name.trim() || `Etapa ${stages.indexOf(s) + 1}`).join(', ')}`
+                      : 'Nenhuma etapa usa este papel.'}
+                  </p>
                   <ol className="mt-2 space-y-1">
                     {role.memberIds.map((uid, i) => (
                       <li key={uid} className="flex items-center gap-2 rounded-lg bg-slate-50 px-2 py-1 text-xs text-slate-700">
@@ -344,13 +353,22 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
                     className={`${inputClass} max-w-[11rem]`}
                     value={stage.roleId}
                     aria-label={`Papel da etapa ${i + 1}`}
-                    onChange={(e) => updateStage(stage.id, { roleId: e.target.value })}
+                    onChange={(e) => {
+                      if (e.target.value === NEW_ROLE) {
+                        const id = newId('rol');
+                        changeRoles((prev) => [...prev, { id, name: stage.name.trim() || `Etapa ${i + 1}`, memberIds: [] }]);
+                        updateStage(stage.id, { roleId: id });
+                      } else {
+                        updateStage(stage.id, { roleId: e.target.value });
+                      }
+                    }}
                   >
                     {roles.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.name || '(sem nome)'}
                       </option>
                     ))}
+                    <option value={NEW_ROLE}>+ Novo papel só para esta etapa</option>
                   </select>
                   <button type="button" className={iconBtn} disabled={i === 0} title="Subir etapa" onClick={() => changeStages((p) => move(p, i, -1))}>
                     <ArrowUp className="w-3.5 h-3.5" />

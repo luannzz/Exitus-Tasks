@@ -756,25 +756,13 @@ export function openTasksByStage(tasks: Pick<Task, 'workflow'>[], workflowId: st
 
 /** Modelo inicial sugerido ao configurar o fluxo de um projeto (editável). */
 export function buildWorkflowTemplate(newId: (prefix: string) => string): Pick<ProjectWorkflow, 'stages' | 'roles'> {
-  const coord = newId('rol');
-  const red = newId('rol');
-  const des = newId('rol');
-  const head = newId('rol');
+  // Um papel por etapa: cada etapa tem o seu responsável definido na tela de
+  // papéis. Quem quiser a mesma pessoa em duas etapas escolhe o mesmo papel.
+  const names = ['Pauta/Estratégia', 'Redação', 'Design', 'Revisão', 'Aprovação', 'Aprovação final'];
+  const roles = names.map((name) => ({ id: newId('rol'), name, memberIds: [] as string[] }));
   return {
-    roles: [
-      { id: coord, name: 'Coordenação', memberIds: [] },
-      { id: red, name: 'Redação', memberIds: [] },
-      { id: des, name: 'Design', memberIds: [] },
-      { id: head, name: 'Aprovação final', memberIds: [] },
-    ],
-    stages: [
-      { id: newId('stg'), name: 'Pauta/Estratégia', roleId: coord },
-      { id: newId('stg'), name: 'Redação', roleId: red },
-      { id: newId('stg'), name: 'Design', roleId: des },
-      { id: newId('stg'), name: 'Revisão', roleId: red },
-      { id: newId('stg'), name: 'Aprovação', roleId: coord },
-      { id: newId('stg'), name: 'Aprovação final', roleId: head },
-    ],
+    roles,
+    stages: names.map((name, i) => ({ id: newId('stg'), name, roleId: roles[i].id })),
   };
 }
 
