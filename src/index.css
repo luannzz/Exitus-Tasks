@@ -252,3 +252,192 @@ select:focus-visible {
     font-size: 24px;
   }
 }
+
+/* ==========================================================================
+ * Tema escuro (opcional, escolhido no menu lateral → "Tema escuro").
+ *
+ * Só vale com data-theme="dark" no <html> (src/hooks/useTheme.ts); o tema
+ * claro não muda nada. As telas continuam com as mesmas classes: aqui as
+ * escalas do Tailwind são remapeadas para o escuro (fundos claros viram véus
+ * translúcidos, textos escuros viram claros) e os poucos casos em que a mesma
+ * cor serve de fundo forte com texto branco são corrigidos classe a classe.
+ * O logo do Prisma não é afetado (usa os valores congelados prisma-*).
+ * ========================================================================== */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --tema-canvas: #0A0F2E;
+  --tema-surface: #151B47;
+  --tema-sunken: #0F1538;
+  --tema-raised: #1C2356;
+  --tema-texto: #F4F7FC;
+
+  /* bg-white, border-white, ring-white: superfície do escuro */
+  --color-white: var(--tema-surface);
+
+  --color-slate-50: var(--tema-sunken);
+  --color-slate-100: rgba(255, 255, 255, 0.06);
+  --color-slate-200: rgba(255, 255, 255, 0.10);
+  --color-slate-300: #4A5178;
+  --color-slate-400: #7C82A0;
+  --color-slate-500: #959BB5;
+  --color-slate-600: #C5CBE0;
+  --color-slate-700: #D5DAEA;
+  --color-slate-800: #E8ECF7;
+  --color-slate-900: var(--tema-texto);
+  --color-slate-950: #FFFFFF;
+
+  --color-brand-50: rgba(127, 168, 255, 0.10);
+  --color-brand-100: rgba(127, 168, 255, 0.16);
+  --color-brand-200: rgba(127, 168, 255, 0.26);
+  --color-brand-300: rgba(127, 168, 255, 0.42);
+  --color-brand-700: #A9C4FF;
+  --color-brand-800: #C2D5FF;
+  --color-brand-900: #DBE7FF;
+  --color-brand-950: var(--tema-texto);
+  --color-blue-50: var(--color-brand-50);
+  --color-blue-100: var(--color-brand-100);
+  --color-blue-200: var(--color-brand-200);
+  --color-blue-300: var(--color-brand-300);
+  --color-blue-700: var(--color-brand-700);
+  --color-blue-800: var(--color-brand-800);
+  --color-blue-900: var(--color-brand-900);
+  --color-blue-950: var(--color-brand-950);
+
+  --color-noite: #DBE7FF;
+  --color-noite-suave: #C5CBE0;
+  --color-grafite: var(--tema-texto);
+  --color-nevoa: var(--tema-sunken);
+  --color-brisa: rgba(127, 168, 255, 0.12);
+  --color-ceu: rgba(127, 168, 255, 0.26);
+  --color-linha: rgba(255, 255, 255, 0.10);
+  --color-linha-forte: rgba(255, 255, 255, 0.18);
+
+  --color-emerald-50: rgba(76, 200, 138, 0.14);
+  --color-emerald-100: rgba(76, 200, 138, 0.20);
+  --color-emerald-200: rgba(76, 200, 138, 0.32);
+  --color-emerald-700: #94EBB9;
+  --color-emerald-800: #A8F0C6;
+  --color-emerald-900: #C4F5D8;
+  --color-rose-50: rgba(240, 96, 110, 0.14);
+  --color-rose-100: rgba(240, 96, 110, 0.20);
+  --color-rose-200: rgba(240, 96, 110, 0.32);
+  --color-rose-700: #FFB3BC;
+  --color-rose-800: #FFC4CB;
+  --color-rose-900: #FFD6DB;
+  --color-red-50: var(--color-rose-50);
+  --color-red-100: var(--color-rose-100);
+  --color-red-200: var(--color-rose-200);
+  --color-red-700: var(--color-rose-700);
+  --color-red-800: var(--color-rose-800);
+  --color-red-900: var(--color-rose-900);
+  --color-amber-50: rgba(240, 164, 58, 0.14);
+  --color-amber-100: rgba(240, 164, 58, 0.20);
+  --color-amber-200: rgba(240, 164, 58, 0.32);
+  --color-amber-700: #FFD08A;
+  --color-amber-800: #FFDCA6;
+  --color-amber-900: #FFE6BF;
+  --color-orange-50: var(--color-amber-50);
+  --color-orange-100: var(--color-amber-100);
+  --color-orange-200: var(--color-amber-200);
+  --color-orange-700: var(--color-amber-700);
+  --color-orange-800: var(--color-amber-800);
+  --color-orange-900: var(--color-amber-900);
+  --color-sky-50: rgba(56, 189, 248, 0.14);
+  --color-sky-200: rgba(56, 189, 248, 0.32);
+  --color-sky-800: #BAE6FD;
+  --color-violet-50: rgba(167, 139, 250, 0.14);
+  --color-violet-200: rgba(167, 139, 250, 0.32);
+  --color-violet-800: #E0D6FF;
+
+  /* Profundidade sem brilho: sombras escuras e curtas */
+  --shadow-2xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30), 0 6px 16px rgba(0, 0, 0, 0.20);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.30), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.30), 0 16px 36px rgba(0, 0, 0, 0.35);
+  --shadow-xl: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 48px rgba(0, 0, 0, 0.45);
+  --shadow-2xl: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 32px 64px rgba(0, 0, 0, 0.55);
+  --shadow-acao: 0 6px 16px rgba(0, 0, 0, 0.35);
+  --shadow-selo: 0 10px 24px rgba(0, 0, 0, 0.35);
+
+  --grade-pontos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='1.1' fill='%232A3266'/%3E%3C/svg%3E");
+  --sombra-foco: 0 0 0 3px var(--tema-canvas), 0 0 0 5px #7FA8FF;
+}
+
+:root[data-theme='dark'] body {
+  background-color: var(--tema-canvas);
+  color: var(--tema-texto);
+}
+:root[data-theme='dark'] ::selection {
+  background: rgba(127, 168, 255, 0.35);
+  color: #FFFFFF;
+}
+:root[data-theme='dark'] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+:root[data-theme='dark'] textarea,
+:root[data-theme='dark'] select {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+:root[data-theme='dark'] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):focus,
+:root[data-theme='dark'] textarea:focus,
+:root[data-theme='dark'] select:focus {
+  border-color: #7FA8FF;
+}
+:root[data-theme='dark'] input::placeholder,
+:root[data-theme='dark'] textarea::placeholder {
+  color: #7C82A0;
+}
+:root[data-theme='dark'] .ex-rotulo { color: #959BB5; }
+:root[data-theme='dark'] .ex-titulo { color: var(--tema-texto); }
+:root[data-theme='dark'] .ex-card {
+  background: var(--tema-surface);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/*
+ * Correções por classe, só no escuro. :where() mantém a especificidade da
+ * classe original: a correção vence a cor base, mas os estados (hover, focus)
+ * continuam valendo.
+ */
+@layer utilities {
+  /* Texto branco sobre fundos fortes (botões, selos) continua branco */
+  :where([data-theme='dark']) .text-white { color: #FFFFFF; }
+  :where([data-theme='dark']) .text-white\/80 { color: rgba(255, 255, 255, 0.8); }
+
+  /* Fundos escuros fixos (chips, toasts) e véus de modal */
+  :where([data-theme='dark']) .bg-slate-700 { background-color: #3A4380; }
+  :where([data-theme='dark']) .bg-slate-800 { background-color: #343C78; }
+  :where([data-theme='dark']) .bg-slate-900 { background-color: #2C356E; }
+  :where([data-theme='dark']) .bg-slate-900\/60 { background-color: rgba(0, 0, 0, 0.6); }
+  :where([data-theme='dark']) .bg-brand-950\/50 { background-color: rgba(2, 4, 20, 0.6); }
+  :where([data-theme='dark']) .hover\:bg-slate-800:hover { background-color: #3A4380; }
+
+  /* Hover de botões preenchidos: o tom mais forte, não o tom de texto claro */
+  :where([data-theme='dark']) .hover\:bg-brand-700:hover { background-color: #2D53BA; }
+  :where([data-theme='dark']) .hover\:bg-emerald-700:hover { background-color: #126A41; }
+  :where([data-theme='dark']) .hover\:bg-rose-700:hover { background-color: #A72D2D; }
+
+  /* Textos de tom médio ganham contraste sobre o fundo escuro */
+  :where([data-theme='dark']) .text-brand-600,
+  :where([data-theme='dark']) .text-blue-600 { color: #7FA8FF; }
+  :where([data-theme='dark']) .text-brand-500,
+  :where([data-theme='dark']) .text-blue-500 { color: #8FB3FF; }
+  :where([data-theme='dark']) .hover\:text-brand-600:hover,
+  :where([data-theme='dark']) .group:hover .group-hover\:text-brand-600 { color: #A9C4FF; }
+  :where([data-theme='dark']) .text-emerald-500,
+  :where([data-theme='dark']) .text-emerald-600 { color: #4CC88A; }
+  :where([data-theme='dark']) .text-rose-500,
+  :where([data-theme='dark']) .text-rose-600,
+  :where([data-theme='dark']) .text-red-600 { color: #F0606E; }
+  :where([data-theme='dark']) .hover\:text-rose-600:hover { color: #FF8A96; }
+  /* Sobre o Azul Exitus (banner do Dashboard, abas ativas) o texto segue escuro */
+  :where([data-theme='dark']) .bg-brand-400.text-brand-900,
+  :where([data-theme='dark']) .bg-brand-400 .text-brand-900 { color: #162C75; }
+  :where([data-theme='dark']) .bg-brand-400 .text-noite-suave { color: #223A82; }
+  :where([data-theme='dark']) .bg-brand-400 .bg-white { background-color: #FFFFFF; }
+  :where([data-theme='dark']) .bg-brand-400 .bg-white.text-brand-600 { color: #3B6AE0; }
+
+  :where([data-theme='dark']) .text-amber-500,
+  :where([data-theme='dark']) .text-amber-600,
+  :where([data-theme='dark']) .text-orange-500 { color: #F0A43A; }
+}

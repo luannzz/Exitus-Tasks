@@ -14,6 +14,19 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&display=swap" rel="stylesheet" />
+    <!--
+      Tema escuro: a escolha (menu lateral → "Tema escuro") fica salva no
+      navegador e é aplicada antes da primeira pintura, para não piscar.
+      Sem escolha salva, o tema é o claro.
+    -->
+    <script>
+      try {
+        if (localStorage.getItem('prisma:tema') === 'dark') document.documentElement.dataset.theme = 'dark';
+      } catch (e) {}
+    </script>
+    <style>
+      html[data-theme='dark'] { background: #0A0F2E; color-scheme: dark; }
+    </style>
   </head>
   <body>
     <div id="root"></div>

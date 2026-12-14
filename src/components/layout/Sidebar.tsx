@@ -18,7 +18,9 @@ import {
   X,
   Hash,
   Inbox,
+  Moon,
 } from 'lucide-react';
+import { useTheme } from '../../hooks/useTheme.ts';
 
 export type MainNavSection = 'dashboard' | 'inbox' | 'projects' | 'my-tasks' | 'calendar' | 'team';
 
@@ -44,6 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const { workspaces, activeWorkspace, setActiveWorkspaceId, projects, tasks } = useWorkspace();
+  const { theme, toggleTheme } = useTheme();
   const { isTaskDone } = useTaskStatuses();
   const { user } = useAuth();
   const { unreadCount } = useNotifications();
@@ -352,6 +355,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <p className="text-[11.5px] text-slate-600 mb-2.5 leading-snug">
               Workspace: <span className="font-semibold text-slate-700">{activeWorkspace?.name || 'Geral'}</span>. IA ativa.
             </p>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={theme === 'dark'}
+              onClick={toggleTheme}
+              className="w-full flex items-center gap-2 mb-2.5 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-colors"
+            >
+              <Moon className="w-3.5 h-3.5 text-brand-600" />
+              <span className="flex-1 text-left">Tema escuro</span>
+              <span
+                aria-hidden="true"
+                className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${theme === 'dark' ? 'bg-brand-600' : 'bg-slate-300'}`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0 h-4 w-4 rounded-full bg-white shadow transition-transform ${theme === 'dark' ? 'translate-x-4' : 'translate-x-0.5'}`}
+                />
+              </span>
+            </button>
             <button
               type="button"
               onClick={onOpenWorkspaceModal}
