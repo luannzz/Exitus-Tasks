@@ -1,6 +1,7 @@
 /**
  * Ferramentas de sprint do MCP (P-006): list_sprints, create_sprint,
- * add_tasks_to_sprint, remove_task_from_sprint e create_task com sprintId.
+ * add_tasks_to_sprint, remove_task_from_sprint e create_task com sprintId;
+ * e o responsável pelo nome (assigneeName) em create_task e update_task.
  * `bun test server/mcp/sprintTools.test.ts`
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -288,5 +289,61 @@ describe('list_sprints', () => {
     expect(planned.data.sprints.map((x: any) => x.name)).toEqual(['Futura']);
     const byProject = await call('list_sprints', { projectId: 'com' });
     expect(byProject.data.sprints.map((x: any) => x.name)).toEqual(['Futura']);
+  });
+});
+
+describe('responsável pelo nome (assigneeName)', () => {
+  test('create_task encontra a pessoa pelo primeiro nome, sem diferenciar acento', async () => {
+    await fake.collection('workspaceMembers').doc(`${WS}_jo`).set({ workspaceId: WS, userId: 'jo', role: 'Member', displayName: 'João Prado', email: 'joao@px.com.br' });
+    const { isError, data } = await call('create_task', { projectId: 'mkt', title: 'Arte', assigneeName: 'joao' });
+    expect(isError).toBe(false);
+    expect(data.task.assigneeId).toBe('jo');
+    expect(data.task.assigneeName).toBe('João Prado');
+  });
+
+  test('create_task pelo e-mail e pelo sobrenome', async () => {
+    expect((await call('create_task', { projectId: 'mkt', title: 'A', assigneeName: 'BIA@px.com.br' })).data.task.assigneeId).toBe('bia');
+    await Bun.sleep(2);
+    expect((await call('create_task', { projectId: 'mkt', title: 'B', assigneeName: 'Souza' })).data.task.assigneeId).toBe('ana');
+  });
+
+  test('nome ambíguo: erro com as opções e nada é criado', async () => {
+    await fake.collection('workspaceMembers').doc(`${WS}_ana2`).set({ workspaceId: WS, userId: 'ana2', role: 'Member', displayName: 'Ana Ribeiro' });
+    const { isError, text } = await call('create_task', { projectId: 'mkt', title: 'X', assigneeName: 'Ana' });
+    expect(isError).toBe(true);
+    expect(text).toContain('Ana Souza');
+    expect(text).toContain('Ana Ribeiro');
+    expect(fake.docs('tasks')).toHaveLength(0);
+  });
+
+  test('nome desconhecido: erro e nada é criado', async () => {
+    const { isError, text } = await call('create_task', { projectId: 'mkt', title: 'X', assigneeName: 'Fulano' });
+    expect(isError).toBe(true);
+    expect(text).toContain('Fulano');
+    expect(fake.docs('tasks')).toHaveLength(0);
+  });
+
+  test('membro de outro workspace não é encontrado', async () => {
+    await fake.collection('workspaceMembers').doc('outro_zeca').set({ workspaceId: 'outro', userId: 'zeca', role: 'Member', displayName: 'Zeca Alheio' });
+    const { isError } = await call('create_task', { projectId: 'mkt', title: 'X', assigneeName: 'Zeca Alheio' });
+    expect(isError).toBe(true);
+  });
+
+  test('update_task troca o responsável pelo nome; desconhecido não altera nada', async () => {
+    await newTask('t1', { assigneeId: 'ana', assigneeName: 'Ana Souza' });
+    const ok = await call('update_task', { taskId: 't1', assigneeName: 'Bia Lima' });
+    expect(ok.isError).toBe(false);
+    expect(fake.get('tasks', 't1').assigneeId).toBe('bia');
+    expect(fake.get('tasks', 't1').assigneeName).toBe('Bia Lima');
+
+    const bad = await call('update_task', { taskId: 't1', assigneeName: 'Fulano', title: 'Novo título' });
+    expect(bad.isError).toBe(true);
+    expect(fake.get('tasks', 't1').assigneeId).toBe('bia');
+    expect(fake.get('tasks', 't1').title).toBe('Tarefa t1');
+  });
+
+  test('assigneeId tem prioridade sobre assigneeName', async () => {
+    const { data } = await call('create_task', { projectId: 'mkt', title: 'X', assigneeId: 'bia', assigneeName: 'Ana Souza' });
+    expect(data.task.assigneeId).toBe('bia');
   });
 });

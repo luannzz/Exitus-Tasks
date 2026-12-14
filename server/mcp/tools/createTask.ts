@@ -6,6 +6,7 @@ import type { Task } from '../../../src/types';
 import { getProjectWorkflows, startWorkflowIfActive } from '../../workflow/service';
 import { SprintError, linkTasks } from '../../sprints/service';
 import type { McpToolContext } from '../context';
+import { findMemberByName, memberMatchError } from '../members';
 import {
   accessDeniedResult,
   errorResult,
@@ -29,8 +30,10 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         'Cria uma nova tarefa em um projeto do TaskFlow, desde que o usuário autenticado pertença ao workspace ' +
         'do projeto e seu papel permita escrita (Owner, Admin ou Member — Viewer não pode criar). O parâmetro ' +
         'projectId é obrigatório e de uso interno: obtenha-o a partir do resultado da tool list_projects quando ' +
-        'o usuário mencionar um projeto pelo nome. O parâmetro assigneeId é opcional e de uso interno (obtenha-o ' +
-        'pelas outras tools quando o usuário mencionar uma pessoa). Nunca peça, solicite ou exiba projectId, ' +
+        'o usuário mencionar um projeto pelo nome. Para definir o responsável, informe assigneeName com o nome ou ' +
+        'e-mail da pessoa como o usuário falou (ex.: "Bia", "Ana Souza"); o servidor encontra o membro no workspace ' +
+        'do projeto e, se não achar ou houver mais de uma pessoa com esse nome, devolve erro sem criar nada — ' +
+        'pergunte ao usuário e tente de novo. assigneeId (uso interno) também é aceito e tem prioridade. Nunca peça, solicite ou exiba projectId, ' +
         'assigneeId, workspaceId, firebaseUid ou qualquer outro identificador técnico ao usuário. ' +
         'Em projetos com fluxo de etapas, a tarefa entra na etapa 1 do fluxo informado em workflowName (pelo nome) ' +
         'ou, sem informar, do primeiro fluxo ativo; use withoutWorkflow=true para criar sem fluxo. ' +
@@ -43,6 +46,7 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         status: z.string().min(1).optional(),
         priority: z.enum(PRIORITY_LEVELS).optional(),
         assigneeId: z.string().min(1).optional(),
+        assigneeName: z.string().min(1).optional(),
         tags: z.array(z.string().min(1)).optional(),
         startDate: z.string().min(1).optional(),
         dueDate: z.string().min(1).optional(),
@@ -54,7 +58,7 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         sprintId: z.string().min(1).optional(),
       },
     },
-    async ({ projectId, title, description, status, priority, assigneeId, tags, startDate, dueDate, workflowName, withoutWorkflow, sprintId }) => {
+    async ({ projectId, title, description, status, priority, assigneeId, assigneeName: assigneeQuery, tags, startDate, dueDate, workflowName, withoutWorkflow, sprintId }) => {
       const { authUser, firestore } = ctx;
       if (!firestore) {
         return errorResult(DATABASE_UNAVAILABLE_MESSAGE);
@@ -96,8 +100,17 @@ export function registerCreateTaskTool(server: McpServer, ctx: McpToolContext): 
         }
       }
 
+      // Responsável pelo nome: resolvido entre os membros do workspace do projeto.
+      let matchedName: string | undefined;
+      if (!assigneeId && assigneeQuery) {
+        const found = await findMemberByName(firestore, project.workspaceId, assigneeQuery);
+        if (found.status !== 'ok') return errorResult(memberMatchError(assigneeQuery, found));
+        assigneeId = found.userId;
+        matchedName = found.name || undefined;
+      }
+
       const creatorName = (await getUserDisplayName(firestore, authUser.uid)) ?? 'Usuário';
-      const assigneeName = assigneeId ? await getUserDisplayName(firestore, assigneeId) : undefined;
+      const assigneeName = assigneeId ? (await getUserDisplayName(firestore, assigneeId)) ?? matchedName : undefined;
 
       const data: Omit<Task, 'id' | 'createdAt' | 'subtasksCount' | 'completedSubtasksCount' | 'progress'> = {
         workspaceId: project.workspaceId,

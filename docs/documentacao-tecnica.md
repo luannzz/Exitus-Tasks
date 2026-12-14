@@ -703,9 +703,9 @@ Todas exigem que o papel do usuário no workspace do recurso permita escrita —
 | Tool | Parâmetros | Autorização (recurso-fonte) |
 |---|---|---|
 | `create_project` | `name, description?, color?, status?, priority?, leadId?, memberIds?, startDate?, dueDate?` | workspace do usuário (`resolveUserWorkspace`) |
-| `create_task` | `projectId, title, description?, status?, priority?, assigneeId?, tags?, startDate?, dueDate?, workflowName?, withoutWorkflow?, sprintId?` | workspace real do `projectId` |
+| `create_task` | `projectId, title, description?, status?, priority?, assigneeId?, assigneeName?, tags?, startDate?, dueDate?, workflowName?, withoutWorkflow?, sprintId?` | workspace real do `projectId` |
 | `create_subtask` | `taskId, title, status?, priority?, assigneeId?, dueDate?` | workspace real do `taskId` |
-| `update_task` | `taskId, title?, description?, status?, priority?, assigneeId?, startDate?, dueDate?` | workspace real do `taskId` |
+| `update_task` | `taskId, title?, description?, status?, priority?, assigneeId?, assigneeName?, startDate?, dueDate?` | workspace real do `taskId` |
 | `update_subtask` | `subtaskId, title?, status?, priority?, assigneeId?, dueDate?` | workspace real do `subtaskId` (via sua tarefa-pai) |
 | `create_sprint` | `name, startDate, endDate, projectIds[], description?, participantNames?` | workspace do usuário (`resolveUserWorkspace`); Owner/Admin/Member |
 | `add_tasks_to_sprint` | `sprintId, taskIds[]` | workspace real da sprint; quem criou a sprint, Admin ou Owner |
@@ -726,6 +726,9 @@ Workspace resolvido pelo próprio usuário (não há recurso-pai). Defaults quan
 ### task_workflow_action
 Ações do fluxo de etapas (§11.1): `completeStage`, `requestAdjustment`, `completeAdjustment`, `approveAdjustment` e `rejectAdjustment`, com as mesmas permissões do app (via `server/workflow/service.ts`). A etapa de destino é informada pelo nome (`stageName`). Em tarefas do fluxo, `update_task` também passa status e responsável por esse serviço, `create_task` coloca a tarefa na etapa 1 (do fluxo informado em `workflowName`, ou do primeiro ativo; `withoutWorkflow: true` cria sem fluxo) e `get_task` mostra o fluxo e a etapa atual.
 
+### Responsável pelo nome (assigneeName)
+`create_task` e `update_task` aceitam `assigneeName`: o nome ou e-mail da pessoa como o usuário falou ("Bia", "Ana Souza", "ana@px.com.br"). `server/mcp/members.ts` procura entre os membros do workspace **real** do projeto/tarefa, sem diferenciar acentos e maiúsculas, nesta ordem: e-mail ou nome completo exatos, primeiro nome, nome contendo o texto (3+ letras). Uma pessoa encontrada vira o `assigneeId`; nenhuma ou mais de uma devolve erro (com os nomes das opções, nunca ids) e nada é gravado, para o modelo perguntar ao usuário. `assigneeId`, quando informado, tem prioridade. Em tarefas com fluxo de etapas, valem as regras do fluxo (a etapa 1 recebe o titular do papel; trocar o responsável passa por `reassign`).
+
 ### Sprints (create_sprint, add_tasks_to_sprint, remove_task_from_sprint)
 Toda gravação passa por `server/sprints/service.ts` (`createSprint`, `linkTasks`, `unlinkTask`), com as mesmas regras e mensagens das rotas `/api/sprints` do app: uma tarefa fica em uma sprint só, sprint encerrada não recebe tarefas, projeto de uma tarefa vinculada entra nos projetos da sprint, e os vínculos são gravados em transação com registro no histórico da tarefa. `create_sprint` recebe os participantes por **nome ou e-mail** (`participantNames`), resolvidos no servidor entre os membros do workspace (sem diferenciar acentos e maiúsculas; o primeiro nome vale quando identifica uma pessoa só); nomes desconhecidos ou ambíguos não impedem a criação e voltam em `warning`. Em `create_task`, `sprintId` vincula a tarefa recém-criada; se o vínculo for recusado, a tarefa continua criada e o motivo vem em `warning`. Editar, excluir, encerrar, reabrir e transferir sprints continua só pelo app.
 
@@ -740,7 +743,7 @@ As 16 tools registradas em `server/mcp/server.ts` hoje são exatamente as listad
 
 > **Não implementado:** **Exclusão** de qualquer entidade — não existem `delete_project`, `delete_task` nem `delete_subtask`. Uma vez criado por uma tool MCP, um registro só pode ser removido pela UI do Prisma (client SDK).
 
-> **Não implementado:** nenhuma outra mutação de domínio: sem tools para comentários (§10), gerenciamento de status/tags (§11), anexos, notificações, convites/membros (§06) ou duplicação de tarefa. Também não há uma tool de listagem de membros do workspace — por isso `leadId`/`assigneeId` são sempre opcionais e de uso interno: o modelo só consegue atribuí-los quando já conhece o `uid` por outro meio da conversa, nunca "escolhendo" um membro por nome através do MCP.
+> **Não implementado:** nenhuma outra mutação de domínio: sem tools para comentários (§10), gerenciamento de status/tags (§11), anexos, notificações, convites/membros (§06) ou duplicação de tarefa. Também não há uma tool de listagem de membros do workspace: o responsável de tarefas e os participantes de sprints são informados pelo nome (`assigneeName`, `participantNames`) e resolvidos no servidor; `leadId` de `create_project` e o responsável de subtarefas continuam só por id interno.
 
 Qualquer uma dessas capacidades, se adicionada no futuro, seguiria o mesmo padrão descrito em §23–§26: um novo arquivo em `server/mcp/tools/`, autorização via `workspaceAuthz.ts` e acesso ao Firestore via `dataAccess.ts` — nunca importando `src/firebase/dbService.ts` do frontend.
 

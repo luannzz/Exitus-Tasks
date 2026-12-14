@@ -7,6 +7,7 @@ import { statusKey } from '../../../src/utils/statusUtils';
 import type { Task } from '../../../src/types';
 import { WorkflowError, runWorkflowAction } from '../../workflow/service';
 import type { McpToolContext } from '../context';
+import { findMemberByName, memberMatchError } from '../members';
 import {
   accessDeniedResult,
   errorResult,
@@ -27,9 +28,10 @@ export function registerUpdateTaskTool(server: McpServer, ctx: McpToolContext): 
         'responsável e datas), desde que o usuário autenticado pertença ao workspace da tarefa e seu papel ' +
         'permita escrita (Owner, Admin ou Member — Viewer não pode editar). Apenas os campos informados são ' +
         'alterados; os demais permanecem exatamente como estavam. O parâmetro taskId é obrigatório e de uso ' +
-        'interno: obtenha-o a partir do resultado das tools list_tasks, get_task ou search. O parâmetro ' +
-        'assigneeId é opcional e de uso interno (obtenha-o pelas outras tools quando o usuário mencionar uma ' +
-        'pessoa). Nunca peça, solicite ou exiba taskId, assigneeId, workspaceId, firebaseUid ou qualquer outro ' +
+        'interno: obtenha-o a partir do resultado das tools list_tasks, get_task ou search. Para trocar o ' +
+        'responsável, informe assigneeName com o nome ou e-mail da pessoa como o usuário falou; o servidor encontra ' +
+        'o membro no workspace da tarefa e, se não achar ou houver mais de uma pessoa com esse nome, devolve erro ' +
+        'sem alterar nada. assigneeId (uso interno) também é aceito e tem prioridade. Nunca peça, solicite ou exiba taskId, assigneeId, workspaceId, firebaseUid ou qualquer outro ' +
         'identificador técnico ao usuário. Em tarefas de projetos com fluxo de etapas, mudar o status para o de ' +
         'conclusão é recusado (use task_workflow_action com completeStage) e só gerente, Admin ou Proprietário ' +
         'trocam o responsável.',
@@ -40,11 +42,12 @@ export function registerUpdateTaskTool(server: McpServer, ctx: McpToolContext): 
         status: z.string().min(1).optional(),
         priority: z.enum(PRIORITY_LEVELS).optional(),
         assigneeId: z.string().min(1).optional(),
+        assigneeName: z.string().min(1).optional(),
         startDate: z.string().min(1).optional(),
         dueDate: z.string().min(1).optional(),
       },
     },
-    async ({ taskId, title, description, status, priority, assigneeId, startDate, dueDate }) => {
+    async ({ taskId, title, description, status, priority, assigneeId, assigneeName: assigneeQuery, startDate, dueDate }) => {
       const { authUser, firestore } = ctx;
       if (!firestore) {
         return errorResult(DATABASE_UNAVAILABLE_MESSAGE);
@@ -69,6 +72,15 @@ export function registerUpdateTaskTool(server: McpServer, ctx: McpToolContext): 
       }
       if (!canWriteToWorkspace(role)) {
         return insufficientPermissionResult();
+      }
+
+      // Responsável pelo nome: resolvido entre os membros do workspace da tarefa.
+      let matchedName: string | undefined;
+      if (!assigneeId && assigneeQuery) {
+        const found = await findMemberByName(firestore, task.workspaceId, assigneeQuery);
+        if (found.status !== 'ok') return errorResult(memberMatchError(assigneeQuery, found));
+        assigneeId = found.userId;
+        matchedName = found.name || undefined;
       }
 
       // Tarefa no fluxo de etapas (P-002): status e responsável passam pelas
@@ -111,7 +123,7 @@ export function registerUpdateTaskTool(server: McpServer, ctx: McpToolContext): 
       if (dueDate !== undefined) updates.dueDate = dueDate;
       if (assigneeId !== undefined) {
         updates.assigneeId = assigneeId;
-        const assigneeName = await getUserDisplayName(firestore, assigneeId);
+        const assigneeName = (await getUserDisplayName(firestore, assigneeId)) ?? matchedName;
         if (assigneeName) updates.assigneeName = assigneeName;
       }
 

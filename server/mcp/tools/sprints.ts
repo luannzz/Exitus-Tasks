@@ -12,6 +12,7 @@ import { resolveUserWorkspace } from '../../workspaceAuthz';
 import { getProjectsByWorkspace, getTasksByWorkspace } from '../../dataAccess';
 import { SprintError, createSprint, linkTasks, unlinkTask } from '../../sprints/service';
 import type { McpToolContext } from '../context';
+import { findMembersByName } from '../members';
 import { errorResult, jsonResult, noWorkspaceResult, DATABASE_UNAVAILABLE_MESSAGE } from './shared';
 
 const PHASES = ['planned', 'active', 'closed'] as const;
@@ -26,34 +27,6 @@ export function sprintErrorResult(err: unknown, fallback: string) {
   if (err instanceof SprintError) return errorResult(err.message);
   console.error('[mcp sprints]', (err as any)?.message || err);
   return errorResult(fallback);
-}
-
-const norm = (v: unknown) =>
-  typeof v === 'string' ? v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase() : '';
-
-/**
- * Resolve participantes informados por nome ou e-mail entre os membros do
- * workspace. Nome ambíguo (duas pessoas) ou desconhecido vai para `unresolved`.
- */
-export async function resolveMembersByName(
-  firestore: FirebaseFirestore.Firestore,
-  workspaceId: string,
-  names: string[]
-): Promise<{ ids: string[]; unresolved: string[] }> {
-  const snap = await firestore.collection('workspaceMembers').where('workspaceId', '==', workspaceId).get();
-  const members = snap.docs.map((d) => d.data() || {}).filter((m) => typeof m.userId === 'string');
-  const ids: string[] = [];
-  const unresolved: string[] = [];
-  for (const raw of names) {
-    const key = norm(raw);
-    if (!key) continue;
-    let hits = members.filter((m) => norm(m.email) === key || norm(m.displayName) === key);
-    // Só o primeiro nome ("Bia"), quando identifica uma pessoa só.
-    if (hits.length === 0) hits = members.filter((m) => norm(m.displayName).split(/\s+/)[0] === key);
-    if (hits.length === 1) ids.push(hits[0].userId);
-    else unresolved.push(raw);
-  }
-  return { ids: [...new Set(ids)], unresolved };
 }
 
 /** Sprint com fase calculada, nomes dos projetos e número de tarefas, para o modelo. */
@@ -146,7 +119,7 @@ export function registerSprintTools(server: McpServer, ctx: McpToolContext): voi
       if (!firestore) return errorResult(DATABASE_UNAVAILABLE_MESSAGE);
       try {
         const { ids: participantIds, unresolved } = participantNames?.length
-          ? await resolveMembersByName(firestore, resolved.workspaceId, participantNames)
+          ? await findMembersByName(firestore, resolved.workspaceId, participantNames)
           : { ids: [], unresolved: [] };
         const sprint = await createSprint(firestore, {
           workspaceId: resolved.workspaceId,
