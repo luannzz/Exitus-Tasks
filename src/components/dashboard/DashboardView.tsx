@@ -272,7 +272,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 type="button"
                 key={proj.id}
                 onClick={() => onSelectProject(proj)}
-                className="text-left p-4 rounded-xl border border-line hover:border-accent hover:shadow-xs transition-all bg-surface-sunken group flex flex-col"
+                className="text-left p-4 rounded-xl border border-line hover:border-accent hover:shadow-xs transition-all bg-surface-sunken/50 group flex flex-col"
               >
                 <div className="flex items-start justify-between gap-2 w-full">
                   <div className="flex items-center gap-2.5 min-w-0">

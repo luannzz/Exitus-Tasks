@@ -57,7 +57,7 @@ export const InboxView: React.FC<InboxViewProps> = ({ onOpenNotification }) => {
             ? 'border-brand-200 bg-brand-50/60 hover:bg-brand-50'
             : !n.read
             ? 'border-line bg-surface hover:bg-hover'
-            : 'border-divider bg-surface-sunken hover:bg-hover'
+            : 'border-divider bg-surface-sunken/60 hover:bg-hover'
         }`}
       >
         <span
