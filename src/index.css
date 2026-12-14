@@ -1,48 +1,198 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 
 /*
- * Exitus Design System 2.0 aplicado ao Prisma.
- * Fonte: "Exitus · Identidade & Design System 2.0" (tokens :root do documento).
+ * Estilos globais do Prisma.
  *
- * As escalas utilitárias do Tailwind (brand, slate, emerald, rose/red,
- * amber/orange, blue) são remapeadas para os tons oficiais, de modo que todas
- * as telas herdam a identidade sem mudar classes nem lógica dos componentes.
+ * Os valores visuais vêm de src/styles/tokens.css (design system Clay.ton,
+ * temas claro e escuro). Este arquivo:
+ *   - expõe os tokens semânticos como utilitários do Tailwind (@theme inline);
+ *   - mantém as escalas antigas (brand, slate, emerald, rose/red, amber/orange,
+ *     blue), remapeadas desde o Exitus DS 2.0, para os componentes que ainda as
+ *     usam. A escala brand/blue segue a paleta do Clay.ton (Névoa, Céu, Azul,
+ *     Anil, Marinho). Componentes novos ou migrados usam os semânticos.
  */
-@theme {
-  /* Escala Exitus — Névoa 50 … Meia-noite 950 (Azul Exitus = 400, Anil = 600) */
-  --color-brand-50: #F4F7FC;   /* Névoa */
-  --color-brand-100: #E9EFFD;  /* Brisa */
-  --color-brand-200: #CDDEFD;  /* Céu */
-  --color-brand-300: #A9C6FC;
-  --color-brand-400: #81ABFA;  /* Azul Exitus */
-  --color-brand-500: #5A8BF2;
-  --color-brand-600: #3B6AE0;  /* Anil — ação */
-  --color-brand-700: #2D53BA;
-  --color-brand-800: #243F8A;  /* Marinho */
-  --color-brand-900: #162C75;  /* Noite */
-  --color-brand-950: #0A1233;  /* Meia-noite */
 
-  --color-blue-50: #F4F7FC;
-  --color-blue-100: #E9EFFD;
-  --color-blue-200: #CDDEFD;
-  --color-blue-300: #A9C6FC;
-  --color-blue-400: #81ABFA;
-  --color-blue-500: #5A8BF2;
-  --color-blue-600: #3B6AE0;
-  --color-blue-700: #2D53BA;
-  --color-blue-800: #243F8A;
+/*
+ * Utilitários semânticos (seguem o tema ativo):
+ *   cores   bg-canvas bg-surface bg-surface-raised bg-surface-sunken bg-overlay
+ *           border-line border-line-strong divide-divider
+ *           text-fg text-fg-muted text-fg-subtle text-fg-inverse text-link
+ *           bg-primary hover:bg-primary-hover text-on-primary bg-primary-soft text-primary-soft-fg
+ *           bg-secondary hover:bg-secondary-hover text-secondary-fg border-secondary-border
+ *           bg-hover bg-selected ring-focus
+ *           (bg|text|border)-(success|warning|danger|info)[-soft|-fg]
+ *           bg-disabled text-disabled-fg
+ *   texto   text-display text-title text-section text-subtitle text-body text-body-sm
+ *           text-button text-label text-badge text-overline text-micro
+ *   raios   rounded-thumb(8) rounded-tooltip(10) rounded-field(12) rounded-item(16)
+ *           rounded-tile(20) rounded-card(24) rounded-panel(28) rounded-modal(36) rounded-pill
+ *   sombras shadow-card shadow-hover shadow-raised shadow-popover shadow-focus
+ *   espaço  p-page gap-section p-card p-card-lg gap-stack gap-inline gap-tight gap-field gap-form gap-grid
+ */
+@theme inline {
+  --color-canvas: var(--ds-canvas);
+  --color-surface: var(--ds-surface);
+  --color-surface-raised: var(--ds-surface-raised);
+  --color-surface-sunken: var(--ds-surface-sunken);
+  --color-overlay: var(--ds-overlay);
+
+  --color-line: var(--ds-border);
+  --color-line-strong: var(--ds-border-strong);
+  --color-divider: var(--ds-divider);
+
+  --color-fg: var(--ds-fg);
+  --color-fg-muted: var(--ds-fg-muted);
+  --color-fg-subtle: var(--ds-fg-subtle);
+  --color-fg-placeholder: var(--ds-fg-placeholder);
+  --color-fg-inverse: var(--ds-fg-inverse);
+  --color-link: var(--ds-link);
+
+  --color-primary: var(--ds-primary);
+  --color-primary-hover: var(--ds-primary-hover);
+  --color-on-primary: var(--ds-on-primary);
+  --color-primary-soft: var(--ds-primary-soft);
+  --color-primary-soft-fg: var(--ds-primary-soft-fg);
+
+  --color-secondary: var(--ds-secondary);
+  --color-secondary-hover: var(--ds-secondary-hover);
+  --color-secondary-fg: var(--ds-secondary-fg);
+  --color-secondary-border: var(--ds-secondary-border);
+
+  --color-hover: var(--ds-hover);
+  --color-selected: var(--ds-selected);
+  --color-focus: var(--ds-focus);
+
+  --color-success: var(--ds-success);
+  --color-success-soft: var(--ds-success-soft);
+  --color-success-fg: var(--ds-success-fg);
+  --color-warning: var(--ds-warning);
+  --color-warning-soft: var(--ds-warning-soft);
+  --color-warning-fg: var(--ds-warning-fg);
+  --color-danger: var(--ds-danger);
+  --color-danger-soft: var(--ds-danger-soft);
+  --color-danger-fg: var(--ds-danger-fg);
+  --color-info: var(--ds-info);
+  --color-info-soft: var(--ds-info-soft);
+  --color-info-fg: var(--ds-info-fg);
+
+  --color-disabled: var(--ds-disabled);
+  --color-disabled-fg: var(--ds-disabled-fg);
+
+  /*
+   * Tipografia (escala do Clay.ton). Densidade: em Kanban, Lista, tabelas e
+   * painéis de tarefa o texto corrido é text-body-sm (14px); text-body (16px)
+   * fica para leitura longa (descrições, comentários, páginas de conteúdo).
+   */
+  --text-display: 36px;
+  --text-display--line-height: 40px;
+  --text-display--font-weight: 600;
+  --text-display--letter-spacing: -0.01em;
+  --text-title: 28px;
+  --text-title--line-height: 32px;
+  --text-title--font-weight: 600;
+  --text-section: 20px;
+  --text-section--line-height: 28px;
+  --text-section--font-weight: 600;
+  --text-subtitle: 16px;
+  --text-subtitle--line-height: 22px;
+  --text-subtitle--font-weight: 600;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-body--font-weight: 400;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-body-sm--font-weight: 400;
+  --text-button: 14px;
+  --text-button--line-height: 20px;
+  --text-button--font-weight: 600;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-label--font-weight: 600;
+  --text-badge: 12px;
+  --text-badge--line-height: 16px;
+  --text-badge--font-weight: 600;
+  --text-overline: 12px;
+  --text-overline--line-height: 16px;
+  --text-overline--font-weight: 600;
+  --text-overline--letter-spacing: 0.06em;
+  --text-micro: 11px;
+  --text-micro--line-height: 14px;
+  --text-micro--font-weight: 600;
+
+  /* Raios */
+  --radius-thumb: var(--ds-radius-8);
+  --radius-tooltip: var(--ds-radius-10);
+  --radius-field: var(--ds-radius-12);
+  --radius-item: var(--ds-radius-16);
+  --radius-tile: var(--ds-radius-20);
+  --radius-card: var(--ds-radius-24);
+  --radius-panel: var(--ds-radius-28);
+  --radius-modal: var(--ds-radius-36);
+  --radius-pill: var(--ds-radius-pill);
+
+  /* Sombras e foco */
+  --shadow-card: var(--ds-shadow-card);
+  --shadow-hover: var(--ds-shadow-hover);
+  --shadow-raised: var(--ds-shadow-raised);
+  --shadow-popover: var(--ds-shadow-popover);
+  --shadow-focus: var(--ds-focus-ring);
+
+  /*
+   * Espaçamento semântico, em múltiplos de 4px (a escala numérica do Tailwind,
+   * p-1 = 4px, continua valendo). Valores contidos: o Prisma é denso.
+   */
+  --spacing-tight: 4px;     /* ícone e texto, itens de um grupo */
+  --spacing-field: 6px;     /* rótulo e campo */
+  --spacing-inline: 8px;    /* chips, botões lado a lado */
+  --spacing-stack: 12px;    /* elementos empilhados num cartão */
+  --spacing-grid: 12px;     /* entre cartões */
+  --spacing-card: 16px;     /* padding de cartão e coluna */
+  --spacing-form: 16px;     /* entre campos de formulário */
+  --spacing-card-lg: 20px;  /* padding de modal e painel */
+  --spacing-section: 24px;  /* entre seções da página */
+  --spacing-page: 24px;     /* margem da página (o Clay.ton usa 40px; 24px preserva a densidade) */
+
+  --font-ds: var(--ds-font-sans);
+  --ease-ds: var(--ds-ease);
+}
+
+@theme {
+  /* Escala azul — Névoa 50 … Meia-noite 950, alinhada ao Clay.ton (Céu 200, Azul 400, Anil 600, Marinho 800) */
+  --color-brand-50: #F5F7FF;   /* Névoa */
+  --color-brand-100: #EAF0FF;
+  --color-brand-200: #DBE7FF;  /* Céu */
+  --color-brand-300: #B5CEFF;
+  --color-brand-400: #86ABF8;  /* Azul */
+  --color-brand-500: #6A8FF0;
+  --color-brand-600: #2D56D4;  /* Anil — ação */
+  --color-brand-700: #2B4FBC;
+  --color-brand-800: #2C489F;  /* Marinho */
+  --color-brand-900: #162C75;
+  --color-brand-950: #0A1233;
+
+  --color-blue-50: #F5F7FF;
+  --color-blue-100: #EAF0FF;
+  --color-blue-200: #DBE7FF;
+  --color-blue-300: #B5CEFF;
+  --color-blue-400: #86ABF8;
+  --color-blue-500: #6A8FF0;
+  --color-blue-600: #2D56D4;
+  --color-blue-700: #2B4FBC;
+  --color-blue-800: #2C489F;
   --color-blue-900: #162C75;
   --color-blue-950: #0A1233;
 
-  /* Nomes do manual, para uso direto */
-  --color-exitus: #81ABFA;
-  --color-anil: #3B6AE0;
-  --color-noite: #162C75;
+  /* Nomes da paleta, para uso direto (valores do tema claro) */
+  --color-exitus: #86ABF8;
+  --color-anil: #2D56D4;
+  --color-marinho: #2C489F;
+  --color-noite: #030324;
   --color-noite-suave: #223A82;
   --color-grafite: #2E2E32;
-  --color-nevoa: #F4F7FC;
-  --color-brisa: #E9EFFD;
-  --color-ceu: #CDDEFD;
+  --color-nevoa: #F5F7FF;
+  --color-brisa: #EAF0FF;
+  --color-ceu: #DBE7FF;
   --color-linha: #DCE4F5;
   --color-linha-forte: #C3D1EE;
 
@@ -125,7 +275,7 @@
   --color-prisma-ink: oklch(20.8% 0.042 265.755);
   --font-prisma: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
-  /* Tipografia: tudo é Outfit */
+  /* Tipografia: tudo é Outfit (mesma pilha de --ds-font-sans) */
   --font-sans: 'Outfit', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /* Raios: --r-sm 10 · --r-md 16 · --r-lg 24 (cards) · banner 32 */
@@ -143,55 +293,57 @@
   --shadow-lg: 0 2px 4px rgba(36, 63, 138, 0.06), 0 16px 36px rgba(36, 63, 138, 0.12);
   --shadow-xl: 0 4px 8px rgba(36, 63, 138, 0.06), 0 24px 48px rgba(36, 63, 138, 0.14);
   --shadow-2xl: 0 8px 16px rgba(10, 18, 51, 0.08), 0 32px 64px rgba(10, 18, 51, 0.2);
-  --shadow-acao: 0 6px 16px rgba(59, 106, 224, 0.3);
-  --shadow-selo: 0 10px 24px rgba(59, 106, 224, 0.28), 0 2px 6px rgba(59, 106, 224, 0.18);
+  --shadow-acao: 0 6px 16px rgba(45, 86, 212, 0.3);
+  --shadow-selo: 0 10px 24px rgba(45, 86, 212, 0.28), 0 2px 6px rgba(45, 86, 212, 0.18);
 
   --ease-exitus: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
   :root {
-    --grade-pontos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='1.1' fill='%23BFCBEC'/%3E%3C/svg%3E");
-    --sombra-foco: 0 0 0 3px #FFFFFF, 0 0 0 5px #3B6AE0;
-    color-scheme: light;
+    /* Alias de compatibilidade: o anel de foco vem dos tokens */
+    --sombra-foco: var(--ds-focus-ring);
   }
 
-  /* O fundo é da marca: Névoa com grade de pontos de 22px, fixa, sem vinheta */
+  /* O fundo é da marca: canvas com grade de pontos de 22px, fixa, sem vinheta.
+     Os pontos são desenhados com gradiente para seguir a cor do tema. */
   body {
-    background-color: #F4F7FC;
-    background-image: var(--grade-pontos);
+    background-color: var(--ds-canvas);
+    background-image: radial-gradient(circle at 11px 11px, var(--ds-canvas-dots) 1.1px, transparent 1.6px);
     background-size: 22px 22px;
     background-attachment: fixed;
-    color: #2E2E32;
+    /* Texto padrão ainda no Grafite dos componentes atuais (text-slate-900);
+       migra para var(--ds-fg) junto com os componentes. */
+    color: var(--color-slate-900);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   ::selection {
-    background: #CDDEFD;
-    color: #162C75;
+    background: var(--ds-selected);
+    color: var(--ds-primary-soft-fg);
   }
 
   /* Campos brancos, borda --linha-forte, foco em Anil */
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
   textarea,
   select {
-    border-color: #C3D1EE;
+    border-color: var(--ds-border-strong);
   }
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):focus,
   textarea:focus,
   select:focus {
-    border-color: #3B6AE0;
+    border-color: var(--ds-focus);
   }
   input::placeholder,
   textarea::placeholder {
-    color: #8C93A8;
+    color: var(--ds-fg-placeholder);
   }
 
   input[type='checkbox'],
   input[type='radio'] {
-    accent-color: #3B6AE0;
+    accent-color: var(--ds-primary);
   }
 
   button:not(:disabled),
@@ -206,8 +358,8 @@
   }
 }
 
-/* Foco visível: anel duplo branco + Anil (--sombra-foco). Fora de @layer para
-   prevalecer sobre utilitários de outline. */
+/* Foco visível: anel duplo (fundo + Anil) de --ds-focus-ring. Fora de @layer
+   para prevalecer sobre utilitários de outline. */
 :focus-visible {
   outline: none;
   box-shadow: var(--sombra-foco);
@@ -215,7 +367,7 @@
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  box-shadow: 0 0 0 4px rgba(59, 106, 224, 0.16);
+  box-shadow: var(--ds-focus-ring-field);
 }
 
 @layer components {
@@ -226,7 +378,7 @@ select:focus-visible {
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #6E707C;
+    color: var(--color-slate-500);
   }
 
   /* Título de página — Título 2: 28 / 1.2 · 700 · −1.5% */
@@ -235,14 +387,14 @@ select:focus-visible {
     line-height: 1.2;
     font-weight: 700;
     letter-spacing: -0.015em;
-    color: #2E2E32;
+    color: var(--color-slate-900);
   }
 
-  /* Card branco de 24px, borda #E4EAF7, sombra azulada */
+  /* Card de 24px na superfície do tema, borda e sombra azulada */
   .ex-card {
-    background: #FFFFFF;
-    border: 1px solid #E4EAF7;
-    border-radius: 24px;
+    background: var(--ds-surface);
+    border: var(--ds-border-width) solid var(--ds-border);
+    border-radius: var(--ds-radius-24);
     box-shadow: var(--shadow-sm);
   }
 }

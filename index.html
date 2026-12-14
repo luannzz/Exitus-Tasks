@@ -14,6 +14,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&display=swap" rel="stylesheet" />
+    <!--
+      Tema (design tokens, src/styles/tokens.css): aplicado antes da primeira
+      pintura para não piscar. Só uma escolha salva explicitamente vale; sem
+      ela, o tema é o claro (o escuro ainda não é oferecido na interface).
+    -->
+    <script>
+      try {
+        var tema = localStorage.getItem('prisma:tema');
+        if (tema === 'dark' || tema === 'light') document.documentElement.dataset.theme = tema;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

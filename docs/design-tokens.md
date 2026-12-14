@@ -1,0 +1,158 @@
+# Design Tokens do Prisma
+
+Fundação visual para a adoção do design system **Clay.ton** (Etapa 1). Os valores ficam em
+`src/styles/tokens.css` e viram utilitários do Tailwind em `src/index.css`. Componentes novos
+ou migrados usam **só os tokens semânticos**: nada de hex, `bg-white` ou `text-slate-*` novos.
+
+> O nome **Prisma** e o logo (`src/components/ui/Logo.tsx`, `public/favicon.svg`) não seguem
+> os tokens: usam os valores congelados `--color-prisma-*` e `--font-prisma`.
+
+## Camadas
+
+| Camada | Onde | Exemplo | Quem usa |
+|---|---|---|---|
+| Primitivos | `tokens.css` (`--ds-noite`, `--ds-anil`, `--ds-radius-24`…) | `#2D56D4` | Só os semânticos |
+| Semânticos | `tokens.css` (`--ds-surface`, `--ds-fg-muted`…), um valor por tema | `var(--ds-anil)` | CSS próprio, se precisar |
+| Utilitários | `index.css` (`@theme inline`) | `bg-surface`, `text-fg-muted` | Componentes |
+| Legado | `index.css` (`@theme`: `brand-*`, `slate-*`, `emerald-*`…) | `bg-brand-600` | Componentes ainda não migrados |
+
+## Paleta (primitivos)
+
+| Nome | Claro | Escuro | Uso |
+|---|---|---|---|
+| Noite | `#030324` | `#030324` | Texto principal (claro), véu |
+| Anil | `#2D56D4` | `#5679F0` | Ação, foco, destaque |
+| Marinho | `#2C489F` | `#2C489F` | Hover da ação, texto sobre Céu |
+| Azul | `#86ABF8` | `#7FA8FF` | Destaque leve, link no escuro |
+| Céu | `#DBE7FF` | — | Fundo suave, seleção |
+| Névoa | `#F5F7FF` | — | Fundo da aplicação, texto sobre cor cheia |
+
+A escala legada `brand-*`/`blue-*` foi alinhada a essa paleta (50 Névoa, 200 Céu, 400 Azul,
+600 Anil, 800 Marinho), então as telas atuais já usam o Anil do Clay.ton.
+
+## Cores semânticas
+
+| Utilitário | Papel |
+|---|---|
+| `bg-canvas` | Fundo da aplicação (o `body` já usa, com a grade de pontos) |
+| `bg-surface` | Cartões, painéis, linhas de tabela |
+| `bg-surface-raised` | Menus, popovers, modais |
+| `bg-surface-sunken` | Colunas do Kanban, poços, cabeçalhos de tabela |
+| `bg-overlay` | Véu atrás de modais |
+| `border-line` / `border-line-strong` / `divide-divider` | Bordas de cartão / campos / divisórias |
+| `text-fg` / `text-fg-muted` / `text-fg-subtle` | Texto principal / secundário / terciário |
+| `text-fg-inverse`, `text-link` | Texto sobre cor cheia, links |
+| `bg-primary` `hover:bg-primary-hover` `text-on-primary` | Botão principal (um por área) |
+| `bg-primary-soft` `text-primary-soft-fg` | Destaque suave, etiqueta, item ativo |
+| `bg-secondary` `hover:bg-secondary-hover` `text-secondary-fg` `border-secondary-border` | Botão secundário |
+| `bg-hover`, `bg-selected` | Hover de linha/item, item selecionado |
+| `success` `warning` `danger` `info` (+ `-soft`, `-fg`) | Feedback: base para ícone e borda, `-soft` de fundo, `-fg` texto sobre o `-soft` |
+| `bg-disabled` `text-disabled-fg` | Desabilitado |
+
+Status, prioridade e etapas do fluxo do Prisma **não** usam as cores de canais e estágios do
+Clay.ton. Quando forem migrados, ganham tokens próprios a partir dos de feedback.
+
+Contraste conferido (WCAG AA, texto 4,5:1) para todos os pares texto/fundo acima nos dois temas.
+Dois valores do Clay.ton foram ajustados para isso: texto terciário claro `#6B6C70` (era `#747579`)
+e botão primário escuro `#4366DE` (o Anil `#5679F0` com texto branco fica em 3,9:1).
+
+## Tipografia
+
+Outfit. Pesos: 400 para ler, 600 para títulos, rótulos e botões.
+
+| Utilitário | Tamanho/linha | Peso | Uso |
+|---|---|---|---|
+| `text-display` | 36/40 | 600 | Título principal de página |
+| `text-title` | 28/32 | 600 | Título de modal |
+| `text-section` | 20/28 | 600 | Título de seção |
+| `text-subtitle` | 16/22 | 600 | Subtítulo, título de cartão |
+| `text-body` | 16/24 | 400 | Leitura longa (descrição, comentários) |
+| `text-body-sm` | 14/20 | 400 | Texto padrão de listas, Kanban, tabelas, painéis |
+| `text-button` | 14/20 | 600 | Botões |
+| `text-label` | 13/18 | 600 | Rótulos de campo |
+| `text-badge` | 12/16 | 600 | Selos e etiquetas |
+| `text-overline` | 12/16 | 600 (+0,06em) | Sobretítulo, com `uppercase` |
+| `text-micro` | 11/14 | 600 | Menor texto lido (contadores, datas em cartão) |
+
+**Densidade:** o Prisma usa 12px (`text-xs`) em boa parte das telas. Na migração, o texto de
+apoio de cartões e linhas vai para `text-body-sm` (14px) ou `text-badge`/`text-micro`, nunca
+abaixo de 11px. `text-body` (16px) não substitui o texto de listas e Kanban.
+
+## Raios
+
+| Utilitário | Valor | Uso |
+|---|---|---|
+| `rounded-thumb` | 8px | Miniatura |
+| `rounded-tooltip` | 10px | Balão, tooltip |
+| `rounded-field` | 12px | Campo, item pequeno |
+| `rounded-item` | 16px | Item de menu |
+| `rounded-tile` | 20px | Cartão do Kanban, célula |
+| `rounded-card` | 24px | Cartão, painel de conteúdo |
+| `rounded-panel` | 28px | Painel grande, coluna |
+| `rounded-modal` | 36px | Modal, popup |
+| `rounded-pill` | 999px | Botões, chips, selos |
+
+Regra do Clay.ton: raio de fora = raio de dentro + padding. As classes antigas (`rounded-lg`,
+`rounded-2xl`…) continuam com os valores do Exitus DS 2.0 até a migração.
+
+## Espaçamento
+
+A escala numérica do Tailwind (`p-1` = 4px) continua valendo. Atalhos semânticos:
+
+| Utilitário (p-, gap-, m-…) | Valor | Uso |
+|---|---|---|
+| `tight` | 4px | Ícone e texto |
+| `field` | 6px | Rótulo e campo |
+| `inline` | 8px | Chips e botões lado a lado |
+| `stack` / `grid` | 12px | Itens empilhados / entre cartões |
+| `card` / `form` | 16px | Padding de cartão / entre campos |
+| `card-lg` | 20px | Padding de modal e painel |
+| `section` / `page` | 24px | Entre seções / margem da página |
+
+O Clay.ton usa 40px de margem de página; o Prisma fica em 24px para manter a densidade.
+
+## Sombras e foco
+
+| Utilitário | Uso |
+|---|---|
+| `shadow-card` | Cartão em repouso |
+| `shadow-hover` | Cartão sob o mouse |
+| `shadow-raised` | Elemento elevado (painel flutuante) |
+| `shadow-popover` | Menus, popovers, modais |
+| `shadow-focus` | Anel de foco (já aplicado em `:focus-visible` globalmente) |
+
+Azuladas no claro; no escuro, escuras e curtas, sem brilho.
+
+## Temas
+
+- Claro é o padrão (`:root`). O escuro vale com `data-theme="dark"` no `<html>`.
+- `index.html` aplica o tema salvo em `localStorage['prisma:tema']` (`'dark'` ou `'light'`)
+  antes da primeira pintura, sem piscar. Sem escolha salva, fica o claro; a preferência do
+  sistema (`prefers-color-scheme`) **ainda não** é seguida de propósito.
+- **O tema escuro ainda não é oferecido na interface.** Os componentes atuais usam classes do
+  tema claro (`bg-white`, `text-slate-*`, `border-slate-*`); ligar o escuro agora deixaria
+  cartões brancos sobre fundo escuro. O seletor de tema entra quando as telas estiverem migradas.
+- Para conferir o escuro durante o desenvolvimento: no console,
+  `localStorage.setItem('prisma:tema', 'dark')` e recarregar (volte com `'light'`).
+
+## Migração (de → para)
+
+| Hoje | Semântico |
+|---|---|
+| `bg-white` (cartão) | `bg-surface` |
+| `bg-slate-50` / `bg-slate-100` (poço, coluna) | `bg-surface-sunken` |
+| `border-slate-200` / `border-slate-100` | `border-line` |
+| `border-slate-300` (campo) | `border-line-strong` |
+| `text-slate-900` / `-800` | `text-fg` |
+| `text-slate-700` / `-600` | `text-fg-muted` |
+| `text-slate-500` / `-400` | `text-fg-subtle` |
+| `bg-brand-600 hover:bg-brand-700 text-white` | `bg-primary hover:bg-primary-hover text-on-primary` |
+| `bg-brand-50` / `bg-brand-100` (destaque) | `bg-primary-soft` |
+| `bg-emerald-50 text-emerald-600` | `bg-success-soft text-success-fg` |
+| `bg-amber-50 text-amber-600` | `bg-warning-soft text-warning-fg` |
+| `bg-rose-50 text-rose-600` | `bg-danger-soft text-danger-fg` |
+| `bg-brand-950/50` (véu) | `bg-overlay` |
+| `shadow-sm` / `shadow-xs` (cartão) | `shadow-card` |
+| `shadow-lg` / `shadow-xl` (menu, modal) | `shadow-popover` |
+| `rounded-2xl` (cartão 24px) | `rounded-card` |
+| `font-bold` / `font-extrabold` | `font-semibold` (600), ou o peso embutido do `text-*` semântico |
