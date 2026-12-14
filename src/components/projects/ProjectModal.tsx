@@ -132,8 +132,8 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Project Name */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Nome do Projeto <span className="text-rose-500">*</span>
+          <label className="block text-xs font-semibold text-fg-muted mb-1">
+            Nome do Projeto <span className="text-danger">*</span>
           </label>
           <input
             type="text"
@@ -141,25 +141,25 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ex: Refatoração do Aplicativo Móvel"
-            className="w-full text-sm font-medium border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            className="ds-input font-medium p-2.5"
           />
         </div>
 
         {/* Description */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Descrição</label>
+          <label className="block text-xs font-semibold text-fg-muted mb-1">Descrição</label>
           <textarea
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Objetivo principal, metas e escopo do projeto..."
-            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className="ds-input min-h-9 text-xs p-2.5"
           />
         </div>
 
         {/* Color presets */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+          <label className="block text-xs font-semibold text-fg-muted mb-1.5">
             Identidade Visual / Cor
           </label>
           <div className="flex items-center gap-2">
@@ -181,11 +181,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
         {projectToEdit && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+              <label className="block text-xs font-semibold text-fg-muted mb-1">Status</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                className="ds-input min-h-9 text-xs p-2.5"
               >
                 <option value="Planejamento">Planejamento</option>
                 <option value="Em andamento">Em andamento</option>
@@ -196,11 +196,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Prioridade</label>
+              <label className="block text-xs font-semibold text-fg-muted mb-1">Prioridade</label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-                className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                className="ds-input min-h-9 text-xs p-2.5"
               >
                 <option value="Baixa">Baixa</option>
                 <option value="Média">Média</option>
@@ -213,11 +213,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
         {/* Lead */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Responsável / Lead</label>
+          <label className="block text-xs font-semibold text-fg-muted mb-1">Responsável / Lead</label>
           <select
             value={leadId}
             onChange={(e) => setLeadId(e.target.value)}
-            className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className="ds-input min-h-9 text-xs p-2.5"
           >
             <option value="">Selecione o responsável</option>
             {members.map((m) => (
@@ -232,21 +232,21 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
         {projectToEdit && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Data de Início</label>
+              <label className="block text-xs font-semibold text-fg-muted mb-1">Data de Início</label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full text-xs border border-slate-200 rounded-lg p-2 bg-white text-slate-800"
+                className="ds-input min-h-9 text-xs p-2"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Prazo Final</label>
+              <label className="block text-xs font-semibold text-fg-muted mb-1">Prazo Final</label>
               <input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full text-xs border border-slate-200 rounded-lg p-2 bg-white text-slate-800"
+                className="ds-input min-h-9 text-xs p-2"
               />
             </div>
           </div>
@@ -254,7 +254,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
         {/* Members selection */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+          <label className="block text-xs font-semibold text-fg-muted mb-1.5">
             Membros da Equipe no Projeto
           </label>
           <div className="flex flex-wrap gap-2">
@@ -268,7 +268,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors flex items-center gap-1.5 ${
                     isSelected
                       ? 'bg-brand-50 border-brand-300 text-brand-700'
-                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                      : 'bg-surface border-line text-fg-muted hover:bg-hover'
                   }`}
                 >
                   <span
@@ -284,18 +284,18 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
         </div>
 
         {/* Submit */}
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-divider">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+            className="px-4 py-2 text-xs font-medium text-fg-muted hover:bg-hover rounded-lg transition-colors"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-full shadow-sm transition-colors"
+            className="px-5 py-2 text-xs font-bold text-on-primary bg-primary hover:bg-primary-hover rounded-full transition-colors"
           >
             {loading ? 'Salvando...' : projectToEdit ? 'Salvar Alterações' : 'Criar Projeto'}
           </button>

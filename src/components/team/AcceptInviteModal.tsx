@@ -169,13 +169,13 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
     >
       <div
         id="modal-accept-invite-card"
-        className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden relative animate-in fade-in zoom-in-95 duration-200"
+        className="w-full max-w-md bg-surface rounded-2xl shadow-popover border border-line overflow-hidden relative animate-in fade-in zoom-in-95 duration-200"
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={onDismiss}
-          className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors z-10"
+          className="absolute top-4 right-4 p-1.5 rounded-full text-fg-placeholder hover:text-fg-muted hover:bg-hover transition-colors z-10"
           title="Fechar"
         >
           <X className="w-5 h-5" />
@@ -188,8 +188,8 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Verificando convite...</h3>
-              <p className="text-xs text-slate-500 mt-1">
+              <h3 className="text-base font-bold text-fg">Verificando convite...</h3>
+              <p className="text-xs text-fg-subtle mt-1">
                 Aguarde um momento enquanto validamos as informações do convite.
               </p>
             </div>
@@ -199,12 +199,12 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
         {/* VALIDATION ERROR STATE */}
         {!loading && validationError && (
           <div className="p-8 text-center space-y-4">
-            <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-danger-soft text-danger flex items-center justify-center mx-auto shadow-xs">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Não foi possível aceitar o convite</h3>
-              <p className="text-xs text-rose-600 font-medium mt-2 bg-rose-50 p-3 rounded-lg border border-rose-200/70">
+              <h3 className="text-base font-bold text-fg">Não foi possível aceitar o convite</h3>
+              <p className="text-xs text-danger font-medium mt-2 bg-danger-soft p-3 rounded-lg border border-rose-200/70">
                 {validationError}
               </p>
             </div>
@@ -224,14 +224,14 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
         {/* EMAIL MISMATCH STATE */}
         {!loading && !validationError && invitation && isEmailMismatch && (
           <div>
-            <div className="p-6 border-b border-slate-100 bg-amber-50/50">
+            <div className="p-6 border-b border-divider bg-amber-50/50">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-warning-soft text-warning-fg flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-[-0.01em]">Atenção: E-mail diferente</h3>
-                  <p className="text-xs text-slate-500">
+                  <h3 className="text-lg sm:text-xl font-bold text-fg tracking-[-0.01em]">Atenção: E-mail diferente</h3>
+                  <p className="text-xs text-fg-subtle">
                     O convite foi emitido para um e-mail diferente da sessão atual.
                   </p>
                 </div>
@@ -239,25 +239,25 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
             </div>
 
             <div className="p-6 space-y-4">
-              <div className="p-3.5 bg-amber-50 border border-amber-200/80 rounded-xl text-xs space-y-2">
-                <p className="text-slate-700 leading-relaxed">
+              <div className="p-3.5 bg-warning-soft border border-amber-200/80 rounded-xl text-xs space-y-2">
+                <p className="text-fg-muted leading-relaxed">
                   Você está conectado com outro e-mail:
                 </p>
-                <div className="bg-white p-2 rounded-lg border border-amber-200 font-mono text-[11px] text-slate-800 break-all font-semibold">
+                <div className="bg-surface p-2 rounded-lg border border-amber-200 font-mono text-[11px] text-fg break-all font-semibold">
                   {user?.email || 'Nenhum e-mail'}
                 </div>
-                <p className="text-slate-700 leading-relaxed pt-1">
+                <p className="text-fg-muted leading-relaxed pt-1">
                   Entre com a conta <strong>{invitation.email}</strong> para aceitar este convite.
                 </p>
               </div>
 
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-1 text-slate-600">
+              <div className="bg-surface-sunken p-3 rounded-xl border border-divider text-xs space-y-1 text-fg-muted">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Workspace:</span>
-                  <span className="font-semibold text-slate-800">{invitation.workspaceName}</span>
+                  <span className="text-fg-placeholder">Workspace:</span>
+                  <span className="font-semibold text-fg">{invitation.workspaceName}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Cargo atribuído:</span>
+                  <span className="text-fg-placeholder">Cargo atribuído:</span>
                   <span className="font-semibold text-brand-600">{ROLE_LABELS[invitation.role] || invitation.role}</span>
                 </div>
               </div>
@@ -267,7 +267,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                   type="button"
                   id="btn-switch-account-invite"
                   onClick={handleSwitchAccount}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm rounded-full transition-colors shadow-xs"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary font-bold text-sm rounded-full transition-colors"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>Trocar de Conta</span>
@@ -276,7 +276,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                   type="button"
                   id="btn-cancel-mismatch-invite"
                   onClick={onDismiss}
-                  className="w-full py-2 px-4 text-slate-600 hover:bg-slate-100 font-medium text-xs rounded-xl transition-colors"
+                  className="w-full py-2 px-4 text-fg-muted hover:bg-hover font-medium text-xs rounded-xl transition-colors"
                 >
                   Dispensar este convite
                 </button>
@@ -288,7 +288,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
         {/* SUCCESS/READY TO ACCEPT STATE */}
         {!loading && !validationError && invitation && !isEmailMismatch && (
           <div>
-            <div className="p-6 border-b border-slate-100 bg-gradient-to-br from-brand-50/70 to-slate-50">
+            <div className="p-6 border-b border-divider bg-gradient-to-br from-brand-50/70 to-slate-50">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-200 shrink-0">
                   <Building2 className="w-6 h-6" />
@@ -297,7 +297,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                   <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-brand-100 text-brand-700 mb-0.5">
                     Convite Recebido
                   </span>
-                  <h3 className="text-base font-bold text-slate-900 leading-tight">
+                  <h3 className="text-base font-bold text-fg leading-tight">
                     Aceitar convite?
                   </h3>
                 </div>
@@ -305,30 +305,30 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
             </div>
 
             <div className="p-6 space-y-4">
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm text-fg-muted leading-relaxed">
                 Você foi convidado para entrar no workspace{' '}
-                <strong className="text-slate-900 font-semibold">{invitation.workspaceName || 'Prisma'}</strong>{' '}
+                <strong className="text-fg font-semibold">{invitation.workspaceName || 'Prisma'}</strong>{' '}
                 como <strong className="text-brand-600 font-semibold">{ROLE_LABELS[invitation.role] || invitation.role || ROLE_LABELS.Member}</strong>.
               </p>
 
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-xs space-y-2 text-slate-600">
+              <div className="bg-surface-sunken p-4 rounded-xl border border-divider text-xs space-y-2 text-fg-muted">
                 {invitation.inviterName && (
                   <div className="flex justify-between items-center">
-                    <span className="text-slate-400">Convidado por:</span>
-                    <strong className="text-slate-800">{invitation.inviterName}</strong>
+                    <span className="text-fg-placeholder">Convidado por:</span>
+                    <strong className="text-fg">{invitation.inviterName}</strong>
                   </div>
                 )}
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Cargo atribuído:</span>
+                  <span className="text-fg-placeholder">Cargo atribuído:</span>
                   <span className="inline-flex items-center gap-1 font-semibold text-brand-700 bg-brand-50 px-2 py-0.5 rounded border border-brand-100">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     {ROLE_LABELS[invitation.role] || invitation.role}
                   </span>
                 </div>
-                <div className="flex justify-between items-center pt-1 border-t border-slate-200/60">
-                  <span className="text-slate-400">Conectado como:</span>
-                  <span className="inline-flex items-center gap-1 font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/70 text-[11px]">
-                    <UserCheck className="w-3 h-3 text-emerald-600" />
+                <div className="flex justify-between items-center pt-1 border-t border-line">
+                  <span className="text-fg-placeholder">Conectado como:</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-success-fg bg-success-soft px-2 py-0.5 rounded border border-emerald-200/70 text-[11px]">
+                    <UserCheck className="w-3 h-3 text-success" />
                     {user?.email}
                   </span>
                 </div>
@@ -337,10 +337,10 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
               {needsVerification && (
                 <div
                   id="invite-email-verification"
-                  className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-slate-700 space-y-2.5"
+                  className="p-3.5 rounded-xl bg-warning-soft border border-amber-200/80 text-xs text-fg-muted space-y-2.5"
                 >
                   <p className="flex items-start gap-2 leading-relaxed">
-                    <Mail className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                    <Mail className="w-4 h-4 shrink-0 mt-0.5 text-warning-fg" />
                     <span>
                       Antes de aceitar, confirme que o e-mail <strong>{user?.email}</strong> é seu.
                       {verificationSent
@@ -348,7 +348,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                         : ' Vamos enviar um link de confirmação para ele.'}
                     </span>
                   </p>
-                  {verificationMsg && <p className="text-rose-700 font-medium">{verificationMsg}</p>}
+                  {verificationMsg && <p className="text-danger-fg font-medium">{verificationMsg}</p>}
                   <div className="flex flex-col sm:flex-row gap-2">
                     {verificationSent && (
                       <button
@@ -356,7 +356,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                         id="btn-check-email-verification"
                         onClick={handleCheckVerification}
                         disabled={verificationBusy !== null}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white font-bold rounded-full transition-colors"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-primary hover:bg-primary-hover disabled:opacity-50 text-on-primary font-bold rounded-full transition-colors"
                       >
                         {verificationBusy === 'check' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
                         Já confirmei, aceitar convite
@@ -369,8 +369,8 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                       disabled={verificationBusy !== null}
                       className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 font-bold rounded-full transition-colors disabled:opacity-60 ${
                         verificationSent
-                          ? 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                          : 'bg-brand-600 hover:bg-brand-700 text-white'
+                          ? 'bg-surface border border-line text-fg-muted hover:bg-hover'
+                          : 'bg-primary hover:bg-primary-hover text-on-primary'
                       }`}
                     >
                       {verificationBusy === 'send' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
@@ -381,7 +381,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
               )}
 
               {acceptError && (
-                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-start gap-2">
+                <div className="p-3 rounded-lg bg-danger-soft border border-rose-200 text-danger-fg text-xs font-medium flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{acceptError}</span>
                 </div>
@@ -394,7 +394,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                   id="btn-confirm-accept-invite"
                   onClick={handleAccept}
                   disabled={accepting}
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-400 text-white font-bold text-sm rounded-full transition-all shadow-md shadow-brand-200 active:scale-[0.99]"
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-primary hover:bg-primary-hover disabled:opacity-50 text-on-primary font-bold text-sm rounded-full transition-all active:scale-[0.99]"
                 >
                   {accepting ? (
                     <>
@@ -415,7 +415,7 @@ export const AcceptInviteModal: React.FC<AcceptInviteModalProps> = ({
                   id="btn-dismiss-accept-invite"
                   onClick={onDismiss}
                   disabled={accepting}
-                  className="w-full py-2 px-4 text-slate-500 hover:bg-slate-100 hover:text-slate-700 font-medium text-xs rounded-xl transition-colors"
+                  className="w-full py-2 px-4 text-fg-subtle hover:bg-hover hover:text-fg-muted font-medium text-xs rounded-xl transition-colors"
                 >
                   Agora não
                 </button>

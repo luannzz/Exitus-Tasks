@@ -25,6 +25,11 @@
         if (tema === 'dark' || tema === 'light') document.documentElement.dataset.theme = tema;
       } catch (e) {}
     </script>
+    <!-- Fundo enquanto o CSS do app carrega (mesmo valor de --ds-canvas). -->
+    <style>
+      html { background: #F5F7FF; }
+      html[data-theme='dark'] { background: #070A26; }
+    </style>
   </head>
   <body>
     <div id="root"></div>

@@ -184,3 +184,30 @@ Azuladas no claro; no escuro, escuras e curtas, sem brilho.
 
 O modal usa raio 28 (e não os 36 do popup do Clay.ton): os modais do Prisma são largos e com
 formulários longos.
+
+## Etapa 3 — telas nos tokens
+
+Telas migradas para os utilitários semânticos: Dashboard, Projetos (visão geral, detalhe,
+modal, fluxo de etapas, resumo), Minhas Tarefas, Caixa de entrada, Equipe e convites,
+cabeçalho, busca global, login, redefinição de senha, autorização OAuth, workspace, nova
+tarefa (`TaskModal`, `StatusSelect`, `TagPicker`) e exclusão de status.
+
+Troca aplicada (mesmo visual no claro, pronto para o escuro):
+
+| Antes | Depois |
+|---|---|
+| `bg-white` (cartão, painel, menu) | `bg-surface` |
+| `text-slate-900/800` · `700/600` · `500` · `400` | `text-fg` · `text-fg-muted` · `text-fg-subtle` · `text-fg-placeholder` |
+| `border-slate-200` · `300` · `100`, `divide-slate-100` | `border-line` · `border-line-strong` · `border-divider`, `divide-divider` |
+| `bg-slate-50/100` · `hover:bg-slate-50/100` | `bg-surface-sunken` · `hover:bg-hover` |
+| `shadow-2xs` / `shadow-sm` em cartão · `shadow-xl/2xl` em menu | `shadow-card` · `shadow-popover` |
+| `rose`/`emerald`/`amber` de mensagens | `danger`/`success`/`warning` (`-soft`, `-fg`) |
+| Botão `bg-brand-600 text-white hover:bg-brand-700` | `bg-primary text-on-primary hover:bg-primary-hover`, sem sombra colorida |
+| Campos de formulário à mão | `ds-input` (com `min-h-9 text-xs` para manter a densidade) |
+
+Ficam brancos de propósito: elementos sobre fundo colorido (ponto do banner, botão do
+banner, bolinha de interruptor). O logo mantém a própria sombra. O `index.html` pinta o fundo
+(`--ds-canvas`) antes do CSS carregar, para a tela de carregamento não piscar em branco.
+
+Próxima etapa: Kanban, Lista, Calendário, visão por responsável, menu lateral, painel da
+tarefa (`TaskDetailModal`, `WorkflowPanel`) e Sprints. Depois, o seletor de tema escuro.

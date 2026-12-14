@@ -79,35 +79,35 @@ export const PasswordResetPage: React.FC = () => {
   };
 
   const inputClass =
-    'w-full pl-11 pr-4 h-12 text-base text-slate-900 bg-white border-[1.5px] border-slate-300 rounded-[14px] focus:outline-none focus:ring-4 focus:ring-brand-600/15 focus:border-brand-600 transition-shadow';
+    'w-full pl-11 pr-4 h-12 text-base text-fg bg-surface border-[1.5px] border-line-strong rounded-[14px] focus:outline-none focus:ring-4 focus:ring-brand-600/15 focus:border-brand-600 transition-shadow';
   const primaryButtonClass =
-    'w-full h-[46px] px-[22px] bg-brand-600 hover:bg-brand-700 text-white font-bold text-[15px] rounded-full shadow-acao hover:-translate-y-px transition-all';
+    'w-full h-[46px] px-[22px] bg-primary hover:bg-primary-hover text-on-primary font-bold text-[15px] rounded-full transition-all';
 
   return (
     <div className="relative min-h-screen flex items-center justify-center p-4">
       <FormasDeFundo />
-      <div className="w-full max-w-md my-auto bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden relative">
-        <div className="p-8 pb-6 text-center border-b border-slate-200 bg-white">
+      <div className="w-full max-w-md my-auto bg-surface rounded-2xl shadow-popover border border-line overflow-hidden relative">
+        <div className="p-8 pb-6 text-center border-b border-line bg-surface">
           <LogoMark size="lg" rounded="xl" className="mx-auto mb-3 shadow-[0_4px_6px_-1px_var(--color-prisma-200),0_2px_4px_-2px_var(--color-prisma-200)]" />
-          <h2 className="text-[28px] leading-[1.2] font-bold text-slate-900 tracking-[-0.015em]">Prisma</h2>
-          <p className="text-[15px] text-slate-600 mt-1.5 leading-snug">Defina sua nova senha de acesso.</p>
+          <h2 className="text-[28px] leading-[1.2] font-bold text-fg tracking-[-0.015em]">Prisma</h2>
+          <p className="text-[15px] text-fg-muted mt-1.5 leading-snug">Defina sua nova senha de acesso.</p>
         </div>
 
         <div className="p-8 pt-6">
           {status === 'checking' && (
             <div className="py-6 flex flex-col items-center">
               <div className="w-8 h-8 rounded-full border-3 border-brand-100 border-t-brand-600 animate-spin" />
-              <p className="text-sm text-slate-600 font-medium mt-3">Validando o link...</p>
+              <p className="text-sm text-fg-muted font-medium mt-3">Validando o link...</p>
             </div>
           )}
 
           {status === 'invalid' && (
             <div className="text-center py-4">
-              <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
+              <div className="w-10 h-10 rounded-full bg-danger-soft text-danger flex items-center justify-center mx-auto mb-3">
                 <AlertTriangle className="w-5 h-5" />
               </div>
-              <h4 className="text-sm font-semibold text-slate-900">Link indisponível</h4>
-              <p className="text-xs text-slate-500 mt-1">{error}</p>
+              <h4 className="text-sm font-semibold text-fg">Link indisponível</h4>
+              <p className="text-xs text-fg-subtle mt-1">{error}</p>
               <a href="/" className={`${primaryButtonClass} mt-6 inline-flex items-center justify-center`}>
                 Voltar para o Login
               </a>
@@ -116,11 +116,11 @@ export const PasswordResetPage: React.FC = () => {
 
           {status === 'done' && (
             <div className="text-center py-4">
-              <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+              <div className="w-10 h-10 rounded-full bg-success-soft text-success flex items-center justify-center mx-auto mb-3">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
-              <h4 className="text-sm font-semibold text-slate-900">Senha definida com sucesso</h4>
-              <p className="text-xs text-slate-500 mt-1">Agora você já pode entrar no Prisma com seu e-mail e a nova senha.</p>
+              <h4 className="text-sm font-semibold text-fg">Senha definida com sucesso</h4>
+              <p className="text-xs text-fg-subtle mt-1">Agora você já pode entrar no Prisma com seu e-mail e a nova senha.</p>
               <a href="/" className={`${primaryButtonClass} mt-6 inline-flex items-center justify-center`}>
                 Entrar no Prisma
               </a>
@@ -130,22 +130,22 @@ export const PasswordResetPage: React.FC = () => {
           {status === 'ready' && (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">
+                <div className="p-3 rounded-xl bg-danger-soft border border-rose-200 text-danger-fg text-sm font-semibold">
                   {error}
                 </div>
               )}
 
-              <p className="text-sm text-slate-600">
-                Conta: <strong className="text-slate-900">{email}</strong>
+              <p className="text-sm text-fg-muted">
+                Conta: <strong className="text-fg">{email}</strong>
               </p>
 
               {/* Campo oculto para gerenciadores de senha associarem a senha à conta */}
               <input type="email" value={email} autoComplete="username" readOnly hidden />
 
               <div>
-                <label className="block text-sm font-bold text-slate-900 mb-1.5">Nova senha</label>
+                <label className="block text-sm font-bold text-fg mb-1.5">Nova senha</label>
                 <div className="relative">
-                  <Lock className="w-[18px] h-[18px] text-slate-500 absolute left-4 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-[18px] h-[18px] text-fg-subtle absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="password"
                     required
@@ -159,9 +159,9 @@ export const PasswordResetPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-900 mb-1.5">Confirmar nova senha</label>
+                <label className="block text-sm font-bold text-fg mb-1.5">Confirmar nova senha</label>
                 <div className="relative">
-                  <Lock className="w-[18px] h-[18px] text-slate-500 absolute left-4 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-[18px] h-[18px] text-fg-subtle absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="password"
                     required
@@ -180,7 +180,7 @@ export const PasswordResetPage: React.FC = () => {
             </form>
           )}
 
-          <div className="mt-6 pt-4 border-t border-slate-200 text-center text-sm text-slate-600">
+          <div className="mt-6 pt-4 border-t border-line text-center text-sm text-fg-muted">
             <p>Acesso exclusivo para contas @px.com.br. Precisa de acesso? Fale com o administrador do Prisma.</p>
           </div>
         </div>

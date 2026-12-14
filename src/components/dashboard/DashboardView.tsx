@@ -71,8 +71,8 @@ const TASK_FILTERS: { id: TaskFilter; label: string }[] = [
 
 type AttentionId = 'overdue' | 'today' | 'unassigned';
 
-const sectionCard = 'bg-white rounded-2xl border border-slate-200 shadow-xs';
-const sectionTitle = 'text-base sm:text-lg font-bold tracking-[-0.01em] text-slate-900';
+const sectionCard = 'bg-surface rounded-2xl border border-line shadow-xs';
+const sectionTitle = 'text-base sm:text-lg font-bold tracking-[-0.01em] text-fg';
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectTask,
@@ -116,9 +116,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     tone: string;
     list: Task[];
   }[] = [
-    { id: 'overdue', label: 'Tarefas atrasadas', icon: AlertTriangle, tone: 'text-rose-600 bg-rose-50', list: overdueTasks },
-    { id: 'today', label: 'Prazo para hoje', icon: CalendarClock, tone: 'text-amber-600 bg-amber-50', list: dueTodayTasks },
-    { id: 'unassigned', label: 'Sem responsável', icon: UserX, tone: 'text-slate-600 bg-slate-100', list: unassignedTasks },
+    { id: 'overdue', label: 'Tarefas atrasadas', icon: AlertTriangle, tone: 'text-danger bg-danger-soft', list: overdueTasks },
+    { id: 'today', label: 'Prazo para hoje', icon: CalendarClock, tone: 'text-warning bg-warning-soft', list: dueTodayTasks },
+    { id: 'unassigned', label: 'Sem responsável', icon: UserX, tone: 'text-fg-muted bg-surface-sunken', list: unassignedTasks },
   ];
   const openAttentionItem = attentionItems.find((i) => i.id === openAttention);
 
@@ -179,16 +179,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const projectName = (id: string) => projects.find((p) => p.id === id)?.name || 'Projeto Geral';
 
   const renderDue = (task: Task) => {
-    if (!task.dueDate) return <span className="text-xs text-slate-400">Sem prazo</span>;
+    if (!task.dueDate) return <span className="text-xs text-fg-placeholder">Sem prazo</span>;
     const kind = dueKind(task.dueDate, today);
     const label =
       kind === 'today' ? 'Hoje' : formatCalendarDate(task.dueDate, { day: '2-digit', month: 'short' });
     const tone =
       kind === 'overdue'
-        ? 'text-rose-600'
+        ? 'text-danger'
         : kind === 'today'
-          ? 'text-amber-600'
-          : 'text-slate-600';
+          ? 'text-warning'
+          : 'text-fg-muted';
     return (
       <span className={`inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap ${tone}`}>
         <CalendarDays className="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
@@ -236,7 +236,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={onOpenNewTaskModal}
-            className="relative self-start sm:self-auto inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white text-brand-600 text-[15px] font-bold shadow-[0_6px_16px_rgba(36,63,138,0.18)] hover:bg-brand-100 hover:-translate-y-px transition-all shrink-0"
+            className="relative self-start sm:self-auto inline-flex items-center gap-2 h-11 px-5 rounded-full bg-surface text-brand-600 text-[15px] font-bold hover:bg-brand-100 transition-colors shrink-0"
           >
             <Plus className="w-[18px] h-[18px]" />
             Nova tarefa
@@ -251,7 +251,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <FolderKanban className="w-4 h-4 text-brand-600" />
             <span>Projetos do Workspace</span>
           </h3>
-          <span className="text-xs text-slate-400 font-medium">
+          <span className="text-xs text-fg-placeholder font-medium">
             {uniqueProjects.length} {uniqueProjects.length === 1 ? 'projeto' : 'projetos'}
           </span>
         </div>
@@ -272,7 +272,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 type="button"
                 key={proj.id}
                 onClick={() => onSelectProject(proj)}
-                className="text-left p-4 rounded-xl border border-slate-200 hover:border-brand-300 hover:shadow-xs transition-all bg-slate-50/50 group flex flex-col"
+                className="text-left p-4 rounded-xl border border-line hover:border-accent hover:shadow-xs transition-all bg-surface-sunken group flex flex-col"
               >
                 <div className="flex items-start justify-between gap-2 w-full">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -280,44 +280,44 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       className="w-3 h-3 rounded-full flex-shrink-0"
                       style={{ backgroundColor: proj.color || '#6366f1' }}
                     />
-                    <h4 title={proj.name} className="text-[15px] font-bold text-slate-900 group-hover:text-brand-600 transition-colors truncate">
+                    <h4 title={proj.name} className="text-[15px] font-bold text-fg group-hover:text-brand-600 transition-colors truncate">
                       {proj.name}
                     </h4>
                   </div>
                   <StatusBadge status={proj.status} size="sm" />
                 </div>
 
-                <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed min-h-[2.5em]">
+                <p className="text-xs text-fg-subtle mt-1.5 line-clamp-2 leading-relaxed min-h-[2.5em]">
                   {/* Sem descrição: espaço vazio, para alinhar o progresso entre os cards */}
                   {proj.description}
                 </p>
 
                 <div className="mt-3 w-full">
                   <div className="flex items-baseline justify-between mb-1.5">
-                    <span className="text-[11px] font-semibold text-slate-500">
+                    <span className="text-[11px] font-semibold text-fg-subtle">
                       {projDone}/{projTasks.length} tarefas concluídas
                     </span>
-                    <span className="text-sm font-extrabold text-slate-900 tabular-nums">{pct}%</span>
+                    <span className="text-sm font-extrabold text-fg tabular-nums">{pct}%</span>
                   </div>
                   <ProgressBar progress={pct} size="sm" />
                 </div>
 
-                <div className="mt-3 pt-3 border-t border-slate-100 w-full flex items-center justify-between gap-2 text-[11px]">
+                <div className="mt-3 pt-3 border-t border-divider w-full flex items-center justify-between gap-2 text-[11px]">
                   {leadName ? (
-                    <span className="flex items-center gap-1.5 min-w-0 text-slate-500">
+                    <span className="flex items-center gap-1.5 min-w-0 text-fg-subtle">
                       <Avatar name={leadName} size="xs" />
                       <span className="truncate">{leadName}</span>
                     </span>
                   ) : (
-                    <span className="text-slate-400">Sem gerente definido</span>
+                    <span className="text-fg-placeholder">Sem gerente definido</span>
                   )}
                   {projOverdue > 0 ? (
-                    <span className="inline-flex items-center gap-1 font-bold text-rose-600 shrink-0">
+                    <span className="inline-flex items-center gap-1 font-bold text-danger shrink-0">
                       <AlertTriangle className="w-3 h-3" aria-hidden="true" />
                       {projOverdue} atrasada{projOverdue > 1 ? 's' : ''}
                     </span>
                   ) : (
-                    <span className="text-slate-400 shrink-0">Sem atrasos</span>
+                    <span className="text-fg-placeholder shrink-0">Sem atrasos</span>
                   )}
                 </div>
               </button>
@@ -328,7 +328,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* 3. Atenção necessária */}
       <section className={`${sectionCard} px-4 py-3 sm:px-5`} aria-labelledby="dash-attention">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
-          <h3 id="dash-attention" className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate-500 shrink-0">
+          <h3 id="dash-attention" className="text-[12px] font-bold uppercase tracking-[0.08em] text-fg-subtle shrink-0">
             Atenção necessária
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
@@ -344,23 +344,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   aria-expanded={count > 0 ? isOpen : undefined}
                   onClick={() => setOpenAttention(isOpen ? null : item.id)}
                   className={`flex items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors border ${
-                    isOpen ? 'border-brand-300 bg-brand-50' : 'border-transparent hover:bg-slate-50'
+                    isOpen ? 'border-brand-300 bg-brand-50' : 'border-transparent hover:bg-hover'
                   } disabled:cursor-default disabled:hover:bg-transparent`}
                 >
-                  <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${count > 0 ? item.tone : 'text-slate-400 bg-slate-50'}`}>
+                  <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${count > 0 ? item.tone : 'text-fg-placeholder bg-surface-sunken'}`}>
                     <Icon className="w-4 h-4" aria-hidden="true" />
                   </span>
-                  <span className={`flex-1 text-sm font-semibold ${count > 0 ? 'text-slate-700' : 'text-slate-400'}`}>
+                  <span className={`flex-1 text-sm font-semibold ${count > 0 ? 'text-fg-muted' : 'text-fg-placeholder'}`}>
                     {item.label}
                   </span>
-                  <span className={`text-lg font-extrabold tabular-nums ${count > 0 ? 'text-slate-900' : 'text-slate-300'}`}>
+                  <span className={`text-lg font-extrabold tabular-nums ${count > 0 ? 'text-fg' : 'text-slate-300'}`}>
                     {count}
                   </span>
                   {count > 0 &&
                     (isOpen ? (
-                      <ChevronDown className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                      <ChevronDown className="w-4 h-4 text-fg-placeholder" aria-hidden="true" />
                     ) : (
-                      <ChevronRight className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                      <ChevronRight className="w-4 h-4 text-fg-placeholder" aria-hidden="true" />
                     ))}
                 </button>
               );
@@ -369,7 +369,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {openAttentionItem && openAttentionItem.list.length > 0 && (
-          <ul className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1 max-h-60 overflow-y-auto">
+          <ul className="mt-3 pt-3 border-t border-divider grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1 max-h-60 overflow-y-auto">
             {openAttentionItem.list.map((task) => (
               <li key={task.id}>
                 <button
@@ -378,10 +378,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   className="w-full flex items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-brand-50 group"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-slate-800 group-hover:text-brand-600 truncate">
+                    <span className="block text-sm font-semibold text-fg group-hover:text-brand-600 truncate">
                       {task.title}
                     </span>
-                    <span className="block text-[11px] text-slate-400 truncate">{projectName(task.projectId)}</span>
+                    <span className="block text-[11px] text-fg-placeholder truncate">{projectName(task.projectId)}</span>
                   </span>
                   {renderDue(task)}
                 </button>
@@ -417,11 +417,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   aria-pressed={active}
                   onClick={() => setTaskFilter(f.id)}
                   className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-bold transition-colors ${
-                    active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-brand-100 hover:text-brand-700'
+                    active ? 'bg-brand-600 text-white' : 'bg-surface-sunken text-fg-muted hover:bg-brand-100 hover:text-brand-700'
                   }`}
                 >
                   {f.label}
-                  <span className={`tabular-nums ${active ? 'text-white/80' : 'text-slate-400'}`}>{filterCounts[f.id]}</span>
+                  <span className={`tabular-nums ${active ? 'text-white/80' : 'text-fg-placeholder'}`}>{filterCounts[f.id]}</span>
                 </button>
               );
             })}
@@ -430,7 +430,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="overflow-x-auto px-2 pb-2">
             <table className="w-full border-collapse">
               <thead>
-                <tr className="text-[11px] uppercase tracking-[0.08em] text-slate-500 border-y border-slate-100 whitespace-nowrap">
+                <tr className="text-[11px] uppercase tracking-[0.08em] text-fg-subtle border-y border-divider whitespace-nowrap">
                   <th className="text-left py-2 px-3 font-bold">Tarefa</th>
                   <th className="hidden sm:table-cell text-left py-2 px-3 font-bold">Prioridade</th>
                   <th className="hidden sm:table-cell text-left py-2 px-3 font-bold">Prazo</th>
@@ -446,7 +446,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <tr
                       key={task.id}
                       onClick={() => onSelectTask(task)}
-                      className="border-b border-slate-100 last:border-b-0 hover:bg-brand-50 transition-colors cursor-pointer group"
+                      className="border-b border-divider last:border-b-0 hover:bg-brand-50 transition-colors cursor-pointer group"
                     >
                       <td className="py-2.5 px-3 max-w-0 w-full">
                         <div className="flex items-center gap-3">
@@ -457,20 +457,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
                               isDone
                                 ? 'bg-brand-600 border-brand-600 text-white'
-                                : 'border-slate-300 hover:border-brand-500 bg-white'
+                                : 'border-line-strong hover:border-brand-500 bg-surface'
                             }`}
                           >
                             {isDone && <Check className="w-3 h-3" />}
                           </button>
                           <div className="min-w-0">
                             <p
-                              className={`text-[14px] font-bold text-slate-900 group-hover:text-brand-600 transition-colors truncate ${
-                                isDone ? 'line-through text-slate-400' : ''
+                              className={`text-[14px] font-bold text-fg group-hover:text-brand-600 transition-colors truncate ${
+                                isDone ? 'line-through text-fg-placeholder' : ''
                               }`}
                             >
                               {task.title}
                             </p>
-                            <p className="text-[11px] text-slate-400 truncate">{projectName(task.projectId)}</p>
+                            <p className="text-[11px] text-fg-placeholder truncate">{projectName(task.projectId)}</p>
                             {/* Celular: prioridade e prazo sob o nome (colunas ocultas) */}
                             <div className="mt-1 flex items-center gap-2 sm:hidden">
                               <PriorityBadge priority={task.priority} size="sm" />
@@ -492,7 +492,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                 {activeTasksList.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="py-8 text-center text-xs text-slate-400">
+                    <td colSpan={4} className="py-8 text-center text-xs text-fg-placeholder">
                       {taskFilter === 'all'
                         ? 'Nenhuma tarefa ativa atribuída a você no momento.'
                         : 'Nenhuma tarefa sua neste filtro.'}
@@ -507,23 +507,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <aside className={`${sectionCard} p-5 flex flex-col min-w-0`}>
           <h3 className={`${sectionTitle} mb-3`}>Atividade da Equipe</h3>
           {teamActivities.length === 0 ? (
-            <p className="text-xs text-slate-400">Nenhuma atividade recente.</p>
+            <p className="text-xs text-fg-placeholder">Nenhuma atividade recente.</p>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-divider">
               {teamActivities.map((act) => (
                 <li key={act.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
                   <Avatar name={act.name} photoURL={act.photo} size="sm" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] text-slate-600 leading-snug">
-                      <span className="font-bold text-slate-900">{act.name}</span> {act.action.toLowerCase()}
+                    <p className="text-[13px] text-fg-muted leading-snug">
+                      <span className="font-bold text-fg">{act.name}</span> {act.action.toLowerCase()}
                       {act.taskTitle && (
                         <>
                           {' '}
-                          em <span className="font-semibold text-slate-800">"{act.taskTitle}"</span>
+                          em <span className="font-semibold text-fg">"{act.taskTitle}"</span>
                         </>
                       )}
                     </p>
-                    <span className="text-[11px] text-slate-400 mt-0.5 block">{act.time}</span>
+                    <span className="text-[11px] text-fg-placeholder mt-0.5 block">{act.time}</span>
                   </div>
                 </li>
               ))}
@@ -536,7 +536,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <section className={`${sectionCard} px-5 py-4`}>
         <div className="flex items-center justify-between mb-3">
           <h3 className={sectionTitle}>Distribuição por Prioridade</h3>
-          <span className="text-xs text-slate-400 font-medium">{totalTasks} tarefas no total</span>
+          <span className="text-xs text-fg-placeholder font-medium">{totalTasks} tarefas no total</span>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4">
           {Object.entries(priorityCounts).map(([prio, count]) => {
@@ -545,16 +545,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             return (
               <div key={prio} className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-fg-muted">
                     <span className={`w-2 h-2 rounded-full ${PRIORITY_BAR[prio] || 'bg-slate-400'}`} aria-hidden="true" />
                     {prio}
                   </span>
-                  <span className="text-xs text-slate-400 font-medium tabular-nums">{pct}%</span>
+                  <span className="text-xs text-fg-placeholder font-medium tabular-nums">{pct}%</span>
                 </div>
-                <p className={`mt-1 text-2xl font-extrabold tabular-nums leading-none ${isTop ? 'text-slate-900' : 'text-slate-600'}`}>
+                <p className={`mt-1 text-2xl font-extrabold tabular-nums leading-none ${isTop ? 'text-fg' : 'text-fg-muted'}`}>
                   {count}
                 </p>
-                <div className="mt-2 w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div className="mt-2 w-full h-1.5 bg-surface-sunken rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${PRIORITY_BAR[prio] || 'bg-slate-400'}`}
                     style={{ width: `${pct}%` }}

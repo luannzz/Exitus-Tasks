@@ -77,7 +77,7 @@ export const OAuthAuthorizePage: React.FC = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-surface-sunken flex items-center justify-center">
         <div className="w-8 h-8 rounded-full border-3 border-brand-200 border-t-brand-600 animate-spin" />
       </div>
     );
@@ -103,7 +103,7 @@ export const OAuthAuthorizePage: React.FC = () => {
 
   if (loadingDetails) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-surface-sunken flex items-center justify-center">
         <div className="w-8 h-8 rounded-full border-3 border-brand-200 border-t-brand-600 animate-spin" />
       </div>
     );
@@ -121,27 +121,27 @@ export const OAuthAuthorizePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-100 via-brand-50/40 to-slate-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
+      <div className="w-full max-w-md bg-surface rounded-2xl shadow-popover border border-line p-8">
         <div className="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-lg shadow-brand-200 mb-5">
           <ShieldCheck className="w-7 h-7" />
         </div>
 
-        <h1 className="text-xl font-bold text-slate-900">Autorizar acesso</h1>
-        <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-          <span className="font-semibold text-slate-900">{details.clientName}</span> está solicitando acesso à sua
+        <h1 className="text-xl font-bold text-fg">Autorizar acesso</h1>
+        <p className="text-sm text-fg-muted mt-2 leading-relaxed">
+          <span className="font-semibold text-fg">{details.clientName}</span> está solicitando acesso à sua
           conta do Prisma, conectada como{' '}
-          <span className="font-medium text-slate-900">{details.userEmail}</span>.
+          <span className="font-medium text-fg">{details.userEmail}</span>.
         </p>
 
         {scopes.length > 0 && (
-          <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-3">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+          <div className="mt-4 bg-surface-sunken border border-line rounded-xl p-3">
+            <p className="text-xs font-semibold text-fg-subtle uppercase tracking-wide mb-2">
               Este aplicativo poderá:
             </p>
             <ul className="space-y-1.5">
               {scopes.map(scope => (
-                <li key={scope} className="flex items-center gap-2 text-sm text-slate-700">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                <li key={scope} className="flex items-center gap-2 text-sm text-fg-muted">
+                  <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
                   {scope}
                 </li>
               ))}
@@ -149,7 +149,7 @@ export const OAuthAuthorizePage: React.FC = () => {
           </div>
         )}
 
-        <p className="text-xs text-slate-400 mt-4">
+        <p className="text-xs text-fg-placeholder mt-4">
           Se você não reconhece este aplicativo, recuse a solicitação abaixo.
         </p>
 
@@ -158,7 +158,7 @@ export const OAuthAuthorizePage: React.FC = () => {
             type="button"
             onClick={() => handleDecision(false)}
             disabled={deciding !== null}
-            className="flex-1 py-2.5 px-4 rounded-full border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 disabled:opacity-50 transition-colors"
+            className="flex-1 py-2.5 px-4 rounded-full border border-line-strong text-fg-muted font-semibold text-sm hover:bg-hover disabled:opacity-50 transition-colors"
           >
             {deciding === 'deny' ? 'Recusando...' : 'Recusar'}
           </button>
@@ -166,7 +166,7 @@ export const OAuthAuthorizePage: React.FC = () => {
             type="button"
             onClick={() => handleDecision(true)}
             disabled={deciding !== null}
-            className="flex-1 py-2.5 px-4 rounded-full bg-brand-600 text-white font-bold text-sm hover:bg-brand-700 disabled:opacity-50 transition-colors"
+            className="flex-1 py-2.5 px-4 rounded-full bg-primary text-on-primary font-bold text-sm hover:bg-primary-hover disabled:opacity-50 transition-colors"
           >
             {deciding === 'approve' ? 'Autorizando...' : 'Autorizar'}
           </button>
@@ -178,12 +178,12 @@ export const OAuthAuthorizePage: React.FC = () => {
 
 const ErrorCard: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <div className="min-h-screen bg-gradient-to-br from-slate-100 via-brand-50/40 to-slate-100 flex items-center justify-center p-4">
-    <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
-      <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mb-5">
+    <div className="w-full max-w-md bg-surface rounded-2xl shadow-popover border border-line p-8">
+      <div className="w-12 h-12 rounded-2xl bg-danger-soft text-danger flex items-center justify-center mb-5">
         <AlertTriangle className="w-7 h-7" />
       </div>
-      <h1 className="text-xl font-bold text-slate-900">{title}</h1>
-      <p className="text-sm text-slate-600 mt-2 leading-relaxed">{children}</p>
+      <h1 className="text-xl font-bold text-fg">{title}</h1>
+      <p className="text-sm text-fg-muted mt-2 leading-relaxed">{children}</p>
     </div>
   </div>
 );

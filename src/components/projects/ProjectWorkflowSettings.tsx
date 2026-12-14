@@ -28,7 +28,7 @@ const NEW_ROLE = '__new_role__';
 // Campo do design system, compacto: esta tela lista muitos papéis e etapas.
 const inputClass = 'ds-input min-h-9 py-1.5 px-2.5 text-xs';
 const iconBtn =
-  'p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors';
+  'p-1 rounded-md text-fg-placeholder hover:text-fg-muted hover:bg-hover disabled:opacity-30 disabled:hover:bg-transparent transition-colors';
 
 /**
  * Configuração do fluxo de etapas de um projeto (P-002). Só gerente do
@@ -161,7 +161,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 f.id === selectedId
                   ? 'bg-brand-600 border-brand-600 text-white'
-                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  : 'bg-surface border-line text-fg-muted hover:bg-hover'
               }`}
             >
               {f.name}
@@ -174,14 +174,14 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
             aria-selected={selectedId === null}
             onClick={() => select(null)}
             className={`inline-flex items-center gap-1 rounded-full border border-dashed px-3 py-1.5 text-xs font-semibold transition-colors ${
-              selectedId === null ? 'border-brand-400 bg-brand-50 text-brand-700' : 'border-slate-300 text-slate-500 hover:text-slate-800'
+              selectedId === null ? 'border-brand-400 bg-brand-50 text-brand-700' : 'border-line-strong text-fg-subtle hover:text-fg'
             }`}
           >
             <Plus className="w-3.5 h-3.5" /> Novo fluxo
           </button>
         </div>
 
-        <label className="block text-xs font-semibold text-slate-600">
+        <label className="block text-xs font-semibold text-fg-muted">
           Nome do fluxo
           <input
             className={`${inputClass} mt-1`}
@@ -195,10 +195,10 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
           />
         </label>
 
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-          <span className="text-xs text-slate-700">
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-sunken px-3 py-2.5">
+          <span className="text-xs text-fg-muted">
             <strong className="font-semibold">Fluxo ativo</strong>
-            <span className="block text-slate-500">
+            <span className="block text-fg-subtle">
               Inativo, não aparece para novas tarefas e as tarefas que o usam saem dele (o histórico continua guardado).
             </span>
           </span>
@@ -221,24 +221,24 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
 
         {roles.length === 0 && stages.length === 0 && (
           <div className="rounded-xl border border-dashed border-brand-200 bg-brand-50/50 p-4 text-center">
-            <p className="text-xs text-slate-600 mb-2">
+            <p className="text-xs text-fg-muted mb-2">
               {flows.length === 0 ? 'Este projeto ainda não tem fluxo configurado.' : 'Novo fluxo, ainda sem etapas.'}
             </p>
             <button
               type="button"
               onClick={applyTemplate}
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-on-primary hover:bg-primary-hover"
             >
               Começar pelo modelo de 6 etapas
             </button>
-            <p className="text-[11px] text-slate-500 mt-2">Você pode renomear, remover e reordenar tudo depois.</p>
+            <p className="text-[11px] text-fg-subtle mt-2">Você pode renomear, remover e reordenar tudo depois.</p>
           </div>
         )}
 
         {/* Papéis */}
         <section>
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Papéis</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wide text-fg-subtle">Papéis</h3>
             <button
               type="button"
               onClick={() => changeRoles((prev) => [...prev, { id: newId('rol'), name: '', memberIds: [] }])}
@@ -253,7 +253,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
               const stagesOfRole = stages.filter((s) => s.roleId === role.id);
               const usedBy = stagesOfRole.length;
               return (
-                <div key={role.id} className="rounded-xl border border-slate-200 p-3">
+                <div key={role.id} className="rounded-xl border border-line p-3">
                   <div className="flex items-center gap-2">
                     <input
                       className={inputClass}
@@ -272,18 +272,18 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-[11px] text-fg-subtle">
                     {usedBy > 0
                       ? `Etapa${usedBy > 1 ? 's' : ''}: ${stagesOfRole.map((s) => s.name.trim() || `Etapa ${stages.indexOf(s) + 1}`).join(', ')}`
                       : 'Nenhuma etapa usa este papel.'}
                   </p>
                   <ol className="mt-2 space-y-1">
                     {role.memberIds.map((uid, i) => (
-                      <li key={uid} className="flex items-center gap-2 rounded-lg bg-slate-50 px-2 py-1 text-xs text-slate-700">
-                        <span className="w-4 text-slate-400">{i + 1}.</span>
+                      <li key={uid} className="flex items-center gap-2 rounded-lg bg-surface-sunken px-2 py-1 text-xs text-fg-muted">
+                        <span className="w-4 text-fg-placeholder">{i + 1}.</span>
                         <span className="flex-1 truncate">{nameOf(uid)}</span>
                         {i === 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-semibold text-warning-fg">
                             <Crown className="w-3 h-3" /> Titular
                           </span>
                         )}
@@ -304,7 +304,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
                   </ol>
                   {available.length > 0 && (
                     <select
-                      className={`${inputClass} mt-2 text-slate-500`}
+                      className={`${inputClass} mt-2 text-fg-subtle`}
                       value=""
                       aria-label={`Adicionar pessoa ao papel ${role.name}`}
                       onChange={(e) => e.target.value && updateRole(role.id, { memberIds: [...role.memberIds, e.target.value] })}
@@ -326,7 +326,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
         {/* Etapas */}
         <section>
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Etapas (em ordem)</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wide text-fg-subtle">Etapas (em ordem)</h3>
             <button
               type="button"
               disabled={roles.length === 0}
@@ -341,7 +341,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
               const open = openByStage.get(stage.id) ?? 0;
               return (
                 <li key={stage.id} className="flex items-center gap-2">
-                  <span className="w-5 text-xs font-semibold text-slate-400">{i + 1}.</span>
+                  <span className="w-5 text-xs font-semibold text-fg-placeholder">{i + 1}.</span>
                   <input
                     className={inputClass}
                     value={stage.name}
@@ -392,19 +392,19 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
         </section>
 
         {error && (
-          <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          <p role="alert" className="rounded-lg border border-rose-200 bg-danger-soft px-3 py-2 text-xs text-danger-fg">
             {error}
           </p>
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-divider pt-4">
           {current && (
             <button
               type="button"
               onClick={handleDelete}
               disabled={usingCount > 0}
               title={usingCount > 0 ? `${usingCount} tarefa(s) usam este fluxo: desative-o em vez de excluir` : 'Excluir este fluxo'}
-              className="mr-auto inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:hover:bg-transparent"
+              className="mr-auto inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-40 disabled:hover:bg-transparent"
             >
               <Trash2 className="w-3.5 h-3.5" /> Excluir fluxo
             </button>
@@ -415,7 +415,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
               if (dirty && !confirm('Fechar sem salvar as alterações?')) return;
               onClose();
             }}
-            className="rounded-full px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+            className="rounded-full px-4 py-2 text-xs font-semibold text-fg-muted hover:bg-hover"
           >
             Fechar
           </button>
@@ -423,7 +423,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="rounded-full bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-60"
+            className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover disabled:opacity-60"
           >
             {saving ? 'Salvando…' : selectedId ? 'Salvar fluxo' : 'Criar fluxo'}
           </button>
