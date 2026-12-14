@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppNotification } from '../types/index.ts';
 import { dbService } from '../firebase/dbService.ts';
 import { useAuth } from './AuthContext.tsx';
@@ -90,13 +90,21 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return () => unsubscribe();
   }, [user]);
 
-  const syncAccessibleWorkspaces = (workspaceIds: string[]) => {
-    setAccessibleWorkspaceIds(new Set(workspaceIds));
-  };
+  // Estável (useCallback) e sem efeito quando os ids não mudam: o
+  // WorkspaceContext chama isto num useEffect que depende desta função. Se ela
+  // mudasse a cada render, ou se cada chamada gravasse um Set novo, os dois
+  // provedores renderizariam um ao outro sem parar ("Maximum update depth").
+  const syncAccessibleWorkspaces = useCallback((workspaceIds: string[]) => {
+    setAccessibleWorkspaceIds((prev) =>
+      prev && prev.size === workspaceIds.length && workspaceIds.every((id) => prev.has(id))
+        ? prev
+        : new Set(workspaceIds)
+    );
+  }, []);
 
-  const registerOpenHandler = (handler: (notification: AppNotification) => void) => {
+  const registerOpenHandler = useCallback((handler: (notification: AppNotification) => void) => {
     openHandlerRef.current = handler;
-  };
+  }, []);
 
   // Notificações são sempre atreladas a um workspace (AppNotification.workspaceId
   // é obrigatório). Uma vez que sabemos quais workspaces o usuário acessa hoje,
