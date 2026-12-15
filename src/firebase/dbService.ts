@@ -2793,7 +2793,7 @@ export const dbService = {
           userId: actor.uid,
           userName: actor.displayName,
           action: 'Fluxo: titular alterado',
-          details: `Tarefa passou de ${names.get(tr.fromUid) ?? 'membro'} para ${tr.toUid ? names.get(tr.toUid) : 'ninguém (papel sem membros)'}.`,
+          details: `Tarefa passou de ${names.get(tr.fromUid) ?? 'membro'} para ${tr.toUid ? names.get(tr.toUid) : 'ninguém (etapa sem pessoas)'}.`,
           createdAt: now,
           kind: 'workflow',
         });

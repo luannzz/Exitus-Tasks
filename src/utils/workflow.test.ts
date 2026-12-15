@@ -9,6 +9,7 @@ import {
   planHolderTransfers,
   validateWorkflowConfig,
   normalizeStages,
+  peoplePerStage,
   stageHolder,
   openTasksByStage,
   type WorkflowActionName,
@@ -260,6 +261,34 @@ describe('status do Kanban (D5) e reabertura (D6)', () => {
 
   test('fluxo desativado recusa as ações', () => {
     expect(refuse(started(), 'completeStage', 'bia', {}, config({ enabled: false })).code).toBe('invalid');
+  });
+});
+
+describe('pessoas dentro de cada etapa', () => {
+  let n = 0;
+  const id = (p: string) => `${p}_${++n}`;
+  // Criação e Aprovação final compartilham o papel Design; "Aprovação" fica sem etapa.
+  const shared = config({ stages: config().stages.map((s) => (s.id === 's3' ? { ...s, roleId: 'r_des' } : s)) });
+
+  test('papel compartilhado vira um grupo por etapa, com as mesmas pessoas; papel sem uso sai', () => {
+    const out = peoplePerStage(shared, id);
+    expect(out.roles.map((r) => [r.name, r.memberIds])).toEqual([
+      ['Criação', ['bia', 'duda']], ['Revisão', ['caio']], ['Aprovação final', ['bia', 'duda']],
+    ]);
+    expect(new Set(out.stages.map((s) => s.roleId)).size).toBe(3);
+    expect(out.stages[0].roleId).toBe('r_des');
+    expect(peoplePerStage(out, id)).toEqual(out);
+    const writerIds = new Set(Object.keys(NAMES));
+    expect(validateWorkflowConfig({ name: 'x', enabled: true, ...out }, { writerIds, hasDoneStatus: true })).toEqual([]);
+  });
+
+  test('separar não transfere tarefas; trocar o titular de uma etapa separada transfere só as dela', () => {
+    const next = { ...shared, ...peoplePerStage(shared, id) };
+    const at = (tid: string, stageId: string) => ({ ...run(task({ id: tid }), 'start', 'edu', {}, shared), workflow: { ...started().workflow!, stageId } });
+    const tasks = [at('a', 's1'), at('b', 's3')];
+    expect(planHolderTransfers(shared, next, tasks)).toEqual([]);
+    next.roles[2].memberIds = ['duda', 'bia'];
+    expect(planHolderTransfers(shared, next, tasks).map((t) => [t.taskId, t.toUid])).toEqual([['b', 'duda']]);
   });
 });
 

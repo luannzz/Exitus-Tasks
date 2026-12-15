@@ -336,7 +336,7 @@ export async function saveProjectWorkflow(
           task,
           revision,
           'Fluxo: titular alterado',
-          `As pessoas do papel "${roleName}" mudaram: tarefa passou de ${members.get(tr.fromUid)?.name ?? 'membro'} para ${toName ?? 'ninguém (papel sem membros)'} (${actorName}).`,
+          `As pessoas da etapa "${roleName}" mudaram: tarefa passou de ${members.get(tr.fromUid)?.name ?? 'membro'} para ${toName ?? 'ninguém (etapa sem pessoas)'} (${actorName}).`,
           { action: 'holderTransfer', roleId: tr.roleId, fromAssigneeId: tr.fromUid, toAssigneeId: tr.toUid, revision, capacity: role }
         )
       );

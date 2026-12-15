@@ -5,7 +5,7 @@ import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import type { Project, WorkflowRole, WorkflowStage } from '../../types/index.ts';
-import { buildWorkflowTemplate } from '../../utils/workflow.ts';
+import { buildWorkflowTemplate, peoplePerStage } from '../../utils/workflow.ts';
 
 interface Props {
   isOpen: boolean;
@@ -23,8 +23,9 @@ function move<T>(list: T[], index: number, delta: number): T[] {
   return next;
 }
 
-// Valor do seletor de papel da etapa que cria um papel novo para ela.
-const NEW_ROLE = '__new_role__';
+// Na tela, cada etapa tem as próprias pessoas; nos dados, elas ficam no papel da etapa.
+const editable = (f: { stages: WorkflowStage[]; roles: WorkflowRole[] } | null) =>
+  peoplePerStage(f ?? { stages: [], roles: [] }, newId);
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100';
@@ -50,8 +51,9 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
 
   const [name, setName] = useState<string>(current?.name ?? '');
   const [enabled, setEnabled] = useState<boolean>(current?.enabled ?? true);
-  const [roles, setRoles] = useState<WorkflowRole[]>(current?.roles ?? []);
-  const [stages, setStages] = useState<WorkflowStage[]>(current?.stages ?? []);
+  const [initial] = useState(() => editable(current));
+  const [roles, setRoles] = useState<WorkflowRole[]>(initial.roles);
+  const [stages, setStages] = useState<WorkflowStage[]>(initial.stages);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,8 +63,9 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
     setSelectedId(id);
     setName(f?.name ?? '');
     setEnabled(f?.enabled ?? true);
-    setRoles(f?.roles ?? []);
-    setStages(f?.stages ?? []);
+    const next = editable(f);
+    setRoles(next.roles);
+    setStages(next.stages);
     setDirty(false);
     setError(null);
   };
@@ -92,13 +95,15 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
     setStages((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
     setDirty(true);
   };
-  const changeRoles = (fn: (prev: WorkflowRole[]) => WorkflowRole[]) => {
-    setRoles(fn);
-    setDirty(true);
-  };
   const changeStages = (fn: (prev: WorkflowStage[]) => WorkflowStage[]) => {
     setStages(fn);
     setDirty(true);
+  };
+
+  const addStage = () => {
+    const roleId = newId('rol');
+    setRoles((prev) => [...prev, { id: roleId, name: '', memberIds: [] }]);
+    changeStages((prev) => [...prev, { id: newId('stg'), name: '', roleId }]);
   };
 
   const applyTemplate = () => {
@@ -113,7 +118,11 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
     setError(null);
     setSaving(true);
     try {
-      const res = await saveProjectWorkflow(project.id, selectedId ?? undefined, { name, enabled, stages, roles });
+      const res = await saveProjectWorkflow(project.id, selectedId ?? undefined, {
+        name,
+        enabled,
+        ...peoplePerStage({ stages, roles }, newId),
+      });
       const parts = [`Fluxo "${res.config.name}" salvo.`];
       if (res.transferred) parts.push(`${res.transferred} tarefa(s) passaram para o novo titular.`);
       if (res.removedFromFlow) parts.push(`${res.removedFromFlow} tarefa(s) saíram do fluxo.`);
@@ -151,7 +160,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
           <Workflow className="w-4 h-4 text-brand-600" /> Fluxos de etapas — {project.name}
         </span>
       }
-      description="Crie um fluxo para cada tipo de tarefa. Ao criar a tarefa, escolhe-se qual fluxo ela segue (ou nenhum). O primeiro da lista de cada papel é o titular e recebe as tarefas."
+      description="Crie um fluxo para cada tipo de tarefa. Ao criar a tarefa, escolhe-se qual fluxo ela segue (ou nenhum). A primeira pessoa de cada etapa é a titular e recebe as tarefas."
     >
       <div className="space-y-5">
         {/* Fluxos do projeto */}
@@ -224,7 +233,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
           </button>
         </label>
 
-        {roles.length === 0 && stages.length === 0 && (
+        {stages.length === 0 && (
           <div className="rounded-xl border border-dashed border-brand-200 bg-brand-50/50 p-4 text-center">
             <p className="text-xs text-slate-600 mb-2">
               {flows.length === 0 ? 'Este projeto ainda não tem fluxo configurado.' : 'Novo fluxo, ainda sem etapas.'}
@@ -240,103 +249,14 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
           </div>
         )}
 
-        {/* Papéis */}
-        <section>
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Papéis</h3>
-            <button
-              type="button"
-              onClick={() => changeRoles((prev) => [...prev, { id: newId('rol'), name: '', memberIds: [] }])}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800"
-            >
-              <Plus className="w-3.5 h-3.5" /> Novo papel
-            </button>
-          </div>
-          <div className="space-y-2">
-            {roles.map((role) => {
-              const available = writers.filter((m) => !role.memberIds.includes(m.userId));
-              const stagesOfRole = stages.filter((s) => s.roleId === role.id);
-              const usedBy = stagesOfRole.length;
-              return (
-                <div key={role.id} className="rounded-xl border border-slate-200 p-3">
-                  <div className="flex items-center gap-2">
-                    <input
-                      className={inputClass}
-                      value={role.name}
-                      placeholder="Nome do papel (ex.: Design)"
-                      aria-label="Nome do papel"
-                      onChange={(e) => updateRole(role.id, { name: e.target.value })}
-                    />
-                    <button
-                      type="button"
-                      className={iconBtn}
-                      disabled={usedBy > 0}
-                      title={usedBy > 0 ? 'Usado por etapas: troque o papel delas antes' : 'Remover papel'}
-                      onClick={() => changeRoles((prev) => prev.filter((r) => r.id !== role.id))}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    {usedBy > 0
-                      ? `Etapa${usedBy > 1 ? 's' : ''}: ${stagesOfRole.map((s) => s.name.trim() || `Etapa ${stages.indexOf(s) + 1}`).join(', ')}`
-                      : 'Nenhuma etapa usa este papel.'}
-                  </p>
-                  <ol className="mt-2 space-y-1">
-                    {role.memberIds.map((uid, i) => (
-                      <li key={uid} className="flex items-center gap-2 rounded-lg bg-slate-50 px-2 py-1 text-xs text-slate-700">
-                        <span className="w-4 text-slate-400">{i + 1}.</span>
-                        <span className="flex-1 truncate">{nameOf(uid)}</span>
-                        {i === 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                            <Crown className="w-3 h-3" /> Titular
-                          </span>
-                        )}
-                        <button type="button" className={iconBtn} disabled={i === 0} title="Subir" aria-label={`Subir ${nameOf(uid)}`}
-                          onClick={() => updateRole(role.id, { memberIds: move(role.memberIds, i, -1) })}>
-                          <ArrowUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" className={iconBtn} disabled={i === role.memberIds.length - 1} title="Descer" aria-label={`Descer ${nameOf(uid)}`}
-                          onClick={() => updateRole(role.id, { memberIds: move(role.memberIds, i, 1) })}>
-                          <ArrowDown className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" className={iconBtn} title="Tirar do papel" aria-label={`Tirar ${nameOf(uid)} do papel`}
-                          onClick={() => updateRole(role.id, { memberIds: role.memberIds.filter((m) => m !== uid) })}>
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                  {available.length > 0 && (
-                    <select
-                      className={`${inputClass} mt-2 text-slate-500`}
-                      value=""
-                      aria-label={`Adicionar pessoa ao papel ${role.name}`}
-                      onChange={(e) => e.target.value && updateRole(role.id, { memberIds: [...role.memberIds, e.target.value] })}
-                    >
-                      <option value="">+ Adicionar pessoa</option>
-                      {available.map((m) => (
-                        <option key={m.userId} value={m.userId}>
-                          {m.displayName || m.email}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Etapas */}
+        {/* Etapas, cada uma com as suas pessoas */}
         <section>
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Etapas (em ordem)</h3>
             <button
               type="button"
-              disabled={roles.length === 0}
-              onClick={() => changeStages((prev) => [...prev, { id: newId('stg'), name: '', roleId: roles[0]?.id ?? '' }])}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800 disabled:opacity-40"
+              onClick={addStage}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800"
             >
               <Plus className="w-3.5 h-3.5" /> Nova etapa
             </button>
@@ -346,69 +266,96 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
             card não muda a etapa.
             {doneColumn && ` Ao concluir a última etapa, o card vai para "${doneColumn.name}".`}
           </p>
-          <ol className="space-y-3 sm:space-y-1.5">
+          <ol className="space-y-2">
             {stages.map((stage, i) => {
               const open = openByStage.get(stage.id) ?? 0;
+              const label = stage.name.trim() || `Etapa ${i + 1}`;
+              const people = roles.find((r) => r.id === stage.roleId)?.memberIds ?? [];
+              const setPeople = (memberIds: string[]) => updateRole(stage.roleId, { memberIds });
+              const available = writers.filter((m) => !people.includes(m.userId));
               return (
-                <li key={stage.id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-                  <span className="w-5 text-xs font-semibold text-slate-400">{i + 1}.</span>
-                  <input
-                    className={`${inputClass} min-w-0 flex-1`}
-                    value={stage.name}
-                    placeholder="Nome da etapa"
-                    aria-label={`Nome da etapa ${i + 1}`}
-                    onChange={(e) => updateStage(stage.id, { name: e.target.value })}
-                  />
-                  <select
-                    className={`${inputClass} sm:max-w-[10rem]`}
-                    value={stage.roleId}
-                    aria-label={`Papel da etapa ${i + 1}`}
-                    onChange={(e) => {
-                      if (e.target.value === NEW_ROLE) {
-                        const id = newId('rol');
-                        changeRoles((prev) => [...prev, { id, name: stage.name.trim() || `Etapa ${i + 1}`, memberIds: [] }]);
-                        updateStage(stage.id, { roleId: id });
-                      } else {
-                        updateStage(stage.id, { roleId: e.target.value });
-                      }
-                    }}
-                  >
-                    {roles.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name || '(sem nome)'}
-                      </option>
+                <li key={stage.id} className="rounded-xl border border-slate-200 p-3">
+                  <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                    <span className="w-5 text-xs font-semibold text-slate-400">{i + 1}.</span>
+                    <input
+                      className={`${inputClass} min-w-0 flex-1`}
+                      value={stage.name}
+                      placeholder="Nome da etapa (ex.: Design)"
+                      aria-label={`Nome da etapa ${i + 1}`}
+                      onChange={(e) => updateStage(stage.id, { name: e.target.value })}
+                    />
+                    <select
+                      className={`${inputClass} sm:max-w-[13rem]`}
+                      value={columns.some((c) => c.id === stage.statusId) ? stage.statusId : ''}
+                      aria-label={`Coluna do Kanban da etapa ${label}`}
+                      title="Coluna do Kanban para onde o card vai nesta etapa"
+                      onChange={(e) => updateStage(stage.id, { statusId: e.target.value || undefined })}
+                    >
+                      <option value="">Não mover o card</option>
+                      {columns.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          Coluna: {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" className={iconBtn} disabled={i === 0} title="Subir etapa" aria-label={`Subir etapa ${label}`} onClick={() => changeStages((p) => move(p, i, -1))}>
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button type="button" className={iconBtn} disabled={i === stages.length - 1} title="Descer etapa" aria-label={`Descer etapa ${label}`} onClick={() => changeStages((p) => move(p, i, 1))}>
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      className={iconBtn}
+                      disabled={open > 0}
+                      title={open > 0 ? `${open} tarefa(s) nesta etapa: mova-as antes de remover` : 'Remover etapa'}
+                      aria-label={`Remover etapa ${label}`}
+                      onClick={() => changeStages((p) => p.filter((s) => s.id !== stage.id))}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <ol className="mt-2 space-y-1 sm:ml-7" aria-label={`Pessoas da etapa ${label}`}>
+                    {people.map((uid, n) => (
+                      <li key={uid} className="flex items-center gap-2 rounded-lg bg-slate-50 px-2 py-1 text-xs text-slate-700">
+                        <span className="flex-1 truncate">{nameOf(uid)}</span>
+                        {n === 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                            <Crown className="w-3 h-3" /> Titular
+                          </span>
+                        )}
+                        <button type="button" className={iconBtn} disabled={n === 0} title="Subir" aria-label={`Subir ${nameOf(uid)}`}
+                          onClick={() => setPeople(move(people, n, -1))}>
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" className={iconBtn} disabled={n === people.length - 1} title="Descer" aria-label={`Descer ${nameOf(uid)}`}
+                          onClick={() => setPeople(move(people, n, 1))}>
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" className={iconBtn} title="Tirar da etapa" aria-label={`Tirar ${nameOf(uid)} da etapa ${label}`}
+                          onClick={() => setPeople(people.filter((m) => m !== uid))}>
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </li>
                     ))}
-                    <option value={NEW_ROLE}>+ Novo papel só para esta etapa</option>
-                  </select>
-                  <select
-                    className={`${inputClass} sm:max-w-[11rem]`}
-                    value={columns.some((c) => c.id === stage.statusId) ? stage.statusId : ''}
-                    aria-label={`Coluna do Kanban da etapa ${i + 1}`}
-                    title="Coluna do Kanban para onde o card vai nesta etapa"
-                    onChange={(e) => updateStage(stage.id, { statusId: e.target.value || undefined })}
-                  >
-                    <option value="">Não mover o card</option>
-                    {columns.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        Coluna: {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <button type="button" className={iconBtn} disabled={i === 0} title="Subir etapa" onClick={() => changeStages((p) => move(p, i, -1))}>
-                    <ArrowUp className="w-3.5 h-3.5" />
-                  </button>
-                  <button type="button" className={iconBtn} disabled={i === stages.length - 1} title="Descer etapa" onClick={() => changeStages((p) => move(p, i, 1))}>
-                    <ArrowDown className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    className={iconBtn}
-                    disabled={open > 0}
-                    title={open > 0 ? `${open} tarefa(s) nesta etapa: mova-as antes de remover` : 'Remover etapa'}
-                    onClick={() => changeStages((p) => p.filter((s) => s.id !== stage.id))}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                    {available.length > 0 && (
+                      <li>
+                        <select
+                          className={`${inputClass} text-slate-500`}
+                          value=""
+                          aria-label={`Adicionar pessoa à etapa ${label}`}
+                          onChange={(e) => e.target.value && setPeople([...people, e.target.value])}
+                        >
+                          <option value="">+ Adicionar pessoa</option>
+                          {available.map((m) => (
+                            <option key={m.userId} value={m.userId}>
+                              {m.displayName || m.email}
+                            </option>
+                          ))}
+                        </select>
+                      </li>
+                    )}
+                  </ol>
                 </li>
               );
             })}

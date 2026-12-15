@@ -151,12 +151,12 @@ export function stageIndex(config: ProjectWorkflow, stageId: string | undefined)
   return config.stages.findIndex((s) => s.id === stageId);
 }
 
-export function findStage(config: ProjectWorkflow, stageId: string | undefined): WorkflowStage | undefined {
+export function findStage(config: Pick<ProjectWorkflow, 'stages'>, stageId: string | undefined): WorkflowStage | undefined {
   return config.stages.find((s) => s.id === stageId);
 }
 
 /** Pessoas cadastradas no papel da etapa, em ordem (a primeira é o titular). */
-export function stageMembers(config: ProjectWorkflow, stageId: string | undefined): string[] {
+export function stageMembers(config: Pick<ProjectWorkflow, 'stages' | 'roles'>, stageId: string | undefined): string[] {
   const stage = findStage(config, stageId);
   return (stage && config.roles.find((r) => r.id === stage.roleId)?.memberIds) || [];
 }
@@ -237,7 +237,7 @@ function assigneeFields(uid: string | null, ctx: WorkflowContext): Partial<Task>
 }
 
 function who(uid: string | null, ctx: WorkflowContext): string {
-  return uid ? ctx.nameOf(uid) || 'membro' : 'ninguém (papel sem membros)';
+  return uid ? ctx.nameOf(uid) || 'membro' : 'ninguém (etapa sem pessoas)';
 }
 
 // Ações em que a tarefa entra numa etapa. Ficam de fora changeStatus (a pessoa
@@ -842,10 +842,10 @@ export function validateWorkflowConfig(
     if (!r?.name?.trim()) errors.push('Todo papel precisa de um nome.');
     const seen = new Set<string>();
     for (const uid of r?.memberIds || []) {
-      if (seen.has(uid)) errors.push(`O papel "${r.name}" tem a mesma pessoa duas vezes.`);
+      if (seen.has(uid)) errors.push(`A etapa "${r.name}" tem a mesma pessoa duas vezes.`);
       seen.add(uid);
       if (!opts.writerIds.has(uid)) {
-        errors.push(`O papel "${r.name}" inclui alguém que não é membro com permissão de edição.`);
+        errors.push(`A etapa "${r.name}" inclui alguém que não é membro com permissão de edição.`);
       }
     }
   }
@@ -875,8 +875,8 @@ export interface HolderTransfer {
 }
 
 /**
- * D1: quando o titular de um papel muda, as tarefas abertas (em andamento ou
- * em ajuste) nas etapas desse papel que estavam com o titular anterior passam
+ * D1: quando o titular de uma etapa muda, as tarefas abertas (em andamento ou
+ * em ajuste) nessa etapa que estavam com o titular anterior passam
  * para o novo. Tarefas aguardando conferência (estão com quem pediu o ajuste)
  * e as reatribuídas manualmente a outra pessoa não mudam.
  *
@@ -884,30 +884,52 @@ export interface HolderTransfer {
  * estiver no papel; se ela sair, a tarefa passa para o titular.
  */
 export function planHolderTransfers(
-  prev: Pick<ProjectWorkflow, 'roles'> | null,
+  prev: Pick<ProjectWorkflow, 'roles' | 'stages'> | null,
   next: Pick<ProjectWorkflow, 'id' | 'roles' | 'stages'>,
   tasks: Pick<Task, 'id' | 'assigneeId' | 'workflow'>[]
 ): HolderTransfer[] {
   if (!prev) return [];
   const transfers: HolderTransfer[] = [];
-  for (const role of next.roles) {
-    const prevMembers = prev.roles.find((r) => r.id === role.id)?.memberIds ?? [];
-    const members = role.memberIds ?? [];
+  // Compara por etapa (não pelo id do papel): vale também quando um papel que
+  // era de várias etapas foi separado.
+  for (const stage of next.stages) {
+    const prevMembers = stageMembers(prev, stage.id);
+    const members = stageMembers(next, stage.id);
     const before = prevMembers[0] ?? null;
     const after = members[0] ?? null;
-    const stageIds = new Set(next.stages.filter((s) => s.roleId === role.id).map((s) => s.id));
     for (const t of tasks) {
       const wf = t.workflow;
       if (!wf || wf.workflowId !== next.id || (wf.state !== 'in_progress' && wf.state !== 'adjustment')) continue;
-      if (!stageIds.has(wf.stageId)) continue;
-      const chosen = wf.stageAssignees?.[wf.stageId];
+      if (wf.stageId !== stage.id) continue;
+      const chosen = wf.stageAssignees?.[stage.id];
       if (chosen && members.includes(chosen)) continue;
       const from = chosen && prevMembers.includes(chosen) ? chosen : before;
       if (!from || from === after || t.assigneeId !== from) continue;
-      transfers.push({ taskId: t.id, roleId: role.id, fromUid: from, toUid: after });
+      transfers.push({ taskId: t.id, roleId: stage.roleId, fromUid: from, toUid: after });
     }
   }
   return transfers;
+}
+
+/**
+ * Deixa cada etapa com o seu próprio grupo de pessoas (um papel por etapa, com
+ * o nome dela), como a tela de configuração mostra. Papel usado por mais de uma
+ * etapa é copiado com as mesmas pessoas; papel sem etapa é descartado.
+ */
+export function peoplePerStage(
+  config: Pick<ProjectWorkflow, 'stages' | 'roles'>,
+  newId: (prefix: string) => string
+): Pick<ProjectWorkflow, 'stages' | 'roles'> {
+  const used = new Set<string>();
+  const roles: ProjectWorkflow['roles'] = [];
+  const stages = config.stages.map((stage, i) => {
+    const role = config.roles.find((r) => r.id === stage.roleId);
+    const id = role && !used.has(role.id) ? role.id : newId('rol');
+    used.add(id);
+    roles.push({ id, name: stage.name.trim() || `Etapa ${i + 1}`, memberIds: [...(role?.memberIds ?? [])] });
+    return { ...stage, roleId: id };
+  });
+  return { stages, roles };
 }
 
 /** Contagem de tarefas abertas (não concluídas) por etapa de um fluxo. */
@@ -922,8 +944,7 @@ export function openTasksByStage(tasks: Pick<Task, 'workflow'>[], workflowId: st
 
 /** Modelo inicial sugerido ao configurar o fluxo de um projeto (editável). */
 export function buildWorkflowTemplate(newId: (prefix: string) => string): Pick<ProjectWorkflow, 'stages' | 'roles'> {
-  // Um papel por etapa: cada etapa tem o seu responsável definido na tela de
-  // papéis. Quem quiser a mesma pessoa em duas etapas escolhe o mesmo papel.
+  // Um papel por etapa: cada etapa tem as próprias pessoas (ver peoplePerStage).
   const names = ['Pauta/Estratégia', 'Redação', 'Design', 'Revisão', 'Aprovação', 'Aprovação final'];
   const roles = names.map((name) => ({ id: newId('rol'), name, memberIds: [] as string[] }));
   return {
