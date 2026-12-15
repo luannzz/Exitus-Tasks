@@ -43,6 +43,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
   const [note, setNote] = useState('');
   const [moveTo, setMoveTo] = useState('');
   const [flowChoice, setFlowChoice] = useState('');
+  const [changing, setChanging] = useState(false);
 
   if (!user) return null;
   const uid = user.uid;
@@ -61,6 +62,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
       setNote('');
       setMoveTo('');
       setFlowChoice('');
+      setChanging(false);
     } catch {
       // o motivo já foi mostrado (toast)
     } finally {
@@ -133,10 +135,9 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
     stageId === wf.stageId && (wf.state === 'in_progress' || wf.state === 'adjustment')
       ? task.assigneeId ?? null
       : stageHolder(config, stageId, wf.stageAssignees);
-  // Etapas com mais de uma pessoa, da atual em diante, que a pessoa logada pode definir.
-  const choosableStages = config.stages.filter((s) =>
-    canChooseStageAssignee(task, config, s.id, { uid, role: userRole, isLead: project?.leadId === uid })
-  );
+  // Etapa atual com mais de uma pessoa: pergunta quem faz, até alguém responder.
+  const canChoose = canChooseStageAssignee(task, config, { uid, role: userRole, isLead: project?.leadId === uid });
+  const answered = !!wf.stageAssignees?.[wf.stageId] && wf.stageAssignees[wf.stageId] === task.assigneeId;
 
   const nextStage = config.stages[currentIdx + 1];
 
@@ -195,6 +196,11 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
               </span>
             )}
             .
+            {canChoose && answered && !changing && (
+              <button type="button" onClick={() => setChanging(true)} className="ml-1.5 font-semibold text-brand-700 hover:underline">
+                Trocar pessoa
+              </button>
+            )}
           </>
         )}
       </p>
@@ -206,40 +212,31 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
         </div>
       )}
 
-      {/* Etapas com mais de uma pessoa: escolher quem faz, só nesta tarefa */}
-      {choosableStages.length > 0 && !form && (
-        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <p className="text-xs font-semibold text-slate-600">
-            Quem faz cada etapa <span className="font-normal text-slate-500">(só nesta tarefa)</span>
+      {/* Etapa atual com mais de uma pessoa: perguntar quem faz, só nesta tarefa */}
+      {canChoose && (!answered || changing) && !form && (
+        <div role="group" aria-label={`Quem vai fazer a etapa ${current?.name}?`} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs font-semibold text-slate-700">
+            Quem vai fazer a etapa {current?.name}? <span className="font-normal text-slate-500">(só nesta tarefa)</span>
           </p>
-          {choosableStages.map((s) => {
-            const holder = holderOf(s.id);
-            return (
-              <div key={s.id} role="group" aria-label={`Responsável pela etapa ${s.name}`} className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-xs text-slate-700">
-                  {s.name}
-                  {s.id === wf.stageId && <span className="text-slate-500"> (atual)</span>}:
-                </span>
-                {stageMembers(config, s.id).map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={holder === id}
-                    disabled={busy || holder === id}
-                    onClick={() => act('setStageAssignee', { stageId: s.id, assigneeId: id })}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                      holder === id
-                        ? 'bg-brand-600 border-brand-600 text-white'
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-brand-400 disabled:opacity-60'
-                    }`}
-                  >
-                    {holder === id && <Check className="w-3 h-3" aria-hidden="true" />}
-                    {nameOf(id)}
-                  </button>
-                ))}
-              </div>
-            );
-          })}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {stageMembers(config, wf.stageId).map((id, i) => (
+              <button
+                key={id}
+                type="button"
+                disabled={busy}
+                onClick={() => (answered && id === task.assigneeId ? setChanging(false) : act('setStageAssignee', { stageId: wf.stageId, assigneeId: id }))}
+                className={`inline-flex items-center gap-1 rounded-full border bg-white px-2.5 py-1 text-[11px] font-semibold transition-colors hover:border-brand-400 disabled:opacity-60 ${
+                  id === task.assigneeId ? 'border-brand-400 text-brand-700' : 'border-slate-200 text-slate-700'
+                }`}
+              >
+                {nameOf(id)}
+                {i === 0 && <span className="font-normal text-slate-500">(titular)</span>}
+              </button>
+            ))}
+          </div>
+          {!answered && task.assigneeId && (
+            <p className="text-[11px] text-slate-500">Enquanto ninguém escolher, fica com {nameOf(task.assigneeId)}.</p>
+          )}
         </div>
       )}
 

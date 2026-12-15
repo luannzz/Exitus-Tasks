@@ -280,9 +280,10 @@ describe('ações nas tarefas', () => {
   test('responsável escolhido na tarefa é gravado, notificado e usado na etapa', async () => {
     await saveConfig({ roles: [ROLES[0], { ...ROLES[1], memberIds: ['caio', 'duda'] }, ROLES[2]] });
     await act('t1', 'start', 'bia', { workflowId: WF });
-    await act('t1', 'setStageAssignee', 'bia', { stageId: 's2', assigneeId: 'duda' }, 1);
-    expect(fake.get('tasks', 't1').assigneeId).toBe('bia');
-    await act('t1', 'completeStage', 'bia', {}, 2);
+    await expectError(act('t1', 'setStageAssignee', 'bia', { stageId: 's2', assigneeId: 'duda' }), 400);
+    await act('t1', 'completeStage', 'bia', {}, 1);
+    expect(fake.get('tasks', 't1').assigneeId).toBe('caio');
+    await act('t1', 'setStageAssignee', 'caio', { stageId: 's2', assigneeId: 'duda' }, 2);
     expect(fake.get('tasks', 't1')).toMatchObject({ assigneeId: 'duda', assigneeName: 'Duda' });
     await act('t1', 'setStageAssignee', 'duda', { stageId: 's2', assigneeId: 'caio' }, 3);
     expect(fake.get('tasks', 't1').assigneeId).toBe('caio');

@@ -297,41 +297,49 @@ describe('escolher o responsável da etapa na tarefa (D1)', () => {
   const cfg = config({ roles: config().roles.map((r) => (r.id === 'r_rev' ? { ...r, memberIds: ['caio', 'duda'] } : r)) });
   const begin = () => run(task(), 'start', 'edu', {}, cfg);
 
-  test('na etapa atual a tarefa troca de mãos; nas próximas a escolha fica guardada', () => {
+  test('a escolha é feita na etapa atual, uma etapa de cada vez', () => {
     let t = run(begin(), 'setStageAssignee', 'bia', { stageId: 's1', assigneeId: 'duda' }, cfg);
     expect(t.assigneeId).toBe('duda');
     expect(t.workflow).toMatchObject({ stageId: 's1', stageAssignees: { s1: 'duda' } });
-    t = run(t, 'setStageAssignee', 'edu', { stageId: 's2', assigneeId: 'duda' }, cfg);
-    expect(t.assigneeId).toBe('duda');
+    expect(refuse(t, 'setStageAssignee', 'gil', { stageId: 's2', assigneeId: 'duda' }, cfg).message).toContain('etapa atual');
+    // A próxima etapa começa com o titular até alguém escolher.
     t = run(t, 'completeStage', 'duda', {}, cfg);
-    expect(t.workflow!.stageId).toBe('s2');
-    expect(t.assigneeId).toBe('duda');
+    expect(t.assigneeId).toBe('caio');
+    refuse(t, 'setStageAssignee', 'gil', { stageId: 's1', assigneeId: 'bia' }, cfg);
     // Ajuste volta para quem foi escolhido na etapa, não para o titular.
-    t = run(t, 'requestAdjustment', 'duda', { targetStageId: 's1', note: 'x' }, cfg);
+    t = run(t, 'requestAdjustment', 'caio', { targetStageId: 's1', note: 'x' }, cfg);
     expect(t.assigneeId).toBe('duda');
-    // Outra tarefa continua indo para o titular.
     expect(begin().assigneeId).toBe('bia');
   });
 
-  test('escolhem: criador, responsável atual, pessoas da etapa e gestores; os demais não', () => {
-    for (const who of ['edu', 'bia', 'caio', 'duda', 'gil', 'admin', 'owner']) {
-      expect(run(begin(), 'setStageAssignee', who, { stageId: 's2', assigneeId: 'duda' }, cfg).workflow!.stageAssignees).toEqual({ s2: 'duda' });
-    }
-    expect(refuse(begin(), 'setStageAssignee', 'ana', { stageId: 's2', assigneeId: 'duda' }, cfg).code).toBe('forbidden');
-    expect(refuse(begin(), 'setStageAssignee', 'vera', { stageId: 's2', assigneeId: 'duda' }, cfg).code).toBe('forbidden');
+  test('confirmar o titular registra a escolha sem notificar; repetir é recusado', () => {
+    const payload = { stageId: 's1', assigneeId: 'bia' };
+    const d = decideWorkflowAction(begin(), cfg, 'setStageAssignee', payload, actor('edu'), ctx);
+    if (d.ok === false) throw new Error(d.message);
+    expect(d.notifications).toEqual([]);
+    expect(d.taskPatch.workflow!.stageAssignees).toEqual({ s1: 'bia' });
+    expect(refuse({ ...begin(), ...d.taskPatch }, 'setStageAssignee', 'edu', payload, cfg).code).toBe('conflict');
   });
 
-  test('recusa quem não é da etapa, etapa com uma pessoa, etapa passada e tarefa concluída', () => {
+  test('escolhem: criador, responsável atual, pessoas da etapa e gestores; os demais não', () => {
+    for (const who of ['edu', 'bia', 'duda', 'gil', 'admin', 'owner']) {
+      expect(run(begin(), 'setStageAssignee', who, { stageId: 's1', assigneeId: 'duda' }, cfg).assigneeId).toBe('duda');
+    }
+    for (const who of ['ana', 'caio', 'vera']) {
+      expect(refuse(begin(), 'setStageAssignee', who, { stageId: 's1', assigneeId: 'duda' }, cfg).code).toBe('forbidden');
+    }
+  });
+
+  test('recusa quem não é da etapa, etapa com uma pessoa e tarefa concluída', () => {
     refuse(begin(), 'setStageAssignee', 'gil', { stageId: 's1', assigneeId: 'ana' }, cfg);
-    refuse(begin(), 'setStageAssignee', 'gil', { stageId: 's3', assigneeId: 'ana' }, cfg);
-    let t = run(begin(), 'completeStage', 'bia', {}, cfg);
-    refuse(t, 'setStageAssignee', 'gil', { stageId: 's1', assigneeId: 'duda' }, cfg);
-    t = run(t, 'forceComplete', 'gil', {}, cfg);
-    refuse(t, 'setStageAssignee', 'gil', { stageId: 's2', assigneeId: 'duda' }, cfg);
+    const last = run(begin(), 'setStage', 'gil', { stageId: 's3' }, cfg);
+    refuse(last, 'setStageAssignee', 'gil', { stageId: 's3', assigneeId: 'ana' }, cfg);
+    const done = run(begin(), 'forceComplete', 'gil', {}, cfg);
+    refuse(done, 'setStageAssignee', 'gil', { stageId: 's1', assigneeId: 'duda' }, cfg);
   });
 
   test('trocar de fluxo descarta as escolhas', () => {
-    const t = run(begin(), 'setStageAssignee', 'edu', { stageId: 's2', assigneeId: 'duda' }, cfg);
+    const t = run(begin(), 'setStageAssignee', 'edu', { stageId: 's1', assigneeId: 'duda' }, cfg);
     expect(run(t, 'switchWorkflow', 'gil', { workflowId: 'wf2' }, { ...cfg, id: 'wf2' }).workflow!.stageAssignees).toEqual({});
   });
 
