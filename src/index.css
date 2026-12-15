@@ -152,6 +152,11 @@
 @layer base {
   :root {
     --grade-pontos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='1.1' fill='%23BFCBEC'/%3E%3C/svg%3E");
+    /* Formas de fundo: só 2–3% mais escuras que a Névoa */
+    --conex-fundo-1: #EAF0FC;
+    --conex-fundo-2: #F0F4FD;
+    --conex-vazio-1: #E9EFFD;
+    --conex-vazio-2: #F4F7FC;
     --sombra-foco: 0 0 0 3px #FFFFFF, 0 0 0 5px #3B6AE0;
     color-scheme: light;
   }
@@ -261,7 +266,8 @@ select:focus-visible {
  * escalas do Tailwind são remapeadas para o escuro (fundos claros viram véus
  * translúcidos, textos escuros viram claros) e os poucos casos em que a mesma
  * cor serve de fundo forte com texto branco são corrigidos classe a classe.
- * O logo do Prisma não é afetado (usa os valores congelados prisma-*).
+ * No logo do Prisma só o texto "PRISMA" clareia, para ser legível; o símbolo
+ * usa os valores congelados prisma-* e não muda.
  * ========================================================================== */
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -271,6 +277,14 @@ select:focus-visible {
   --tema-sunken: #0F1538;
   --tema-raised: #1C2356;
   --tema-texto: #F4F7FC;
+
+  --color-prisma-ink: var(--tema-texto);
+
+  /* Formas de fundo: pouco acima do canvas, sem competir com o conteúdo */
+  --conex-fundo-1: #10163A;
+  --conex-fundo-2: #0D1234;
+  --conex-vazio-1: #222A5C;
+  --conex-vazio-2: #1B2250;
 
   /* bg-white, border-white, ring-white: superfície do escuro */
   --color-white: var(--tema-surface);

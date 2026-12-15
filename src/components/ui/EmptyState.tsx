@@ -31,7 +31,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           rows={3}
           tone1={[[2, 0], [1, 1]]}
           tone2={[[3, 1], [0, 2]]}
-          colors={{ 1: '#E9EFFD', 2: '#F4F7FC' }}
+          colors={{ 1: 'var(--conex-vazio-1)', 2: 'var(--conex-vazio-2)' }}
           className="absolute inset-0 w-full h-full"
         />
         <div className="relative w-[72px] h-[72px] rounded-[30%] bg-white border border-slate-200 shadow-sm flex items-center justify-center text-brand-600">

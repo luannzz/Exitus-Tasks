@@ -22,8 +22,8 @@ interface ConexoesProps {
 }
 
 export const CONEX_MARCA = { 1: '#81ABFA', 2: '#CDDEFD' };
-/** Formas de fundo nos apps: só 2–3% mais escuras que a Névoa */
-export const CONEX_FUNDO = { 1: '#EAF0FC', 2: '#F0F4FD' };
+/** Formas de fundo nos apps: quase no tom do fundo, no claro e no escuro (index.css) */
+export const CONEX_FUNDO = { 1: 'var(--conex-fundo-1)', 2: 'var(--conex-fundo-2)' };
 
 export const Conexoes: React.FC<ConexoesProps> = ({
   size: s,
@@ -46,7 +46,7 @@ export const Conexoes: React.FC<ConexoesProps> = ({
 
   cells.forEach((t, key) => {
     const [x, y] = key.split(',').map(Number);
-    layers[t].push(<rect key={`b${key}`} x={x * s} y={y * s} width={s} height={s} rx={r} fill={colors[t]} />);
+    layers[t].push(<rect key={`b${key}`} x={x * s} y={y * s} width={s} height={s} rx={r} style={{ fill: colors[t] }} />);
     ([[1, -1], [1, 1]] as const).forEach(([dx, dy]) => {
       const o = get(x + dx, y + dy);
       if (!o) return;
@@ -57,16 +57,16 @@ export const Conexoes: React.FC<ConexoesProps> = ({
         <path
           key={`p${key}${dy}`}
           d={ponte}
-          fill={colors[tone]}
+          style={{ fill: colors[tone] }}
           transform={`translate(${px} ${py})${dy > 0 ? ' scale(-1 1)' : ''}`}
         />
       );
     });
     if (get(x + 1, y) === t) {
-      layers[t].push(<rect key={`h${key}`} x={(x + 1) * s - r} y={y * s} width={2 * r} height={s} fill={colors[t]} />);
+      layers[t].push(<rect key={`h${key}`} x={(x + 1) * s - r} y={y * s} width={2 * r} height={s} style={{ fill: colors[t] }} />);
     }
     if (get(x, y + 1) === t) {
-      layers[t].push(<rect key={`v${key}`} x={x * s} y={(y + 1) * s - r} width={s} height={2 * r} fill={colors[t]} />);
+      layers[t].push(<rect key={`v${key}`} x={x * s} y={(y + 1) * s - r} width={s} height={2 * r} style={{ fill: colors[t] }} />);
     }
   });
 
