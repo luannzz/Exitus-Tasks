@@ -163,6 +163,9 @@ export interface WorkflowStage {
   id: string;
   name: string;
   roleId: string;
+  // Coluna do Kanban (StatusItem.id) para onde o card vai ao entrar nesta
+  // etapa. Ausente, ou se a coluna não existir mais: o card não se move.
+  statusId?: string;
 }
 
 export interface WorkflowRole {

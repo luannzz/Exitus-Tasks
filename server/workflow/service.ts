@@ -10,6 +10,7 @@ import {
   canManageProjectWorkflow,
   decideWorkflowAction,
   isWorkflowActive,
+  normalizeStages,
   openTasksByStage,
   planHolderTransfers,
   validateWorkflowConfig,
@@ -18,7 +19,8 @@ import {
   type WorkflowNotification,
 } from '../../src/utils/workflow';
 import { canWriteToWorkspace, getWorkspaceRole } from '../workspaceAuthz';
-import { getProjectById, getStatusByRole, getTasksByWorkspace } from '../dataAccess';
+import { resolveProjectStatuses } from '../../src/utils/statusUtils';
+import { getProjectById, getProjectStatusDocs, getStatusByRole, getTasksByWorkspace } from '../dataAccess';
 
 export class WorkflowError extends Error {
   constructor(
@@ -138,12 +140,13 @@ export async function runWorkflowAction(firestore: Firestore, input: RunWorkflow
   // sem workflowId usam o documento de id = projectId (formato anterior).
   const choosing = action === 'start' || action === 'switchWorkflow';
   const workflowId = choosing ? input.payload?.workflowId ?? null : base.workflow?.workflowId || base.projectId;
-  const [project, rawConfig, doneStatus, initialStatus, members] = await Promise.all([
+  const [project, rawConfig, doneStatus, initialStatus, members, statusDocs] = await Promise.all([
     getProjectById(firestore, base.projectId),
     workflowId ? getWorkflowById(firestore, workflowId) : Promise.resolve(null),
     getStatusByRole(firestore, base.workspaceId, base.projectId, 'isDone'),
     getStatusByRole(firestore, base.workspaceId, base.projectId, 'isDefault'),
     loadMembers(firestore, base.workspaceId),
+    getProjectStatusDocs(firestore, base.workspaceId, base.projectId),
   ]);
   // Um fluxo de outro projeto nunca vale para esta tarefa.
   const config = rawConfig && rawConfig.projectId === base.projectId ? rawConfig : null;
@@ -169,6 +172,7 @@ export async function runWorkflowAction(firestore: Firestore, input: RunWorkflow
       {
         doneStatus: doneStatus?.name ?? null,
         initialStatus: initialStatus?.name ?? null,
+        statuses: resolveProjectStatuses(statusDocs, [task], base.workspaceId, base.projectId),
         now,
         nameOf: (uid) => members.get(uid)?.name,
       }
@@ -230,11 +234,12 @@ export async function saveProjectWorkflow(
     throw new WorkflowError(403, 'Só o gerente do projeto, Admins e o Proprietário configuram o fluxo.');
   }
 
-  const [prevRaw, members, doneStatus, tasks] = await Promise.all([
+  const [prevRaw, members, doneStatus, tasks, statusDocs] = await Promise.all([
     input.workflowId ? getWorkflowById(firestore, input.workflowId) : Promise.resolve(null),
     loadMembers(firestore, project.workspaceId),
     getStatusByRole(firestore, project.workspaceId, project.id, 'isDone'),
     getTasksByWorkspace(firestore, project.workspaceId, project.id),
+    getProjectStatusDocs(firestore, project.workspaceId, project.id),
   ]);
 
   if (input.workflowId && (!prevRaw || prevRaw.projectId !== project.id)) {
@@ -249,11 +254,7 @@ export async function saveProjectWorkflow(
   const ownerId = wsSnap.exists ? wsSnap.data()?.ownerId : undefined;
   if (typeof ownerId === 'string') writerIds.add(ownerId);
 
-  const stages = (Array.isArray(input.stages) ? input.stages : []).map((s) => ({
-    id: String(s?.id ?? ''),
-    name: String(s?.name ?? '').trim(),
-    roleId: String(s?.roleId ?? ''),
-  }));
+  const stages = normalizeStages(input.stages, resolveProjectStatuses(statusDocs, tasks, project.workspaceId, project.id));
   const roles = (Array.isArray(input.roles) ? input.roles : []).map((r) => ({
     id: String(r?.id ?? ''),
     name: String(r?.name ?? '').trim(),

@@ -8,6 +8,7 @@ import {
   decideWorkflowAction,
   planHolderTransfers,
   validateWorkflowConfig,
+  normalizeStages,
   openTasksByStage,
   type WorkflowActionName,
   type WorkflowActionPayload,
@@ -258,6 +259,71 @@ describe('status do Kanban (D5) e reabertura (D6)', () => {
 
   test('fluxo desativado recusa as ações', () => {
     expect(refuse(started(), 'completeStage', 'bia', {}, config({ enabled: false })).code).toBe('invalid');
+  });
+});
+
+describe('coluna do Kanban por etapa (D5)', () => {
+  const statuses = [
+    { id: 'c1', name: 'A fazer' },
+    { id: 'c2', name: 'Em andamento' },
+    { id: 'c3', name: 'Em revisão' },
+    { id: 'c4', name: 'Concluído', isDone: true },
+  ];
+  const [s1, s2, s3] = config().stages;
+  const mapped = config({ stages: [{ ...s1, statusId: 'c2' }, { ...s2, statusId: 'c3' }, s3] });
+  const decide = (t: Task, action: WorkflowActionName, who: string, payload: WorkflowActionPayload = {}, cfg = mapped, list: typeof statuses = statuses) => {
+    const d = decideWorkflowAction(t, cfg, action, payload, actor(who), { ...ctx, statuses: list });
+    if (d.ok === false) throw new Error(d.message);
+    return { t: { ...t, ...d.taskPatch } as Task, log: d.log, patch: d.taskPatch };
+  };
+  const start = (cfg = mapped) => decide(task({ status: 'A fazer' }), 'start', 'edu', {}, cfg).t;
+
+  test('o card acompanha as etapas, fica parado na etapa sem coluna e conclui no fim', () => {
+    let t = start();
+    expect(t.status).toBe('Em andamento');
+    const review = decide(t, 'completeStage', 'bia');
+    expect(review.t.status).toBe('Em revisão');
+    expect(review.log.details).toContain('Card movido de "Em andamento" para "Em revisão"');
+    expect(review.log.meta).toMatchObject({ fromStatus: 'Em andamento', toStatus: 'Em revisão' });
+    const last = decide(review.t, 'completeStage', 'caio');
+    expect(last.patch.status).toBeUndefined();
+    t = decide(last.t, 'completeStage', 'ana').t;
+    expect(t.status).toBe('Concluído');
+    expect(t.completedById).toBe('ana');
+  });
+
+  test('pedir ajuste leva o card de volta; ajuste feito avança', () => {
+    const review = decide(start(), 'completeStage', 'bia').t;
+    const adj = decide(review, 'requestAdjustment', 'caio', { targetStageId: 's1', note: 'Trocar a foto' }).t;
+    expect(adj.status).toBe('Em andamento');
+    expect(decide(adj, 'completeAdjustment', 'bia').t.status).toBe('Em revisão');
+  });
+
+  test('arrastar o card não muda a etapa, e a próxima etapa volta a posicioná-lo', () => {
+    const dragged = decide(start(), 'changeStatus', 'bia', { status: 'A fazer' }).t;
+    expect(dragged.status).toBe('A fazer');
+    expect(dragged.workflow!.stageId).toBe('s1');
+    expect(decide(dragged, 'completeStage', 'bia').t.status).toBe('Em revisão');
+  });
+
+  test('reabrir mantém a coluna escolhida por quem reabriu', () => {
+    const cfg = config({ stages: [s1, s2, { ...s3, statusId: 'c3' }] });
+    let t = start(cfg);
+    for (const who of ['bia', 'caio', 'ana']) t = decide(t, 'completeStage', who, {}, cfg).t;
+    expect(decide(t, 'changeStatus', 'caio', { status: 'A fazer' }, cfg).t.status).toBe('A fazer');
+  });
+
+  test('coluna renomeada é seguida; excluída ou virada conclusão não move o card', () => {
+    const t = start();
+    const after = (list: typeof statuses) => decide(t, 'completeStage', 'bia', {}, mapped, list).t.status;
+    expect(after(statuses.map((s) => (s.id === 'c3' ? { ...s, name: 'Conferência' } : s)))).toBe('Conferência');
+    expect(after(statuses.filter((s) => s.id !== 'c3'))).toBe('Em andamento');
+    expect(after(statuses.map((s) => (s.id === 'c3' ? { ...s, isDone: true } : s)))).toBe('Em andamento');
+  });
+
+  test('normalizeStages descarta coluna inexistente ou de conclusão', () => {
+    const out = normalizeStages([{ ...s1, statusId: 'c2' }, { ...s2, statusId: 'sumiu' }, { ...s3, statusId: 'c4' }], statuses);
+    expect(out).toEqual([{ ...s1, statusId: 'c2' }, s2, s3]);
   });
 });
 

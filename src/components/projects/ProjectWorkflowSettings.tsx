@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Crown, Plus, Trash2, Workflow, X } from 'lucide-rea
 import { Modal } from '../ui/Modal.tsx';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
+import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import type { Project, WorkflowRole, WorkflowStage } from '../../types/index.ts';
 import { buildWorkflowTemplate } from '../../utils/workflow.ts';
 
@@ -38,6 +39,10 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
   const { members, tasks, getProjectWorkflows, saveProjectWorkflow, deleteProjectWorkflow } = useWorkspace();
   const { showToast } = useNotifications();
   const flows = getProjectWorkflows(project.id);
+  // A coluna de conclusão fica de fora: só a última etapa, ao ser concluída, leva a ela.
+  const { list: statuses } = useProjectStatuses(project.id);
+  const columns = statuses.filter((s) => !s.isDone);
+  const doneColumn = statuses.find((s) => s.isDone);
 
   // Fluxo em edição: id de um existente ou null = novo fluxo.
   const [selectedId, setSelectedId] = useState<string | null>(flows[0]?.id ?? null);
@@ -336,21 +341,26 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
               <Plus className="w-3.5 h-3.5" /> Nova etapa
             </button>
           </div>
-          <ol className="space-y-1.5">
+          <p className="mb-2 text-[11px] text-slate-500">
+            Se quiser, escolha a coluna do Kanban de cada etapa: o card vai para ela quando a tarefa entra na etapa. Arrastar o
+            card não muda a etapa.
+            {doneColumn && ` Ao concluir a última etapa, o card vai para "${doneColumn.name}".`}
+          </p>
+          <ol className="space-y-3 sm:space-y-1.5">
             {stages.map((stage, i) => {
               const open = openByStage.get(stage.id) ?? 0;
               return (
-                <li key={stage.id} className="flex items-center gap-2">
+                <li key={stage.id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                   <span className="w-5 text-xs font-semibold text-slate-400">{i + 1}.</span>
                   <input
-                    className={inputClass}
+                    className={`${inputClass} min-w-0 flex-1`}
                     value={stage.name}
                     placeholder="Nome da etapa"
                     aria-label={`Nome da etapa ${i + 1}`}
                     onChange={(e) => updateStage(stage.id, { name: e.target.value })}
                   />
                   <select
-                    className={`${inputClass} max-w-[11rem]`}
+                    className={`${inputClass} sm:max-w-[10rem]`}
                     value={stage.roleId}
                     aria-label={`Papel da etapa ${i + 1}`}
                     onChange={(e) => {
@@ -369,6 +379,20 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
                       </option>
                     ))}
                     <option value={NEW_ROLE}>+ Novo papel só para esta etapa</option>
+                  </select>
+                  <select
+                    className={`${inputClass} sm:max-w-[11rem]`}
+                    value={columns.some((c) => c.id === stage.statusId) ? stage.statusId : ''}
+                    aria-label={`Coluna do Kanban da etapa ${i + 1}`}
+                    title="Coluna do Kanban para onde o card vai nesta etapa"
+                    onChange={(e) => updateStage(stage.id, { statusId: e.target.value || undefined })}
+                  >
+                    <option value="">Não mover o card</option>
+                    {columns.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        Coluna: {c.name}
+                      </option>
+                    ))}
                   </select>
                   <button type="button" className={iconBtn} disabled={i === 0} title="Subir etapa" onClick={() => changeStages((p) => move(p, i, -1))}>
                     <ArrowUp className="w-3.5 h-3.5" />

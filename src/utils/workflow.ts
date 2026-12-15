@@ -16,7 +16,9 @@
  *      (Revisado em 2026-12-11; antes voltava direto para quem pediu conferir.
  *      approve/rejectAdjustment ficam só para tarefas antigas em
  *      'awaiting_review'.)
- *  D5  O Kanban continua com os status; a etapa é independente da coluna.
+ *  D5  O Kanban continua com os status. Cada etapa pode indicar uma coluna
+ *      (opcional): ao entrar na etapa, o card vai para ela. Mover o card à mão
+ *      não muda a etapa. (Revisado em 2026-12-15; antes eram independentes.)
  *  D6  Reabrir volta para a última etapa e limpa os dados de conclusão.
  *  D7  Cada projeto configura o próprio fluxo.
  *  D8  Toda transição é validada no servidor.
@@ -24,6 +26,7 @@
  */
 import type {
   ProjectWorkflow,
+  StatusItem,
   Task,
   TaskWorkflow,
   WorkflowAdjustment,
@@ -83,6 +86,8 @@ export interface WorkflowContext {
   doneStatus: string | null;
   // Nome atual do status inicial (isDefault) do projeto.
   initialStatus: string | null;
+  // Colunas atuais do projeto, para achar a coluna de cada etapa (D5).
+  statuses?: Pick<StatusItem, 'id' | 'name' | 'isDone'>[];
   now: string;
   // Nome de exibição de um membro (para responsável, histórico e notificações).
   nameOf: (uid: string) => string | undefined;
@@ -199,12 +204,58 @@ function who(uid: string | null, ctx: WorkflowContext): string {
   return uid ? ctx.nameOf(uid) || 'membro' : 'ninguém (papel sem membros)';
 }
 
+// Ações em que a tarefa entra numa etapa. Ficam de fora changeStatus (a pessoa
+// já escolheu a coluna), reassign e forceComplete.
+const STAGE_ENTRY_ACTIONS: ReadonlySet<WorkflowActionName> = new Set<WorkflowActionName>([
+  'start',
+  'setStage',
+  'switchWorkflow',
+  'completeStage',
+  'requestAdjustment',
+  'completeAdjustment',
+  'approveAdjustment',
+  'rejectAdjustment',
+]);
+
 /**
  * Decide uma ação do fluxo sobre uma tarefa. Não grava nada: devolve o patch
  * da tarefa (inclui `workflow` com revision + 1), o registro do histórico e as
  * notificações. Quem chama confere `expectedRevision` antes.
+ *
+ * Quando a tarefa entra numa etapa com coluna definida, o card vai junto (D5).
  */
 export function decideWorkflowAction(
+  task: Task,
+  config: ProjectWorkflow | null,
+  action: WorkflowActionName,
+  payload: WorkflowActionPayload,
+  actor: WorkflowActor,
+  ctx: WorkflowContext
+): WorkflowDecision {
+  const decision = decideStageAction(task, config, action, payload, actor, ctx);
+  if (decision.ok === false || !config || !STAGE_ENTRY_ACTIONS.has(action)) return decision;
+  const entered = decision.taskPatch.workflow;
+  if (!entered || entered.state === 'done') return decision;
+
+  const statusId = findStage(config, entered.stageId)?.statusId;
+  const column = statusId ? ctx.statuses?.find((s) => s.id === statusId) : undefined;
+  // A coluna de conclusão é só do fim do fluxo, mesmo que o marcador tenha
+  // mudado de coluna depois de a etapa ser configurada.
+  if (!column || column.isDone || statusKey(column.name) === statusKey(task.status)) return decision;
+
+  const wasDone = !!ctx.doneStatus && statusKey(task.status) === statusKey(ctx.doneStatus);
+  return {
+    ...decision,
+    taskPatch: { ...decision.taskPatch, status: column.name, ...completionPatch(wasDone, false, null, ctx.now) },
+    log: {
+      ...decision.log,
+      details: `${decision.log.details} Card movido de "${task.status}" para "${column.name}".`,
+      meta: { ...decision.log.meta, fromStatus: task.status, toStatus: column.name },
+    },
+  };
+}
+
+function decideStageAction(
   task: Task,
   config: ProjectWorkflow | null,
   action: WorkflowActionName,
@@ -652,6 +703,20 @@ export function decideWorkflowAction(
 // ---------------------------------------------------------------------------
 // Configuração
 // ---------------------------------------------------------------------------
+
+/**
+ * Etapas prontas para gravar: descarta a coluna que não existe mais no projeto
+ * ou que é a de conclusão (reservada à última etapa).
+ */
+export function normalizeStages(stages: WorkflowStage[], statuses: Pick<StatusItem, 'id' | 'isDone'>[]): WorkflowStage[] {
+  const valid = new Set(statuses.filter((s) => !s.isDone).map((s) => s.id));
+  return (Array.isArray(stages) ? stages : []).map((s) => ({
+    id: String(s?.id ?? ''),
+    name: String(s?.name ?? '').trim(),
+    roleId: String(s?.roleId ?? ''),
+    ...(s?.statusId && valid.has(s.statusId) ? { statusId: s.statusId } : {}),
+  }));
+}
 
 export interface WorkflowConfigInput {
   name: string;

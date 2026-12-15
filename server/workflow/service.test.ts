@@ -261,6 +261,22 @@ describe('ações nas tarefas', () => {
     expect(notifs.every((n) => n.type === 'workflow' && typeof n.createdBy === 'string')).toBe(true);
   });
 
+  test('a coluna da etapa é salva e move o card; renomear a coluna não quebra o vínculo', async () => {
+    const { config } = await saveConfig({
+      stages: [{ ...STAGES[0], statusId: 'st1' }, { ...STAGES[1], statusId: 'st2' }, { ...STAGES[2], statusId: 'st3' }],
+    });
+    // st3 é a coluna de conclusão: não pode ser coluna de etapa.
+    expect(config.stages.map((s) => s.statusId)).toEqual(['st1', 'st2', undefined]);
+    expect('statusId' in fake.get('projectWorkflows', WF).stages[2]).toBe(false);
+    await fake.collection('statuses').doc('st2').update({ name: 'Fazendo' });
+
+    await act('t1', 'start', 'bia', { workflowId: WF });
+    expect(fake.get('tasks', 't1').status).toBe('A fazer');
+    await act('t1', 'completeStage', 'bia');
+    expect(fake.get('tasks', 't1').status).toBe('Fazendo');
+    expect(fake.get('activityLogs', 't1_wf_2').meta.toStatus).toBe('Fazendo');
+  });
+
   test('revisão desatualizada é recusada com 409 (ação duplicada ou concorrente)', async () => {
     await act('t1', 'start', 'bia', { workflowId: WF });
     await act('t1', 'completeStage', 'bia', {}, 1);

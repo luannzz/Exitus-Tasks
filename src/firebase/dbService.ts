@@ -55,6 +55,7 @@ import {
   decideWorkflowAction,
   openTasksByStage,
   planHolderTransfers,
+  normalizeStages,
   validateWorkflowConfig,
   type WorkflowActionName,
   type WorkflowActionPayload,
@@ -2642,14 +2643,17 @@ export const dbService = {
     return { role, isLead: project?.leadId === uid, names };
   },
 
-  _localProjectStatus(store: StoreType, workspaceId: string, projectId: string, flag: 'isDone' | 'isDefault') {
-    const list = resolveProjectStatuses(
+  _localProjectStatuses(store: StoreType, workspaceId: string, projectId: string): StatusItem[] {
+    return resolveProjectStatuses(
       store.statuses.filter((s) => s.workspaceId === workspaceId),
       store.tasks.filter((t) => t.workspaceId === workspaceId),
       workspaceId,
       projectId
     );
-    return list.find((s) => s[flag])?.name ?? null;
+  },
+
+  _localProjectStatus(store: StoreType, workspaceId: string, projectId: string, flag: 'isDone' | 'isDefault') {
+    return this._localProjectStatuses(store, workspaceId, projectId).find((s) => s[flag])?.name ?? null;
   },
 
   async localWorkflowAction(
@@ -2682,6 +2686,7 @@ export const dbService = {
       {
         doneStatus: this._localProjectStatus(store, task.workspaceId, task.projectId, 'isDone'),
         initialStatus: this._localProjectStatus(store, task.workspaceId, task.projectId, 'isDefault'),
+        statuses: this._localProjectStatuses(store, task.workspaceId, task.projectId),
         now,
         nameOf: (uid) => names.get(uid),
       }
@@ -2760,7 +2765,7 @@ export const dbService = {
       workspaceId: project.workspaceId,
       enabled: input.enabled,
       version: (prev?.version ?? 0) + 1,
-      stages: input.stages,
+      stages: normalizeStages(input.stages, this._localProjectStatuses(store, project.workspaceId, projectId)),
       roles: input.roles,
       createdAt: prev?.createdAt ?? now,
       updatedAt: now,
