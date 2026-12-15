@@ -219,6 +219,9 @@ export interface TaskWorkflow {
   stageEnteredAt: string;
   participantIds: string[];
   adjustment: WorkflowAdjustment | null;
+  // Responsável escolhido só para esta tarefa, por etapa (id da etapa → uid),
+  // quando o papel tem mais de uma pessoa. Sem escolha: o titular do papel.
+  stageAssignees?: Record<string, string>;
 }
 
 export interface Subtask {

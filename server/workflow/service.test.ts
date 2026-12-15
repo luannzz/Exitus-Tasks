@@ -277,6 +277,19 @@ describe('ações nas tarefas', () => {
     expect(fake.get('activityLogs', 't1_wf_2').meta.toStatus).toBe('Fazendo');
   });
 
+  test('responsável escolhido na tarefa é gravado, notificado e usado na etapa', async () => {
+    await saveConfig({ roles: [ROLES[0], { ...ROLES[1], memberIds: ['caio', 'duda'] }, ROLES[2]] });
+    await act('t1', 'start', 'bia', { workflowId: WF });
+    await act('t1', 'setStageAssignee', 'bia', { stageId: 's2', assigneeId: 'duda' }, 1);
+    expect(fake.get('tasks', 't1').assigneeId).toBe('bia');
+    await act('t1', 'completeStage', 'bia', {}, 2);
+    expect(fake.get('tasks', 't1')).toMatchObject({ assigneeId: 'duda', assigneeName: 'Duda' });
+    await act('t1', 'setStageAssignee', 'duda', { stageId: 's2', assigneeId: 'caio' }, 3);
+    expect(fake.get('tasks', 't1').assigneeId).toBe('caio');
+    expect(fake.docs('notifications').some((n) => n.userId === 'caio' && n.title === 'Tarefa atribuída a você')).toBe(true);
+    await expectError(act('t1', 'setStageAssignee', 'ana', { stageId: 's2', assigneeId: 'duda' }), 403);
+  });
+
   test('revisão desatualizada é recusada com 409 (ação duplicada ou concorrente)', async () => {
     await act('t1', 'start', 'bia', { workflowId: WF });
     await act('t1', 'completeStage', 'bia', {}, 1);

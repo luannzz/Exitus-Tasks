@@ -5,11 +5,13 @@ import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import {
   WORKFLOW_STATE_LABEL,
+  canChooseStageAssignee,
   canManageProjectWorkflow,
   canWrite,
   isWorkflowActive,
   stageHolder,
   stageIndex,
+  stageMembers,
   type WorkflowActionName,
   type WorkflowActionPayload,
 } from '../../utils/workflow.ts';
@@ -126,6 +128,16 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
     setTargetStageId(kind === 'reject' && adj ? adj.targetStageId : adjustableStages[adjustableStages.length - 1]?.id ?? '');
   };
 
+  // Quem está (ou estará) com cada etapa nesta tarefa.
+  const holderOf = (stageId: string) =>
+    stageId === wf.stageId && (wf.state === 'in_progress' || wf.state === 'adjustment')
+      ? task.assigneeId ?? null
+      : stageHolder(config, stageId, wf.stageAssignees);
+  // Etapas com mais de uma pessoa, da atual em diante, que a pessoa logada pode definir.
+  const choosableStages = config.stages.filter((s) =>
+    canChooseStageAssignee(task, config, s.id, { uid, role: userRole, isLead: project?.leadId === uid })
+  );
+
   const nextStage = config.stages[currentIdx + 1];
 
   return (
@@ -148,7 +160,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
           return (
             <li key={stage.id} className="flex items-center gap-1.5">
               <span
-                title={`${stage.name} — titular: ${nameOf(stageHolder(config, stage.id))}`}
+                title={`${stage.name} — responsável: ${nameOf(holderOf(stage.id))}`}
                 aria-current={active ? 'step' : undefined}
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border ${
                   active
@@ -194,6 +206,43 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
         </div>
       )}
 
+      {/* Etapas com mais de uma pessoa: escolher quem faz, só nesta tarefa */}
+      {choosableStages.length > 0 && !form && (
+        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs font-semibold text-slate-600">
+            Quem faz cada etapa <span className="font-normal text-slate-500">(só nesta tarefa)</span>
+          </p>
+          {choosableStages.map((s) => {
+            const holder = holderOf(s.id);
+            return (
+              <div key={s.id} role="group" aria-label={`Responsável pela etapa ${s.name}`} className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-xs text-slate-700">
+                  {s.name}
+                  {s.id === wf.stageId && <span className="text-slate-500"> (atual)</span>}:
+                </span>
+                {stageMembers(config, s.id).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={holder === id}
+                    disabled={busy || holder === id}
+                    onClick={() => act('setStageAssignee', { stageId: s.id, assigneeId: id })}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      holder === id
+                        ? 'bg-brand-600 border-brand-600 text-white'
+                        : 'bg-white border-slate-200 text-slate-700 hover:border-brand-400 disabled:opacity-60'
+                    }`}
+                  >
+                    {holder === id && <Check className="w-3 h-3" aria-hidden="true" />}
+                    {nameOf(id)}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {/* Ações */}
       {form ? (
         <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -220,7 +269,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
                     onChange={() => setTargetStageId(s.id)}
                   />
                   {s.name}
-                  <span className="block text-[10px] font-normal text-slate-500">{nameOf(stageHolder(config, s.id))}</span>
+                  <span className="block text-[10px] font-normal text-slate-500">{nameOf(stageHolder(config, s.id, wf.stageAssignees))}</span>
                 </label>
               ))}
             </div>

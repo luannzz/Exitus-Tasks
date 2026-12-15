@@ -7,7 +7,10 @@
  * registro no histórico e notificações) ou o motivo da recusa.
  *
  * Decisões de negócio (validadas com o usuário em 2026-12-10):
- *  D1  O primeiro membro da lista do papel é o titular e recebe a tarefa.
+ *  D1  O primeiro membro da lista do papel é o titular e recebe a tarefa. Em
+ *      papéis com mais de uma pessoa, dá para escolher outra só naquela tarefa,
+ *      na etapa atual ou nas próximas. Escolhem: criador, responsável atual,
+ *      pessoas do papel da etapa, gerente, Admin e Owner. (2026-12-15)
  *  D2  Quem já trabalhou na tarefa pode pedir ajuste; gerente, Admin e Owner também.
  *  D3  Concluem etapa: responsável atual, gerente do projeto, Admin e Owner.
  *      O histórico registra quem agiu e em que condição.
@@ -46,6 +49,7 @@ export type WorkflowActionName =
   | 'rejectAdjustment'
   | 'changeStatus'
   | 'reassign'
+  | 'setStageAssignee'
   | 'forceComplete'
   | 'switchWorkflow';
 
@@ -59,6 +63,7 @@ export const WORKFLOW_ACTIONS: readonly WorkflowActionName[] = [
   'rejectAdjustment',
   'changeStatus',
   'reassign',
+  'setStageAssignee',
   'forceComplete',
   'switchWorkflow',
 ];
@@ -150,12 +155,43 @@ export function findStage(config: ProjectWorkflow, stageId: string | undefined):
   return config.stages.find((s) => s.id === stageId);
 }
 
-/** Titular (primeiro da lista) do papel da etapa — ou null se o papel estiver vazio. */
-export function stageHolder(config: ProjectWorkflow, stageId: string | undefined): string | null {
+/** Pessoas cadastradas no papel da etapa, em ordem (a primeira é o titular). */
+export function stageMembers(config: ProjectWorkflow, stageId: string | undefined): string[] {
   const stage = findStage(config, stageId);
-  if (!stage) return null;
-  const role = config.roles.find((r) => r.id === stage.roleId);
-  return role?.memberIds?.[0] ?? null;
+  return (stage && config.roles.find((r) => r.id === stage.roleId)?.memberIds) || [];
+}
+
+/**
+ * Quem recebe a tarefa na etapa: a pessoa escolhida nesta tarefa (se ainda
+ * estiver no papel) ou o titular — null se o papel estiver vazio.
+ */
+export function stageHolder(
+  config: ProjectWorkflow,
+  stageId: string | undefined,
+  chosen?: TaskWorkflow['stageAssignees']
+): string | null {
+  const members = stageMembers(config, stageId);
+  const pick = stageId ? chosen?.[stageId] : undefined;
+  return pick && members.includes(pick) ? pick : members[0] ?? null;
+}
+
+/** A pessoa pode escolher o responsável desta etapa nesta tarefa? (D1) */
+export function canChooseStageAssignee(
+  task: Pick<Task, 'creatorId' | 'assigneeId' | 'workflow'>,
+  config: ProjectWorkflow,
+  stageId: string,
+  actor: Pick<WorkflowActor, 'uid' | 'role' | 'isLead'>
+): boolean {
+  const wf = task.workflow;
+  const members = stageMembers(config, stageId);
+  if (!wf || wf.state === 'done' || members.length < 2 || !canWrite(actor.role)) return false;
+  if (stageIndex(config, stageId) < stageIndex(config, wf.stageId)) return false;
+  return (
+    canManageProjectWorkflow(actor) ||
+    task.creatorId === actor.uid ||
+    task.assigneeId === actor.uid ||
+    members.includes(actor.uid)
+  );
 }
 
 export function isWorkflowActive(config: ProjectWorkflow | null | undefined): config is ProjectWorkflow {
@@ -299,6 +335,7 @@ function decideStageAction(
     state: wf?.state ?? 'in_progress',
     participantIds: wf?.participantIds ?? [],
     adjustment: wf?.adjustment ?? null,
+    stageAssignees: wf?.stageAssignees ?? {},
     stageEnteredAt: wf?.stageEnteredAt ?? ctx.now,
     ...patch,
     revision,
@@ -311,8 +348,8 @@ function decideStageAction(
       : '';
 
   // Move a tarefa para o início de uma etapa (em andamento, com o titular).
-  const enterStage = (stage: WorkflowStage, participants: string[]) => {
-    const holder = stageHolder(config, stage.id);
+  const enterStage = (stage: WorkflowStage, participants: string[], chosen = wf?.stageAssignees ?? {}) => {
+    const holder = stageHolder(config, stage.id, chosen);
     return {
       holder,
       patch: {
@@ -322,6 +359,7 @@ function decideStageAction(
           stageId: stage.id,
           state: 'in_progress',
           adjustment: null,
+          stageAssignees: chosen,
           stageEnteredAt: ctx.now,
           participantIds: addParticipants(participants, holder),
         }),
@@ -414,7 +452,9 @@ function decideStageAction(
       if (isDone(task.status)) {
         return deny('Reabra a tarefa antes de movê-la de etapa.', 'invalid');
       }
-      const { holder, patch } = enterStage(stage, switching ? [] : wf?.participantIds ?? []);
+      const { holder, patch } = switching
+        ? enterStage(stage, [], {})
+        : enterStage(stage, wf?.participantIds ?? []);
       const capacity: ActorCapacity = isManager ? managerCapacity(actor) : 'creator';
       return {
         ok: true,
@@ -471,7 +511,7 @@ function decideStageAction(
       if (!target || targetIdx < 0 || targetIdx >= fromIdx) {
         return deny('Escolha uma etapa anterior à atual para o ajuste.', 'invalid');
       }
-      const holder = stageHolder(config, target.id);
+      const holder = stageHolder(config, target.id, wf.stageAssignees);
       const capacity: ActorCapacity = isAssignee ? 'assignee' : isManager ? managerCapacity(actor) : 'participant';
       const adjustment: WorkflowAdjustment = {
         round: 1,
@@ -577,7 +617,7 @@ function decideStageAction(
       if (!target || targetIdx >= stageIndex(config, adj.fromStageId)) {
         return deny('Escolha uma etapa anterior à etapa em que o ajuste foi pedido.', 'invalid');
       }
-      const holder = stageHolder(config, target.id);
+      const holder = stageHolder(config, target.id, wf.stageAssignees);
       const round = adj.round + 1;
       return {
         ok: true,
@@ -669,6 +709,59 @@ function decideStageAction(
         notifications:
           next && next !== actor.uid
             ? [{ userId: next, title: 'Tarefa atribuída a você', message: `${actor.name} passou "${task.title}" para você.` }]
+            : [],
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    case 'setStageAssignee': {
+      // Escolhe quem faz uma etapa só nesta tarefa (D1).
+      if (!wf) return deny('A tarefa não está no fluxo.', 'invalid');
+      if (wf.state === 'done') return deny('A tarefa já foi concluída.', 'conflict');
+      const stage = findStage(config, payload.stageId);
+      if (!stage) return deny('Etapa não encontrada no fluxo do projeto.', 'invalid');
+      if (stageIndex(config, stage.id) < stageIndex(config, wf.stageId)) {
+        return deny('Essa etapa já passou: escolha o responsável da etapa atual ou das próximas.', 'invalid');
+      }
+      const members = stageMembers(config, stage.id);
+      if (members.length < 2) return deny('Essa etapa tem só uma pessoa cadastrada.', 'invalid');
+      const next = payload.assigneeId;
+      if (!next || !members.includes(next) || !ctx.nameOf(next)) {
+        return deny('Escolha uma das pessoas cadastradas nesta etapa.', 'invalid');
+      }
+      if (!canChooseStageAssignee(task, config, stage.id, actor)) {
+        return deny(
+          'Só o criador da tarefa, o responsável atual, as pessoas da etapa, o gerente do projeto, Admins e o Proprietário escolhem o responsável da etapa.'
+        );
+      }
+      // Aguardando conferência (tarefas antigas), a tarefa está com quem pediu o ajuste: não muda de mãos.
+      const isCurrent = stage.id === wf.stageId && wf.state !== 'awaiting_review';
+      const previous = isCurrent ? task.assigneeId ?? null : stageHolder(config, stage.id, wf.stageAssignees);
+      if (previous === next) return deny('Essa pessoa já é a responsável pela etapa.', 'conflict');
+      const capacity: ActorCapacity = isAssignee
+        ? 'assignee'
+        : isManager
+          ? managerCapacity(actor)
+          : task.creatorId === actor.uid
+            ? 'creator'
+            : 'member';
+      return {
+        ok: true,
+        taskPatch: {
+          ...(isCurrent ? assigneeFields(next, ctx) : {}),
+          workflow: nextWorkflow({
+            stageAssignees: { ...wf.stageAssignees, [stage.id]: next },
+            ...(isCurrent ? { participantIds: addParticipants(wf.participantIds, next) } : {}),
+          }),
+        },
+        log: {
+          action: 'Fluxo: responsável da etapa escolhido',
+          details: `${actor.name} (${CAPACITY_LABEL[capacity]}) escolheu ${who(next, ctx)} para a etapa "${stage.name}" (antes: ${who(previous, ctx)}).`,
+          meta: { ...baseMeta, capacity, stageId: stage.id, fromAssigneeId: previous, toAssigneeId: next },
+        },
+        notifications:
+          isCurrent && next !== actor.uid
+            ? [{ userId: next, title: 'Tarefa atribuída a você', message: `${actor.name} passou a etapa "${stage.name}" de "${task.title}" para você.` }]
             : [],
       };
     }
@@ -786,6 +879,9 @@ export interface HolderTransfer {
  * em ajuste) nas etapas desse papel que estavam com o titular anterior passam
  * para o novo. Tarefas aguardando conferência (estão com quem pediu o ajuste)
  * e as reatribuídas manualmente a outra pessoa não mudam.
+ *
+ * Com responsável escolhido na própria tarefa, a escolha vale enquanto a pessoa
+ * estiver no papel; se ela sair, a tarefa passa para o titular.
  */
 export function planHolderTransfers(
   prev: Pick<ProjectWorkflow, 'roles'> | null,
@@ -795,15 +891,20 @@ export function planHolderTransfers(
   if (!prev) return [];
   const transfers: HolderTransfer[] = [];
   for (const role of next.roles) {
-    const before = prev.roles.find((r) => r.id === role.id)?.memberIds?.[0] ?? null;
-    const after = role.memberIds?.[0] ?? null;
-    if (!before || before === after) continue;
+    const prevMembers = prev.roles.find((r) => r.id === role.id)?.memberIds ?? [];
+    const members = role.memberIds ?? [];
+    const before = prevMembers[0] ?? null;
+    const after = members[0] ?? null;
     const stageIds = new Set(next.stages.filter((s) => s.roleId === role.id).map((s) => s.id));
     for (const t of tasks) {
       const wf = t.workflow;
       if (!wf || wf.workflowId !== next.id || (wf.state !== 'in_progress' && wf.state !== 'adjustment')) continue;
-      if (!stageIds.has(wf.stageId) || t.assigneeId !== before) continue;
-      transfers.push({ taskId: t.id, roleId: role.id, fromUid: before, toUid: after });
+      if (!stageIds.has(wf.stageId)) continue;
+      const chosen = wf.stageAssignees?.[wf.stageId];
+      if (chosen && members.includes(chosen)) continue;
+      const from = chosen && prevMembers.includes(chosen) ? chosen : before;
+      if (!from || from === after || t.assigneeId !== from) continue;
+      transfers.push({ taskId: t.id, roleId: role.id, fromUid: from, toUid: after });
     }
   }
   return transfers;

@@ -336,7 +336,7 @@ export async function saveProjectWorkflow(
           task,
           revision,
           'Fluxo: titular alterado',
-          `Titular do papel "${roleName}" mudou: tarefa passou de ${members.get(tr.fromUid)?.name ?? 'membro'} para ${toName ?? 'ninguém (papel sem membros)'} (${actorName}).`,
+          `As pessoas do papel "${roleName}" mudaram: tarefa passou de ${members.get(tr.fromUid)?.name ?? 'membro'} para ${toName ?? 'ninguém (papel sem membros)'} (${actorName}).`,
           { action: 'holderTransfer', roleId: tr.roleId, fromAssigneeId: tr.fromUid, toAssigneeId: tr.toUid, revision, capacity: role }
         )
       );
@@ -349,7 +349,7 @@ export async function saveProjectWorkflow(
         userId: uid,
         workspaceId: project.workspaceId,
         title: 'Tarefas transferidas para você',
-        message: `Você virou titular no fluxo "${name}" do projeto "${project.name}" e recebeu ${count} tarefa(s).`,
+        message: `Os responsáveis do fluxo "${name}" do projeto "${project.name}" mudaram e você recebeu ${count} tarefa(s).`,
         type: 'workflow',
         projectId: project.id,
         read: false,
