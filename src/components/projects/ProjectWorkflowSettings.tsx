@@ -214,7 +214,7 @@ export const ProjectWorkflowSettings: React.FC<Props> = ({ isOpen, onClose, proj
             className={`relative h-5 w-9 flex-shrink-0 rounded-full transition-colors ${enabled ? 'bg-brand-600' : 'bg-slate-300'}`}
           >
             <span
-              className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-4' : 'translate-x-0.5'}`}
+              className={`absolute top-0.5 left-0 h-4 w-4 rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-4' : 'translate-x-0.5'}`}
             />
           </button>
         </label>
