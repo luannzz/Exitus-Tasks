@@ -11,7 +11,6 @@ import {
   Trash2,
   LogOut,
   ExternalLink,
-  Sparkles,
   Menu,
   X,
 } from 'lucide-react';

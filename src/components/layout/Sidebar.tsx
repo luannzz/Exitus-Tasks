@@ -14,7 +14,6 @@ import {
   Plus,
   ChevronDown,
   Building2,
-  Sparkles,
   X,
   Hash,
   Inbox,
@@ -366,12 +365,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="bg-brand-50 rounded-2xl p-3.5 border border-slate-200">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-6 h-6 bg-brand-200 flex items-center justify-center rounded-[30%] text-brand-600">
-                <Sparkles className="w-3 h-3 text-brand-600" />
+                <Building2 className="w-3 h-3 text-brand-600" />
               </div>
               <span className="text-xs font-bold text-slate-900">Prisma</span>
             </div>
             <p className="text-[11.5px] text-slate-600 mb-2.5 leading-snug">
-              Workspace: <span className="font-semibold text-slate-700">{activeWorkspace?.name || 'Geral'}</span>. IA ativa.
+              Workspace: <span className="font-semibold text-slate-700">{activeWorkspace?.name || 'Geral'}</span>
             </p>
             <button
               type="button"

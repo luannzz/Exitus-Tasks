@@ -1,6 +1,6 @@
 {
   "name": "Prisma",
-  "description": "Gerenciador profissional de projetos, tarefas, subtarefas e colaboração com visualizações Kanban, lista, calendário e inteligência artificial contextual.",
+  "description": "Gerenciador profissional de projetos, tarefas, subtarefas e colaboração com visualizações Kanban, lista e calendário.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

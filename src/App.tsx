@@ -24,7 +24,7 @@ import { LogoMark } from './components/ui/Logo.tsx';
 import { FormasDeFundo } from './components/ui/Conexoes.tsx';
 import { AppNotification, Project, Task, TaskStatus } from './types/index.ts';
 import { invitationApiService } from './services/invitationApiService.ts';
-import { Building2, Plus, Sparkles } from 'lucide-react';
+import { Building2, Plus } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const { user, loading: authLoading } = useAuth();

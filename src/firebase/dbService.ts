@@ -278,7 +278,7 @@ function initDefaultStore(): StoreType {
       id: proj1Id,
       workspaceId: wsId,
       name: 'Lançamento da Plataforma v2.0',
-      description: 'Refatoração da arquitetura, implementação do Kanban e inteligência artificial Gemini.',
+      description: 'Refatoração da arquitetura, implementação do Kanban e do calendário.',
       color: '#3B82F6', // Blue
       leadId: userId,
       leadName: 'Alexandre Silva',
@@ -326,8 +326,8 @@ function initDefaultStore(): StoreType {
       id: task1Id,
       workspaceId: wsId,
       projectId: proj1Id,
-      title: 'Integrar endpoint Gemini para quebra automática de subtarefas',
-      description: 'Implementar chamada com @google/genai na rota /api/ai/subtasks garantindo parsing seguro do JSON e feedback em tempo real.',
+      title: 'Integrar endpoint de relatórios do projeto',
+      description: 'Implementar a rota de relatórios garantindo validação dos dados e feedback em tempo real.',
       assigneeId: userId,
       assigneeName: 'Alexandre Silva',
       assigneePhoto: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
@@ -439,7 +439,7 @@ function initDefaultStore(): StoreType {
       taskId: task1Id,
       workspaceId: wsId,
       projectId: proj1Id,
-      title: 'Criar rota Express /api/ai/subtasks',
+      title: 'Criar rota Express /api/reports',
       status: 'Concluído',
       createdAt: minusDays(3),
     },
@@ -448,7 +448,7 @@ function initDefaultStore(): StoreType {
       taskId: task1Id,
       workspaceId: wsId,
       projectId: proj1Id,
-      title: 'Configurar schema de retorno JSON estrito para o Gemini',
+      title: 'Configurar schema de retorno JSON do relatório',
       status: 'Concluído',
       createdAt: minusDays(2),
     },
@@ -552,7 +552,7 @@ function initDefaultStore(): StoreType {
       userId: 'user_carlos',
       userName: 'Carlos Eduardo',
       userPhoto: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80',
-      text: 'Testei com o modelo Gemini 2.5 Flash e as sugestões de subtarefas retornam em menos de 1 segundo! Excelente resposta.',
+      text: 'Testei a rota e o relatório retorna em menos de 1 segundo! Excelente resposta.',
       createdAt: new Date(Date.now() - 4 * 3600000).toISOString(),
     },
     {
@@ -573,7 +573,7 @@ function initDefaultStore(): StoreType {
       userId: userId,
       workspaceId: wsId,
       title: 'Nova tarefa atribuída',
-      message: 'Você foi atribuído à tarefa "Integrar endpoint Gemini para quebra automática de subtarefas".',
+      message: 'Você foi atribuído à tarefa "Integrar endpoint de relatórios do projeto".',
       type: 'assignment',
       taskId: task1Id,
       projectId: proj1Id,
@@ -585,7 +585,7 @@ function initDefaultStore(): StoreType {
       userId: userId,
       workspaceId: wsId,
       title: 'Novo comentário',
-      message: 'Carlos Eduardo comentou em "Integrar endpoint Gemini": "Testei com o modelo Gemini 2.5 Flash..."',
+      message: 'Carlos Eduardo comentou em "Integrar endpoint de relatórios": "Testei a rota e o relatório..."',
       type: 'comment',
       taskId: task1Id,
       projectId: proj1Id,
@@ -2381,7 +2381,7 @@ export const dbService = {
   // `projectId` (ver resolveProjectStatuses). Documentos sem `projectId` são a
   // lista legada do workspace, mantida intacta e usada apenas como modelo
   // herdado pelos projetos ainda não inicializados. task.status continua
-  // guardando o NOME do status (compatível com MCP/busca/IA), resolvido dentro
+  // guardando o NOME do status (compatível com MCP/busca), resolvido dentro
   // do projeto da tarefa; por isso renomear/excluir migra, na mesma operação,
   // apenas as tarefas do projeto.
   async getStatuses(workspaceId: string): Promise<StatusItem[]> {

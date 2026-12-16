@@ -11,7 +11,6 @@ import { KanbanBoard } from '../tasks/KanbanBoard.tsx';
 import { TaskListView } from '../tasks/TaskListView.tsx';
 import { TaskCalendarView } from '../tasks/TaskCalendarView.tsx';
 import { AssigneeView } from '../tasks/AssigneeView.tsx';
-import { ProjectSummaryAIModal } from './ProjectSummaryAIModal.tsx';
 import { ProjectModal } from './ProjectModal.tsx';
 import { ProjectWorkflowSettings } from './ProjectWorkflowSettings.tsx';
 import { canManageProjectWorkflow, isWorkflowActive } from '../../utils/workflow.ts';
@@ -22,7 +21,6 @@ import {
   Kanban,
   List,
   Calendar,
-  Sparkles,
   Plus,
   Settings,
   Trash2,
@@ -56,7 +54,6 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
   const [activeView, setActiveView] = useState<'kanban' | 'list' | 'calendar' | 'by-assignee'>('kanban');
   const [showEditModal, setShowEditModal] = useState(false);
-  const [showAISummary, setShowAISummary] = useState(false);
   const [showWorkflow, setShowWorkflow] = useState(false);
   const activeFlowCount = getProjectWorkflows(project.id).filter(isWorkflowActive).length;
   const workflowActive = activeFlowCount > 0;
@@ -141,15 +138,6 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
           {/* Action buttons */}
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAISummary(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-brand-50 border border-brand-200/70 text-brand-700 hover:bg-brand-100 transition-colors shadow-2xs"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-              <span>Resumo Prisma IA</span>
-            </button>
-
             {(canManageWorkflow || workflowActive) && (
               <button
                 type="button"
@@ -391,16 +379,6 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {showWorkflow && (
         <ProjectWorkflowSettings isOpen={showWorkflow} onClose={() => setShowWorkflow(false)} project={project} />
-      )}
-
-      {/* AI Summary Modal */}
-      {showAISummary && (
-        <ProjectSummaryAIModal
-          isOpen={showAISummary}
-          onClose={() => setShowAISummary(false)}
-          project={project}
-          tasks={projectTasks}
-        />
       )}
     </div>
   );

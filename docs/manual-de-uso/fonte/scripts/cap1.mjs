@@ -23,5 +23,4 @@ await safe('12', async () => { await page.getByTitle('Opções do status').nth(3
 await safe('13', async () => { await page.locator('main').getByRole('button', { name: 'Lista' }).click(); await shot('13-projeto-lista'); });
 await safe('14', async () => { await page.locator('main').getByRole('button', { name: /Filtros/ }).click(); await shot('14-lista-filtros'); });
 await safe('15', async () => { await page.locator('main').getByRole('button', { name: 'Calendário' }).click(); await shot('15-projeto-calendario'); });
-await safe('16', async () => { await page.getByRole('button', { name: /Resumo Prisma IA/ }).click(); await sleep(2500); await shot('16-resumo-ia'); await page.keyboard.press('Escape'); });
 await browser.close();
