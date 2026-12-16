@@ -17,7 +17,6 @@
     "seed:homolog": "node --env-file=.env.homolog --import tsx scripts/seed-test-data.ts"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "@tailwindcss/vite": "^4.1.14",
     "@vitejs/plugin-react": "^5.0.4",

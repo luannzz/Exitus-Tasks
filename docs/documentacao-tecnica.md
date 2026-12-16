@@ -2,7 +2,7 @@
 
 *Levantamento técnico · base de código atual — commit `2853e53` · branch `main` · 22/10/2026*
 
-Gerenciador de projetos, tarefas e colaboração em equipe com Kanban, lista, subtarefas, comentários com menções, workspaces multiusuário e inteligência artificial contextual (Prisma IA, sobre Gemini). O acesso é restrito a contas corporativas **@px.com.br**, criadas pelo administrador. O backend também envia um **resumo diário de tarefas por e-mail** e expõe um servidor **MCP** (Model Context Protocol) com OAuth 2.1 próprio, permitindo que agentes de IA externos consultem, criem e atualizem projetos, tarefas e subtarefas do workspace do usuário autenticado ([§23](#23-visão-geral-do-mcp)). Este documento descreve exclusivamente o que existe hoje no código-fonte.
+Gerenciador de projetos, tarefas e colaboração em equipe com Kanban, lista, subtarefas, comentários com menções e workspaces multiusuário. O acesso é restrito a contas corporativas **@px.com.br**, criadas pelo administrador. O backend também envia um **resumo diário de tarefas por e-mail** e expõe um servidor **MCP** (Model Context Protocol) com OAuth 2.1 próprio, permitindo que agentes de IA externos consultem, criem e atualizem projetos, tarefas e subtarefas do workspace do usuário autenticado ([§23](#23-visão-geral-do-mcp)). Este documento descreve exclusivamente o que existe hoje no código-fonte.
 
 | | |
 |---|---|
@@ -10,7 +10,6 @@ Gerenciador de projetos, tarefas e colaboração em equipe com Kanban, lista, su
 | **Backend** | Express 4 (Node, ESM) |
 | **Dados** | Firebase / Firestore |
 | **Acesso** | Firebase Auth · somente e-mail/senha @px.com.br |
-| **IA** | Gemini (`@google/genai`) |
 | **E-mail** | Brevo (padrão) ou Resend, via `server/emailProvider.ts` |
 | **Agentes de IA** | MCP · OAuth 2.1 |
 
@@ -20,7 +19,7 @@ Gerenciador de projetos, tarefas e colaboração em equipe com Kanban, lista, su
 **Identidade & acesso** — [04](#04-autenticação) Autenticação · [05](#05-workspaces-membros--permissões) Workspaces & permissões · [06](#06-convites) Convites
 **Gestão de trabalho** — [07](#07-projetos--tarefas) Projetos & tarefas · [08](#08-kanban-lista--minhas-tarefas) Kanban, Lista & Minhas Tarefas · [09](#09-subtarefas) Subtarefas · [10](#10-comentários-menções--histórico) Comentários & histórico · [11](#11-status-por-projeto--tags) Status & tags · [11.2](#112-sprints-p-006) Sprints
 **Comunicação** — [12](#12-notificações--caixa-de-entrada) Notificações & Inbox · [13](#13-dashboard) Dashboard
-**Inteligência & busca** — [14](#14-prisma-ia) Prisma IA · [15](#15-busca-global) Busca global
+**Busca** — [15](#15-busca-global) Busca global
 **Plataforma** — [16](#16-backend--api) Backend & API · [17](#17-firestore-collections--regras) Firestore & regras · [18](#18-e-mails-convites-redefinição-de-senha-e-resumo-diário) E-mails & resumo diário · [19](#19-variáveis-de-ambiente) Variáveis de ambiente
 **Operação** — [20](#20-desenvolvimento-local--deploy) Dev local & deploy · [21](#21-principais-fluxos-do-sistema) Fluxos do sistema · [22](#22-observações-técnicas) Observações técnicas
 **MCP & automação** — [23](#23-visão-geral-do-mcp) Visão geral do MCP · [24](#24-oauth-21-do-mcp) OAuth 2.1 do MCP · [25](#25-autorização-por-workspace) Autorização por workspace · [26](#26-acesso-a-dados-dataaccessts) Acesso a dados · [27](#27-tools-de-consulta-somente-leitura) Tools de consulta · [28](#28-tools-de-mutação-criação-e-atualização) Tools de mutação · [29](#29-o-que-o-mcp-ainda-não-faz) Fora de escopo hoje
@@ -40,7 +39,6 @@ Projeto único em TypeScript/ESM (`"type": "module"`) que combina um SPA React c
 | express | 4.21.2 | Servidor HTTP + API REST |
 | firebase | 12.18.0 | SDK client (Auth + Firestore) |
 | firebase-admin | 14.3.0 | SDK server (verificação de token, links de redefinição de senha, escrita privilegiada) |
-| @google/genai | 2.4.0 | Cliente Gemini (usado só no backend) |
 | resend | 6.26.0 | Provedor de e-mail alternativo (`EMAIL_PROVIDER=resend`); o Brevo é chamado via `fetch` |
 | @modelcontextprotocol/sdk | 1.30.0 | Servidor MCP + provider/rotas OAuth 2.1 (ver §23) |
 | zod | 4.6.2 | Validação dos parâmetros de entrada de cada tool MCP |
@@ -57,11 +55,11 @@ Não há biblioteca de cron: o agendamento do resumo diário usa `setInterval` (
 Monólito Express: o mesmo processo Node serve o app React (SPA client-side, sem SSR) e a API REST, sempre na porta `3000` (`0.0.0.0`). Em desenvolvimento, o Vite roda em *middleware mode* dentro do próprio Express, com HMR real; em produção, o Express serve os estáticos de `dist/` com fallback de SPA.
 
 ```
-React SPA  →  Express (server.ts)  →  Firebase, Gemini, Brevo/Resend
+React SPA  →  Express (server.ts)  →  Firebase, Brevo/Resend
 Contexts       Serve o build/Vite +      Firestore (dados), Firebase Auth,
-(Auth,         rotas /api/*. Verifica    API Gemini (IA) e provedor de
+(Auth,         rotas /api/*. Verifica    e provedor de
 Notification,  ID tokens Firebase,       e-mail — só o backend fala com
-Workspace) →   exige @px.com.br e        Gemini e com o provedor.
+Workspace) →   exige @px.com.br e        com o provedor.
 componentes    reautoriza cada ação
 por domínio.   por workspace.
 ```
@@ -92,7 +90,6 @@ src/
 │   ├── authService.ts                  # login, redefinição de senha, restrição de domínio
 │   └── dbService.ts                    # TODA a camada de acesso a dados (Firestore + fallback local)
 ├── services/
-│   ├── aiService.ts                    # chamadas a /api/ai/* + fallback heurístico
 │   ├── invitationApiService.ts         # chamadas a /api/invitations/*
 │   └── oauthAuthorizeApiService.ts     # chamadas a /api/oauth/authorize/*
 ├── hooks/useTaskStatuses.ts            # status por projeto (useTaskStatuses / useProjectStatuses)
@@ -205,7 +202,7 @@ Gerenciados inteiramente pelo backend Express — as regras do Firestore bloquei
 ### Tarefas
 `Task`: `id, workspaceId, projectId, title, description, assigneeId?/Name?/Photo?, creatorId, creatorName?, collaboratorIds[], status (nome de um status do projeto), priority, createdAt, startDate?, dueDate?, completedAt?, tags[], subtasksCount, completedSubtasksCount, progress (0–100), attachments?[]`. `PriorityLevel`: *Baixa · Média · Alta · Urgente*.
 
-- **Criação** (`TaskModal.tsx`): projeto, título, descrição, status (`StatusSelect`, padrão = status inicial do projeto), prioridade — com botão "IA Sugerir" —, responsável, datas e tags (`TagPicker`).
+- **Criação** (`TaskModal.tsx`): projeto, título, descrição, status (`StatusSelect`, padrão = status inicial do projeto), prioridade, responsável, datas e tags (`TagPicker`).
 - **Detalhe/edição** (`TaskDetailModal.tsx`): auto-save por campo (`handleFieldChange → updateTask`); abas de Subtarefas, Comentários, Anexos e Histórico; ações de duplicar (`duplicateTask`) e excluir.
 - `progress`, `subtasksCount` e `completedSubtasksCount` são **derivados** das subtarefas — recalculados no `dbService` a cada criação/toggle/remoção, nunca editados manualmente.
 - Nomes de responsável e criador são exibidos com `resolveMemberName` (§05).
@@ -226,7 +223,6 @@ Todas as telas usam o hook `useTaskStatuses()` (`src/hooks/useTaskStatuses.ts`),
 `Subtask`: `id, taskId, workspaceId, projectId, title, status ('Pendente' | 'Concluído'), assigneeId?, assigneeName?, dueDate?, priority?, createdAt`. Subtarefas não usam os status personalizados: seu status continua fixo.
 
 - **Manual**: `handleAddSubtask → dbService.createSubtask`.
-- **Por IA**: no card "Prisma IA" da aba Subtarefas, o botão **"Sugerir Subtarefas"** chama `aiService.generateSubtasks(título, descrição, projeto)` e popula "Sugestões da IA"; o usuário aceita uma (`handleAcceptAISubtask`) ou todas (`handleAcceptAllAISubtasks`) — cada aceite vira uma chamada normal a `createSubtask`.
 
 Toda mutação real de subtarefa (`createSubtask`, `toggleSubtask`, `deleteSubtask`) recalcula `subtasksCount / completedSubtasksCount / progress` na tarefa-pai e registra uma entrada em `ActivityLog`. `updateSubtask` (client SDK) permite editar apenas título, prioridade, responsável e prazo.
 
@@ -345,20 +341,9 @@ Participantes acompanham a sprint e trabalham nas tarefas normalmente nos projet
 - **Distribuição por Prioridade**: Urgente, Alta, Média, Baixa.
 - **Projetos do Workspace**: um card por projeto com status, descrição e progresso (tarefas concluídas / total).
 
-> Não existe mais card de insight de IA no Dashboard.
+## 14. Prisma IA (removida)
 
-## 14. Prisma IA
-
-Integração real com o Gemini, executada **somente no backend** — a chave `GEMINI_API_KEY` nunca chega ao client. Na interface, o recurso se chama "Prisma IA".
-
-| Rótulo na UI | Onde aparece | Rota chamada |
-|---|---|---|
-| "Resumo Prisma IA" | ProjectDetailView → ProjectSummaryAIModal | `/api/ai/summarize-project` |
-| Card "Prisma IA" + "Sugerir Subtarefas" | TaskDetailModal (aba Subtarefas) | `/api/ai/subtasks` |
-| "IA Sugerir" (prioridade) | TaskModal | `/api/ai/suggest-priority` |
-| "✨ Estruturar com IA" (descrição) | TaskDetailModal | `/api/ai/task-description` |
-
-Todas as rotas `/api/ai/*` exigem **Bearer token** (`verifyAuthToken`, 401 sem token ou fora de @px.com.br). `src/services/aiService.ts` chama essas rotas via `fetch` e, em caso de falha de rede, retorna um *fallback* heurístico local para manter a UI responsiva. No servidor, `getAIClient()` inicializa o `GoogleGenAI` preguiçosamente; sem `GEMINI_API_KEY`, toda rota responde com heurística (`source: 'heuristic'`) sem tentar a API. Com a chave, o prompt (em português, pedindo JSON puro) é enviado com `model: 'gemini-flash-latest'` e `config.responseMimeType: 'application/json'`; a resposta é parseada com `JSON.parse` (`source: 'gemini'`). Erros de chamada caem em `source: 'fallback'`. Não há uso de `responseSchema` — a validação do formato é só via instrução textual do prompt.
+Os recursos de IA dentro do app (resumo de projeto, sugestão de subtarefas e de prioridade, estruturação da descrição), as rotas `/api/ai/*` e a integração com o Gemini foram removidos em 2026-12-16. O servidor MCP (§23) continua.
 
 ## 15. Busca global
 
@@ -371,7 +356,7 @@ Todas as rotas `/api/ai/*` exigem **Bearer token** (`verifyAuthToken`, 401 sem t
 | Método | Rota | Proteção | Função |
 |---|---|---|---|
 | POST | `/api/auth/password-reset` | pública · rate limit (IP, e-mail, global) | envia o e-mail de redefinição de senha (§04) |
-| GET | `/api/health` | pública | status + se `GEMINI_API_KEY` está configurada |
+| GET | `/api/health` | pública | status do servidor e ambiente |
 | GET | `/api/config/firebase` | pública | expõe a config pública do Firebase client |
 | GET | `/api/invitations/validate` | pública | valida token de convite (hash SHA-256) |
 | POST | `/api/invitations` | Bearer · Owner/Admin | cria (ou renova) convite; e-mail opcional |
@@ -380,10 +365,6 @@ Todas as rotas `/api/ai/*` exigem **Bearer token** (`verifyAuthToken`, 401 sem t
 | POST | `/api/invitations/:id/resend` | Bearer · Owner/Admin | novo token + reenvio de e-mail |
 | POST | `/api/workspaces/ensure-owner` | Bearer · dono padrão | garante workspace/membro Owner padrão |
 | POST | `/api/daily-digest/run` | Bearer `DAILY_DIGEST_CRON_SECRET` | executa o resumo diário (§18) |
-| POST | `/api/ai/subtasks` | Bearer | Gemini/heurística — gera subtarefas |
-| POST | `/api/ai/summarize-project` | Bearer | Gemini/heurística — resumo de projeto |
-| POST | `/api/ai/suggest-priority` | Bearer | Gemini/heurística — sugere prioridade |
-| POST | `/api/ai/task-description` | Bearer | Gemini/heurística — gera/melhora descrição |
 | GET | `/api/oauth/authorize/details` | Bearer (Firebase ID Token) | valida client_id/redirect_uri/PKCE e devolve dados para a tela de consentimento OAuth |
 | POST | `/api/sprints` | Bearer · Member+ | cria uma sprint (§11.2) |
 | PUT · DELETE | `/api/sprints/:sprintId` | Bearer · criador/Admin/Owner | edita · exclui (limpa os vínculos; tarefas ficam) |
@@ -392,7 +373,7 @@ Todas as rotas `/api/ai/*` exigem **Bearer token** (`verifyAuthToken`, 401 sem t
 | POST | `/api/sprints/:sprintId/transfer` | Bearer · criador/Admin/Owner nas duas sprints | transfere pendências (`{ toSprintId, taskIds }`) |
 | POST | `/api/oauth/authorize/decision` | Bearer (Firebase ID Token) | aprova/recusa o consentimento; se aprovado, emite o authorization code |
 
-As rotas de IA respondem 200 com um `source` indicando a origem (`gemini | heuristic | fallback`) — a API nunca quebra a UI por falta de chave ou erro do modelo. As duas rotas `/api/oauth/authorize/*` só existem quando o Firestore Admin está configurado (ver §24); nesse caso o servidor também expõe, **fora** do prefixo `/api`, `POST /mcp` (protocolo MCP em si), `/register` (DCR), `/token` e as rotas de metadata `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource` — todas detalhadas em §23–§24.
+As duas rotas `/api/oauth/authorize/*` só existem quando o Firestore Admin está configurado (ver §24); nesse caso o servidor também expõe, **fora** do prefixo `/api`, `POST /mcp` (protocolo MCP em si), `/register` (DCR), `/token` e as rotas de metadata `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource` — todas detalhadas em §23–§24.
 
 Na inicialização, o servidor chama `ensureDefaultWorkspaceAndOwner` e, se o resumo diário estiver habilitado, inicia seu agendador (§18).
 
@@ -453,7 +434,6 @@ Documentadas em `.env.example` (raiz do repo); valores reais ficam em `.env`, ig
 
 | Variável | Onde é usada | Finalidade |
 |---|---|---|
-| GEMINI_API_KEY | backend | chave da API Gemini — chamadas reais de IA |
 | VITE_FIREBASE_API_KEY / AUTH_DOMAIN / PROJECT_ID / STORAGE_BUCKET / MESSAGING_SENDER_ID / APP_ID | build-time (client) + runtime via `/api/config/firebase` | configuração pública do Firebase client |
 | FIREBASE_SERVICE_ACCOUNT_KEY | backend, script de migração | credencial do Admin SDK (JSON/base64); sem ela usa Application Default Credentials |
 | FIREBASE_PROJECT_ID | backend | fallback de project id do Admin SDK (padrão `tasks-exitus`) — não está no `.env.example` |
@@ -529,11 +509,11 @@ $ npm run dev:emulator     # Prisma em http://localhost:3001 usando os emuladore
 3. **Login** — Ao entrar, `users/{uid}` é criado/sincronizado; o nome pode ser ajustado depois em `displayName`.
 4. **Workspace** — Um Owner/Admin o convida (fluxo abaixo) para entrar num workspace.
 
-**Fluxo — Tarefa nova com subtarefas geradas por IA**
-1. **Criação** — Usuário abre `TaskModal`, preenche título/descrição/projeto; o status vem preenchido com o status inicial do projeto; pode pedir sugestão de prioridade à IA (`/api/ai/suggest-priority`).
+**Fluxo — Tarefa nova com subtarefas**
+1. **Criação** — Usuário abre `TaskModal`, preenche título/descrição/projeto; o status vem preenchido com o status inicial do projeto.
 2. **Persistência** — `createTask` grava em `tasks` com `progress: 0` e contadores zerados.
-3. **Sugerir Subtarefas** — No detalhe da tarefa, aciona `/api/ai/subtasks` (Gemini ou heurística); sugestões aparecem para aprovação individual ou em lote.
-4. **Progresso automático** — Cada subtarefa aceita/concluída recalcula `progress` da tarefa-pai e gera uma entrada em `ActivityLog`.
+3. **Subtarefas** — No detalhe da tarefa, o usuário adiciona as subtarefas.
+4. **Progresso automático** — Cada subtarefa criada/concluída recalcula `progress` da tarefa-pai e gera uma entrada em `ActivityLog`.
 
 **Fluxo — Comentário com menção**
 1. **Digitação** — Usuário digita `@` no campo de comentário; `MentionAutocomplete` sugere membros reais do workspace.
@@ -567,7 +547,7 @@ Pontos de atenção identificados durante o levantamento — úteis para prioriz
 
 > **Info:** os rate limiters da redefinição de senha ficam em memória, por instância — reiniciar o servidor zera os contadores, e várias instâncias não compartilham limites (§04).
 
-> **Info:** restos do nome antigo "TaskFlow" ainda aparecem fora da UI do app: descrições/nome das tools e do servidor MCP (`taskflow-mcp-server`, "TaskFlow MCP Server"), o workspace padrão "TaskFlow HQ", os prompts enviados ao Gemini e as chaves de `localStorage` (`taskflow_*`). O título do modal de resumo de projeto ainda diz "Resumo Inteligente Gemini", e o cabeçalho mostra "Proprietário" para todo usuário.
+> **Info:** restos do nome antigo "TaskFlow" ainda aparecem fora da UI do app: descrições/nome das tools e do servidor MCP (`taskflow-mcp-server`, "TaskFlow MCP Server"), o workspace padrão "TaskFlow HQ" e as chaves de `localStorage` (`taskflow_*`). O cabeçalho mostra "Proprietário" para todo usuário.
 
 > **Info:** o comentário de `.env.example` sobre `MCP_OAUTH_JWT_SECRET` ainda fala em "etapa futura", e `FIREBASE_PROJECT_ID`/`SHARED_APP_URL` são lidas pelo código mas não estão documentadas lá (§19).
 

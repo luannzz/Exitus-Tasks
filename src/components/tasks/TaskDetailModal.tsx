@@ -15,7 +15,6 @@ import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { dbService } from '../../firebase/dbService.ts';
-import { aiService, AISubtaskSuggestion } from '../../services/aiService.ts';
 import { formatCalendarDate, isCalendarDateBefore } from '../../utils/dateUtils.ts';
 import { resolveMemberName } from '../../utils/memberName.ts';
 import { Modal } from '../ui/Modal.tsx';
@@ -25,12 +24,10 @@ import { canManageProjectWorkflow, stageIndex, workflowProgress } from '../../ut
 import { TagPicker } from './TagPicker.tsx';
 import { CommentText, extractMentionedMemberIds } from './CommentText.tsx';
 import { MentionAutocomplete } from './MentionAutocomplete.tsx';
-import { PriorityBadge, StatusBadge } from '../ui/Badge.tsx';
 import { ProgressBar } from '../ui/ProgressBar.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import {
   Clock,
-  Sparkles,
   Plus,
   Trash2,
   CheckCircle,
@@ -39,7 +36,6 @@ import {
   History,
   Paperclip,
   Send,
-  Check,
   X,
   Upload,
   Copy,
@@ -163,11 +159,6 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   const [mentionStart, setMentionStart] = useState(0);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [attachments, setAttachments] = useState<TaskAttachment[]>([]);
-
-  // AI states
-  const [aiGeneratingSubtasks, setAiGeneratingSubtasks] = useState(false);
-  const [suggestedSubtasks, setSuggestedSubtasks] = useState<AISubtaskSuggestion[]>([]);
-  const [aiEnhancingDescription, setAiEnhancingDescription] = useState(false);
 
   // Aba ativa do painel lateral e estado aberto/fechado do painel
   const [activeTab, setActiveTab] = useState<PanelTab>('comments');
@@ -335,86 +326,6 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   const handleChangeSubtaskDueDate = async (subId: string, newDueDate: string) => {
     await dbService.updateSubtask(subId, { dueDate: newDueDate }, author);
     loadDetails(currentTask.id);
-  };
-
-  // AI Subtasks Generation
-  const handleGenerateAISubtasks = async () => {
-    setAiGeneratingSubtasks(true);
-    try {
-      const suggestions = await aiService.generateSubtasks(
-        title,
-        description,
-        project?.name
-      );
-      setSuggestedSubtasks(suggestions);
-      showToast('Sugestões da IA geradas com sucesso!', 'success');
-    } catch (err: any) {
-      showToast('Erro ao gerar subtarefas com IA', 'error');
-    } finally {
-      setAiGeneratingSubtasks(false);
-    }
-  };
-
-  const handleAcceptAISubtask = async (suggestion: AISubtaskSuggestion) => {
-    try {
-      await dbService.createSubtask(
-        {
-          taskId: currentTask.id,
-          workspaceId: currentTask.workspaceId,
-          projectId: currentTask.projectId,
-          title: suggestion.title,
-          status: 'Pendente',
-          priority: suggestion.priority,
-        },
-        author
-      );
-      setSuggestedSubtasks((prev) => prev.filter((s) => s.title !== suggestion.title));
-      loadDetails(currentTask.id);
-      showToast(`Subtarefa "${suggestion.title}" adicionada!`, 'success');
-    } catch (err) {
-      showToast('Erro ao adicionar subtarefa.', 'error');
-    }
-  };
-
-  const handleAcceptAllAISubtasks = async () => {
-    try {
-      for (const sug of suggestedSubtasks) {
-        await dbService.createSubtask(
-          {
-            taskId: currentTask.id,
-            workspaceId: currentTask.workspaceId,
-            projectId: currentTask.projectId,
-            title: sug.title,
-            status: 'Pendente',
-            priority: sug.priority,
-          },
-          author
-        );
-      }
-      setSuggestedSubtasks([]);
-      loadDetails(currentTask.id);
-      showToast('Todas as sugestões foram adicionadas!', 'success');
-    } catch (err) {
-      // Algumas subtarefas podem já ter sido persistidas antes da falha;
-      // recarrega os detalhes para refletir o que de fato foi salvo.
-      loadDetails(currentTask.id);
-      showToast('Erro ao adicionar as subtarefas sugeridas.', 'error');
-    }
-  };
-
-  // AI Description Enhancement
-  const handleEnhanceDescription = async () => {
-    setAiEnhancingDescription(true);
-    try {
-      const enhanced = await aiService.enhanceTaskDescription(title, description, project?.name);
-      setDescription(enhanced);
-      await handleFieldChange({ description: enhanced });
-      showToast('Descrição estruturada pela IA!', 'success');
-    } catch (err) {
-      showToast('Erro ao aprimorar descrição', 'error');
-    } finally {
-      setAiEnhancingDescription(false);
-    }
   };
 
   // Comments
@@ -812,15 +723,6 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                   Descrição
                 </label>
-                <button
-                  type="button"
-                  disabled={aiEnhancingDescription}
-                  onClick={handleEnhanceDescription}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 rounded-full transition-colors"
-                >
-                  <Sparkles className="w-3 h-3 text-brand-600" />
-                  {aiEnhancingDescription ? 'Estruturando...' : '✨ Estruturar com IA'}
-                </button>
               </div>
               <textarea
                 rows={6}
@@ -846,99 +748,6 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 </span>
               </div>
               <div className="space-y-4">
-                {/* AI Subtasks Generation Action */}
-                <div className="p-3 bg-gradient-to-r from-brand-50/90 to-blue-50/80 border border-brand-100 rounded-xl flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-brand-600" />
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">
-                        Prisma IA
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        Decompor esta tarefa em subtarefas automáticas
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={aiGeneratingSubtasks}
-                    onClick={handleGenerateAISubtasks}
-                    className="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-full shadow-2xs transition-colors flex items-center gap-1.5"
-                  >
-                    {aiGeneratingSubtasks ? (
-                      'Analisando...'
-                    ) : (
-                      <>
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Sugerir Subtarefas</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {/* AI Suggested Subtasks Approval Card */}
-                {suggestedSubtasks.length > 0 && (
-                  <div className="p-4 bg-amber-50/60 border border-amber-200/80 rounded-xl space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                        Sugestões da IA ({suggestedSubtasks.length}):
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={handleAcceptAllAISubtasks}
-                          className="text-xs text-amber-800 font-bold hover:underline"
-                        >
-                          Aceitar todas
-                        </button>
-                        <span className="text-amber-300">|</span>
-                        <button
-                          type="button"
-                          onClick={() => setSuggestedSubtasks([])}
-                          className="text-xs text-slate-500 hover:text-slate-700"
-                        >
-                          Descartar
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      {suggestedSubtasks.map((sug, idx) => (
-                        <div
-                          key={idx}
-                          className="flex items-center justify-between p-2 rounded-lg bg-white border border-amber-100 shadow-2xs text-xs"
-                        >
-                          <span className="font-medium text-slate-800">{sug.title}</span>
-                          <div className="flex items-center gap-2">
-                            <PriorityBadge priority={sug.priority} size="sm" />
-                            <button
-                              type="button"
-                              onClick={() => handleAcceptAISubtask(sug)}
-                              className="p-1 rounded-full text-emerald-600 hover:bg-emerald-50 transition-colors"
-                              title="Aceitar subtarefa"
-                            >
-                              <Check className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setSuggestedSubtasks((prev) =>
-                                  prev.filter((item) => item.title !== sug.title)
-                                )
-                              }
-                              className="p-1 rounded-full text-rose-500 hover:bg-rose-50 transition-colors"
-                              title="Descartar"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
                 {/* Existing Subtasks List — uma linha por subtarefa: concluir, título e,
                     à direita, chips compactos (ícone + valor) de prioridade, responsável e
                     prazo. Clicar em um chip troca pelo seletor/input correspondente.

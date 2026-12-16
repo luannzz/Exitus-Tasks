@@ -5,12 +5,11 @@ import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { isWorkflowActive, stageHolder } from '../../utils/workflow.ts';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
-import { aiService } from '../../services/aiService.ts';
 import { Modal } from '../ui/Modal.tsx';
 import { StatusSelect } from './StatusSelect.tsx';
 import { TagPicker } from './TagPicker.tsx';
 import { TaskStatus, PriorityLevel } from '../../types/index.ts';
-import { Sparkles, Calendar, User } from 'lucide-react';
+import { Calendar, User } from 'lucide-react';
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -49,7 +48,6 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [dueDate, setDueDate] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const [aiSuggestingPriority, setAiSuggestingPriority] = useState(false);
   // Fluxo de etapas (P-002): fluxos ativos do projeto; '' = "Sem fluxo".
   const activeFlows = getProjectWorkflows(projectId).filter(isWorkflowActive);
   const [workflowChoice, setWorkflowChoice] = useState<string>(activeFlows[0]?.id ?? '');
@@ -89,24 +87,6 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   }, [projectId]);
 
   if (!isOpen) return null;
-
-  const handleSuggestPriority = async () => {
-    if (!title.trim()) {
-      showToast('Digite o título da tarefa primeiro.', 'info');
-      return;
-    }
-    setAiSuggestingPriority(true);
-    try {
-      const proj = projects.find((p) => p.id === projectId);
-      const res = await aiService.suggestPriority(title, description, dueDate, proj?.name);
-      setPriority(res.suggestedPriority);
-      showToast(`Prioridade sugerida pela IA: ${res.suggestedPriority}`, 'success');
-    } catch (err) {
-      showToast('Não foi possível sugerir prioridade agora.', 'error');
-    } finally {
-      setAiSuggestingPriority(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,7 +238,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           />
         </div>
 
-        {/* Status and Priority with AI helper */}
+        {/* Status e prioridade */}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Status</label>
@@ -266,18 +246,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-semibold text-slate-700">Prioridade</label>
-              <button
-                type="button"
-                onClick={handleSuggestPriority}
-                disabled={aiSuggestingPriority}
-                className="text-[10px] text-brand-600 font-bold hover:underline flex items-center gap-0.5"
-              >
-                <Sparkles className="w-2.5 h-2.5" />
-                <span>{aiSuggestingPriority ? 'Analisando...' : 'IA Sugerir'}</span>
-              </button>
-            </div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Prioridade</label>
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value as PriorityLevel)}
