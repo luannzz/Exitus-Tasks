@@ -297,15 +297,21 @@ describe('escolher o responsável da etapa na tarefa (D1)', () => {
   const cfg = config({ roles: config().roles.map((r) => (r.id === 'r_rev' ? { ...r, memberIds: ['caio', 'duda'] } : r)) });
   const begin = () => run(task(), 'start', 'edu', {}, cfg);
 
-  test('a escolha é feita na etapa atual, uma etapa de cada vez', () => {
+  test('escolhe a etapa atual ou uma próxima; etapa que já passou, não', () => {
     let t = run(begin(), 'setStageAssignee', 'bia', { stageId: 's1', assigneeId: 'duda' }, cfg);
     expect(t.assigneeId).toBe('duda');
     expect(t.workflow).toMatchObject({ stageId: 's1', stageAssignees: { s1: 'duda' } });
-    expect(refuse(t, 'setStageAssignee', 'gil', { stageId: 's2', assigneeId: 'duda' }, cfg).message).toContain('etapa atual');
-    // A próxima etapa começa com o titular até alguém escolher.
+    // Escolher a próxima não mexe em quem está com a tarefa agora, nem notifica.
+    const d = decideWorkflowAction(t, cfg, 'setStageAssignee', { stageId: 's2', assigneeId: 'duda' }, actor('gil'), ctx);
+    if (d.ok === false) throw new Error(d.message);
+    expect(d.taskPatch.assigneeId).toBeUndefined();
+    expect(d.taskPatch.workflow!.stageAssignees).toEqual({ s1: 'duda', s2: 'duda' });
+    expect(d.notifications).toEqual([]);
+    expect(run({ ...t, ...d.taskPatch }, 'completeStage', 'duda', {}, cfg).assigneeId).toBe('duda');
+    // Sem escolha, a próxima etapa começa com o titular.
     t = run(t, 'completeStage', 'duda', {}, cfg);
     expect(t.assigneeId).toBe('caio');
-    refuse(t, 'setStageAssignee', 'gil', { stageId: 's1', assigneeId: 'bia' }, cfg);
+    expect(refuse(t, 'setStageAssignee', 'gil', { stageId: 's1', assigneeId: 'bia' }, cfg).message).toContain('já passou');
     // Ajuste volta para quem foi escolhido na etapa, não para o titular.
     t = run(t, 'requestAdjustment', 'caio', { targetStageId: 's1', note: 'x' }, cfg);
     expect(t.assigneeId).toBe('duda');

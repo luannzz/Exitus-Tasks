@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { AlertTriangle, Check, CheckCheck, CornerUpLeft, PlayCircle, Undo2, Workflow } from 'lucide-react';
-import type { Project, Task } from '../../types/index.ts';
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Check, CheckCheck, ChevronDown, CornerUpLeft, PlayCircle, Undo2, Workflow } from 'lucide-react';
+import type { Project, ProjectWorkflow, Task } from '../../types/index.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
 import {
@@ -28,6 +28,138 @@ const primaryBtn =
 const secondaryBtn =
   'inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition-colors';
 
+const POPOVER_WIDTH = 224;
+
+/** Linha de etapas. Cada etapa abre um cartão com o responsável (e a escolha, se couber). */
+const StageLine: React.FC<{
+  config: ProjectWorkflow;
+  currentIdx: number;
+  finished: boolean;
+  pendingChoice: boolean;
+  busy: boolean;
+  holderOf: (stageId: string) => string | null;
+  nameOf: (id: string | null | undefined) => string;
+  canChoose: (stageId: string) => boolean;
+  onChoose: (stageId: string, assigneeId: string) => void;
+}> = ({ config, currentIdx, finished, pendingChoice, busy, holderOf, nameOf, canChoose, onChoose }) => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState<{ stageId: string; left: number; top: number } | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(null);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const toggle = (stageId: string, btn: HTMLButtonElement) => {
+    if (open?.stageId === stageId) return setOpen(null);
+    triggerRef.current = btn;
+    // Abre embaixo da etapa, sem passar da borda direita do painel.
+    const maxLeft = Math.max(0, (rootRef.current?.clientWidth ?? 0) - POPOVER_WIDTH);
+    setOpen({ stageId, left: Math.min(btn.offsetLeft, maxLeft), top: btn.offsetTop + btn.offsetHeight + 6 });
+  };
+
+  const openStage = open && config.stages.find((s) => s.id === open.stageId);
+  const openHolder = openStage ? holderOf(openStage.id) : null;
+  const choosing = !!openStage && canChoose(openStage.id);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <ol className="flex flex-wrap items-center gap-1.5">
+        {config.stages.map((stage, i) => {
+          const done = finished || i < currentIdx;
+          const active = i === currentIdx && !finished;
+          const pending = active && pendingChoice;
+          return (
+            <li key={stage.id} className="flex items-center gap-1.5">
+              <button
+                type="button"
+                title={`${stage.name} — responsável: ${nameOf(holderOf(stage.id))}`}
+                aria-current={active ? 'step' : undefined}
+                aria-expanded={open?.stageId === stage.id}
+                onClick={(e) => toggle(stage.id, e.currentTarget)}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+                  active
+                    ? 'bg-brand-600 border-brand-600 text-white hover:bg-brand-700'
+                    : done
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:border-emerald-400'
+                      : 'bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-400'
+                }`}
+              >
+                {done && <Check className="w-3 h-3" aria-hidden="true" />}
+                {stage.name}
+                {pending && (
+                  <>
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
+                    <span className="sr-only"> (escolher quem vai fazer)</span>
+                  </>
+                )}
+                {canChoose(stage.id) && <ChevronDown className="w-3 h-3" aria-hidden="true" />}
+              </button>
+              {i < config.stages.length - 1 && <span className="text-slate-300 text-xs" aria-hidden="true">›</span>}
+            </li>
+          );
+        })}
+      </ol>
+
+      {open && openStage && (
+        <div
+          role="group"
+          aria-label={`Responsável da etapa ${openStage.name}`}
+          style={{ left: open.left, top: open.top, width: POPOVER_WIDTH }}
+          className="absolute z-20 max-w-full rounded-lg border border-slate-200 bg-white p-2 shadow-lg"
+        >
+          <p className="px-1.5 pb-1 text-[11px] font-semibold text-slate-500">
+            {choosing ? 'Quem faz esta etapa? (só nesta tarefa)' : 'Responsável da etapa'}
+          </p>
+          {choosing ? (
+            <ul className="max-h-52 overflow-y-auto">
+              {stageMembers(config, openStage.id).map((id, i) => (
+                <li key={id}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={id === openHolder}
+                    onClick={() => {
+                      onChoose(openStage.id, id);
+                      setOpen(null);
+                      triggerRef.current?.focus();
+                    }}
+                    className={`flex w-full items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left text-xs transition-colors hover:bg-slate-50 disabled:opacity-60 ${
+                      id === openHolder ? 'font-semibold text-brand-700' : 'text-slate-700'
+                    }`}
+                  >
+                    <span className="min-w-0 flex-1 truncate">
+                      {nameOf(id)}
+                      {i === 0 && <span className="font-normal text-slate-500"> (titular)</span>}
+                    </span>
+                    {id === openHolder && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-1.5 pb-1 text-xs font-semibold text-slate-800">{nameOf(openHolder)}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 /**
  * Etapa atual da tarefa e as ações do fluxo (P-002) que a pessoa logada pode
  * fazer. As permissões aqui só escondem botões: quem decide é o servidor.
@@ -43,7 +175,6 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
   const [note, setNote] = useState('');
   const [moveTo, setMoveTo] = useState('');
   const [flowChoice, setFlowChoice] = useState('');
-  const [changing, setChanging] = useState(false);
 
   if (!user) return null;
   const uid = user.uid;
@@ -62,7 +193,6 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
       setNote('');
       setMoveTo('');
       setFlowChoice('');
-      setChanging(false);
     } catch {
       // o motivo já foi mostrado (toast)
     } finally {
@@ -135,9 +265,11 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
     stageId === wf.stageId && (wf.state === 'in_progress' || wf.state === 'adjustment')
       ? task.assigneeId ?? null
       : stageHolder(config, stageId, wf.stageAssignees);
-  // Etapa atual com mais de uma pessoa: pergunta quem faz, até alguém responder.
-  const canChoose = canChooseStageAssignee(task, config, { uid, role: userRole, isLead: project?.leadId === uid });
-  const answered = !!wf.stageAssignees?.[wf.stageId] && wf.stageAssignees[wf.stageId] === task.assigneeId;
+  const canChoose = (stageId: string) =>
+    canChooseStageAssignee(task, config, stageId, { uid, role: userRole, isLead: project?.leadId === uid });
+  // Etapa atual com mais de uma pessoa e ninguém escolhido ainda: sinaliza na própria etapa.
+  const pendingChoice =
+    canChoose(wf.stageId) && !(wf.stageAssignees?.[wf.stageId] && wf.stageAssignees[wf.stageId] === task.assigneeId);
 
   const nextStage = config.stages[currentIdx + 1];
 
@@ -153,32 +285,22 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
         </span>
       </div>
 
-      {/* Linha de etapas */}
-      <ol className="flex flex-wrap items-center gap-1.5">
-        {config.stages.map((stage, i) => {
-          const done = wf.state === 'done' || i < currentIdx;
-          const active = i === currentIdx && wf.state !== 'done';
-          return (
-            <li key={stage.id} className="flex items-center gap-1.5">
-              <span
-                title={`${stage.name} — responsável: ${nameOf(holderOf(stage.id))}`}
-                aria-current={active ? 'step' : undefined}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border ${
-                  active
-                    ? 'bg-brand-600 border-brand-600 text-white'
-                    : done
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      : 'bg-slate-50 border-slate-200 text-slate-500'
-                }`}
-              >
-                {done && <Check className="w-3 h-3" aria-hidden="true" />}
-                {stage.name}
-              </span>
-              {i < config.stages.length - 1 && <span className="text-slate-300 text-xs" aria-hidden="true">›</span>}
-            </li>
-          );
-        })}
-      </ol>
+      {/* Linha de etapas: clicar mostra o responsável e, se houver opção, escolhe ali */}
+      <StageLine
+        key={task.id}
+        config={config}
+        currentIdx={currentIdx}
+        finished={wf.state === 'done'}
+        pendingChoice={pendingChoice}
+        busy={busy}
+        holderOf={holderOf}
+        nameOf={nameOf}
+        canChoose={canChoose}
+        onChoose={(stageId, assigneeId) => {
+          const same = wf.stageAssignees?.[stageId] === assigneeId && holderOf(stageId) === assigneeId;
+          if (!same) act('setStageAssignee', { stageId, assigneeId });
+        }}
+      />
 
       <p className="text-xs text-slate-600">
         {wf.state === 'done' ? (
@@ -196,11 +318,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
               </span>
             )}
             .
-            {canChoose && answered && !changing && (
-              <button type="button" onClick={() => setChanging(true)} className="ml-1.5 font-semibold text-brand-700 hover:underline">
-                Trocar pessoa
-              </button>
-            )}
+            {pendingChoice && <span className="text-slate-500"> Clique na etapa para escolher quem vai fazer.</span>}
           </>
         )}
       </p>
@@ -209,34 +327,6 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           <strong>Ajuste{adj.round > 1 ? ` (rodada ${adj.round})` : ''}</strong> pedido por {adj.requestedByName} em “
           {config.stages[stageIndex(config, adj.fromStageId)]?.name}”: {adj.note}
-        </div>
-      )}
-
-      {/* Etapa atual com mais de uma pessoa: perguntar quem faz, só nesta tarefa */}
-      {canChoose && (!answered || changing) && !form && (
-        <div role="group" aria-label={`Quem vai fazer a etapa ${current?.name}?`} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <p className="text-xs font-semibold text-slate-700">
-            Quem vai fazer a etapa {current?.name}? <span className="font-normal text-slate-500">(só nesta tarefa)</span>
-          </p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {stageMembers(config, wf.stageId).map((id, i) => (
-              <button
-                key={id}
-                type="button"
-                disabled={busy}
-                onClick={() => (answered && id === task.assigneeId ? setChanging(false) : act('setStageAssignee', { stageId: wf.stageId, assigneeId: id }))}
-                className={`inline-flex items-center gap-1 rounded-full border bg-white px-2.5 py-1 text-[11px] font-semibold transition-colors hover:border-brand-400 disabled:opacity-60 ${
-                  id === task.assigneeId ? 'border-brand-400 text-brand-700' : 'border-slate-200 text-slate-700'
-                }`}
-              >
-                {nameOf(id)}
-                {i === 0 && <span className="font-normal text-slate-500">(titular)</span>}
-              </button>
-            ))}
-          </div>
-          {!answered && task.assigneeId && (
-            <p className="text-[11px] text-slate-500">Enquanto ninguém escolher, fica com {nameOf(task.assigneeId)}.</p>
-          )}
         </div>
       )}
 
