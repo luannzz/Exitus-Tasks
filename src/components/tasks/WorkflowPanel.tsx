@@ -184,6 +184,9 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
   const wf = task.workflow ?? null;
   const nameOf = (id: string | null | undefined) =>
     (id && members.find((m) => m.userId === id)?.displayName) || (id ? 'Membro' : 'Sem responsável');
+  // Nome atual de quem pediu o ajuste; o nome gravado no pedido fica só como reserva.
+  const requesterName = (adjustment: { requestedById: string; requestedByName: string } | null | undefined) =>
+    (adjustment && members.find((m) => m.userId === adjustment.requestedById)?.displayName) || adjustment?.requestedByName;
 
   const act = async (action: WorkflowActionName, payload: WorkflowActionPayload = {}) => {
     setBusy(true);
@@ -307,7 +310,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
           <>Fluxo concluído. Para reabrir, mova a tarefa para outra coluna: ela volta para a etapa final.</>
         ) : wf.state === 'awaiting_review' ? (
           <>
-            Ajuste feito. Aguardando a conferência de <strong>{adj?.requestedByName}</strong> na etapa <strong>{current?.name}</strong>.
+            Ajuste feito. Aguardando a conferência de <strong>{requesterName(adj)}</strong> na etapa <strong>{current?.name}</strong>.
           </>
         ) : (
           <>
@@ -325,7 +328,7 @@ export const WorkflowPanel: React.FC<{ task: Task; project: Project | undefined 
 
       {adj && wf.state !== 'done' && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          <strong>Ajuste{adj.round > 1 ? ` (rodada ${adj.round})` : ''}</strong> pedido por {adj.requestedByName} em “
+          <strong>Ajuste{adj.round > 1 ? ` (rodada ${adj.round})` : ''}</strong> pedido por {requesterName(adj)} em “
           {config.stages[stageIndex(config, adj.fromStageId)]?.name}”: {adj.note}
         </div>
       )}
