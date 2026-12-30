@@ -1,8 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Project, Task, TaskStatus, PriorityLevel } from '../../types/index.ts';
 import { useProjectStatuses } from '../../hooks/useTaskStatuses.ts';
 import { statusKey } from '../../utils/statusUtils.ts';
-import { isCalendarDateBefore } from '../../utils/dateUtils.ts';
+import {
+  ALL_MONTHS,
+  NO_DUE_DATE,
+  formatMonth,
+  isCalendarDateBefore,
+  listDueMonths,
+  matchesMonthFilter,
+} from '../../utils/dateUtils.ts';
 import { useWorkspace } from '../../contexts/WorkspaceContext.tsx';
 import { useNotifications } from '../../contexts/NotificationContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
@@ -53,6 +60,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [showCompleted, setShowCompleted] = useShowCompletedPreference(user?.uid);
 
   const [activeView, setActiveView] = useState<'kanban' | 'list' | 'calendar' | 'by-assignee'>('kanban');
+  // Filtro do Kanban pelo mês do prazo; recomeça em "Todos" ao trocar de projeto.
+  const [monthFilter, setMonthFilter] = useState<string>(ALL_MONTHS);
+  useEffect(() => setMonthFilter(ALL_MONTHS), [project.id]);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showWorkflow, setShowWorkflow] = useState(false);
   const activeFlowCount = getProjectWorkflows(project.id).filter(isWorkflowActive).length;
@@ -67,6 +77,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   // Calendário continuam usando todas as tarefas.
   const boardTasks = showCompleted ? projectTasks : projectTasks.filter((t) => !isDone(t.status));
   const hiddenCompletedCount = projectTasks.length - boardTasks.length;
+
+  // Só o Kanban filtra por mês; Lista, Calendário e métricas não mudam.
+  const kanbanTasks = boardTasks.filter((t) => matchesMonthFilter(t.dueDate, monthFilter));
+  const monthOptions = listDueMonths([
+    ...projectTasks.map((t) => t.dueDate),
+    // Mantém o mês escolhido na lista mesmo que a última tarefa dele mude de prazo.
+    ...(monthFilter !== ALL_MONTHS && monthFilter !== NO_DUE_DATE ? [monthFilter] : []),
+  ]);
 
   // Calculate real metrics
   const totalTasks = projectTasks.length;
@@ -300,6 +318,28 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {activeView === 'kanban' && (
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+              <span>Prazo</span>
+              <select
+                value={monthFilter}
+                onChange={(e) => setMonthFilter(e.target.value)}
+                title="Mostrar no Kanban só as tarefas com prazo no mês escolhido"
+                className={`h-9 px-3 rounded-full border-[1.5px] bg-white text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+                  monthFilter === ALL_MONTHS ? 'border-slate-300 text-slate-600' : 'border-brand-600 text-slate-900'
+                }`}
+              >
+                <option value={ALL_MONTHS}>Todos os meses</option>
+                {monthOptions.map((month) => (
+                  <option key={month} value={month}>
+                    {formatMonth(month)}
+                  </option>
+                ))}
+                <option value={NO_DUE_DATE}>Sem prazo</option>
+              </select>
+            </label>
+          )}
+
           {(activeView === 'kanban' || activeView === 'list') && (
             <button
               type="button"
@@ -331,6 +371,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
           <span className="text-xs text-slate-400 font-medium">
             {projectTasks.length} {projectTasks.length === 1 ? 'tarefa' : 'tarefas'} no projeto
+            {activeView === 'kanban' && monthFilter !== ALL_MONTHS && (
+              <> · {kanbanTasks.length} no filtro</>
+            )}
             {!showCompleted && hiddenCompletedCount > 0 && (activeView === 'kanban' || activeView === 'list') && (
               <> · {hiddenCompletedCount} {hiddenCompletedCount === 1 ? 'concluída oculta' : 'concluídas ocultas'}</>
             )}
@@ -342,7 +385,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {activeView === 'kanban' && (
         <KanbanBoard
           projectId={project.id}
-          tasks={boardTasks}
+          tasks={kanbanTasks}
           onSelectTask={onSelectTask}
           onUpdateTaskStatus={updateTaskStatus}
           onQuickAddTask={(colStatus) => onOpenNewTaskModal(project.id, colStatus)}

@@ -24,3 +24,27 @@ export function isCalendarDateBefore(dateString: string, reference: Date = new D
   const ref = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate());
   return parseCalendarDate(dateString) < ref;
 }
+
+// ---- Filtro por mês (Kanban) ----
+// Valores do filtro: um mês "YYYY-MM", todos os meses ou tarefas sem prazo.
+export const ALL_MONTHS = 'all';
+export const NO_DUE_DATE = 'none';
+
+export function matchesMonthFilter(dueDate: string | undefined, filter: string): boolean {
+  if (filter === ALL_MONTHS) return true;
+  if (filter === NO_DUE_DATE) return !dueDate;
+  return !!dueDate && dueDate.slice(0, 7) === filter;
+}
+
+// Meses com algum prazo, mais o mês atual, em ordem cronológica.
+export function listDueMonths(dueDates: (string | undefined)[], today: Date = new Date()): string[] {
+  const current = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  const months = dueDates.filter((d): d is string => !!d).map((d) => d.slice(0, 7));
+  return [...new Set([current, ...months])].sort();
+}
+
+// "2026-12" → "Dezembro de 2026"
+export function formatMonth(month: string): string {
+  const label = formatCalendarDate(`${month}-01`, { month: 'long', year: 'numeric' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}

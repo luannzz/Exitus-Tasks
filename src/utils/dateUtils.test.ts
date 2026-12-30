@@ -2,7 +2,16 @@
  * Datas de calendário (prazos). `bun test src/utils/dateUtils.test.ts`
  */
 import { describe, test, expect } from 'bun:test';
-import { formatCalendarDate, isCalendarDateBefore, parseCalendarDate } from './dateUtils.ts';
+import {
+  ALL_MONTHS,
+  NO_DUE_DATE,
+  formatCalendarDate,
+  formatMonth,
+  isCalendarDateBefore,
+  listDueMonths,
+  matchesMonthFilter,
+  parseCalendarDate,
+} from './dateUtils.ts';
 
 describe('isCalendarDateBefore (atraso de prazo)', () => {
   const ref = new Date(2026, 11, 11, 15, 30); // 11/12/2026, 15h30 local
@@ -30,5 +39,36 @@ describe('formatCalendarDate (exibição do prazo)', () => {
     expect(formatCalendarDate('2026-12-11')).toBe('11/12');
     expect(formatCalendarDate('2026-12-11', { day: '2-digit', month: '2-digit', year: 'numeric' })).toBe('11/12/2026');
     expect(formatCalendarDate('2026-12-11T00:00:00.000Z')).toBe('11/12');
+  });
+});
+
+describe('filtro por mês do Kanban', () => {
+  test('primeiro e último dia ficam no próprio mês; o mesmo mês de outro ano, não', () => {
+    expect(matchesMonthFilter('2026-12-01', '2026-12')).toBe(true);
+    expect(matchesMonthFilter('2026-12-31', '2026-12')).toBe(true);
+    expect(matchesMonthFilter('2027-01-01', '2026-12')).toBe(false);
+    expect(matchesMonthFilter('2025-12-10', '2026-12')).toBe(false);
+  });
+
+  test('tarefa sem prazo só aparece em "todos" e em "sem prazo"', () => {
+    expect(matchesMonthFilter(undefined, ALL_MONTHS)).toBe(true);
+    expect(matchesMonthFilter(undefined, NO_DUE_DATE)).toBe(true);
+    expect(matchesMonthFilter('', NO_DUE_DATE)).toBe(true);
+    expect(matchesMonthFilter(undefined, '2026-12')).toBe(false);
+    expect(matchesMonthFilter('2026-12-10', NO_DUE_DATE)).toBe(false);
+  });
+
+  test('lista os meses sem repetir, em ordem, sempre com o mês atual', () => {
+    const today = new Date(2026, 11, 30);
+    expect(listDueMonths(['2027-01-05', '2026-11-20', undefined, '2026-11-02'], today)).toEqual([
+      '2026-11',
+      '2026-12',
+      '2027-01',
+    ]);
+    expect(listDueMonths([], today)).toEqual(['2026-12']);
+  });
+
+  test('nome do mês em português', () => {
+    expect(formatMonth('2026-12')).toBe('Dezembro de 2026');
   });
 });
